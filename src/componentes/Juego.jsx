@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import * as THREE from "three";
+import { Simulacion } from "../juego/motor/Simulacion.js";
+import { Entrada } from "../juego/motor/Entrada.js";
+import { BucleJuego } from "../juego/motor/BucleJuego.jsx";
+import { IACpu } from "../juego/inteligencia-artificial/IACpu.js";
+import { CamaraCombate } from "../juego/camara/CamaraCombate.jsx";
+import { Reticula } from "../juego/camara/Reticula.jsx";
+import { AzoteaNY } from "../juego/escenarios/AzoteaNY.jsx";
+import { VistaLuchador } from "../juego/personajes/VistaLuchador.jsx";
+import { Efectos } from "../juego/efectos/Efectos.jsx";
+import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
+import { AZOTEA_NY } from "../datos/escenarios.js";
+import { useHud } from "../store/gameStore.js";
+import { HUD } from "./HUD.jsx";
+import { CapaComic } from "./CapaComic.jsx";
+import { cargarConfiguracion } from "../juego/motor/configuracion.js";
+
+// Equipos de 4: el elegido entra primero; el resto de jugables queda de reserva
+// (relevo), y los pendientes de la Fase 3 ocupan las plazas restantes.
+const JUGABLES = ["venom", "spiderman", "ironman"];
+export function equiposPara(jugador, rival) {
+  const reservaA = JUGABLES.filter((id) => id !== jugador && id !== rival);
+  const a = [jugador, ...reservaA, "hulk", "thor", "capitan"].slice(0, 4);
+  const b = [rival, "wolverine", "strange", "thanos"];
+  return [{ nombre: "TEAM MULTIVERSE", miembros: a }, { nombre: "TEAM RIVAL", miembros: b }];
+}
+const COLOR_EQUIPO = ["#3fd6ff", "#ff9b3d"];
+
+function crearContexto(dificultad, config) {
+  const { jugador, rival } = useHud.getState();
+  const sim = new Simulacion({ equipos: equiposPara(jugador, rival), escenario: AZOTEA_NY, semilla: (Math.random() * 1e9) | 0 });
+  sim.luchadores[0].lockOn = config.lockInicial; // Arena Fighter: mira libre por defecto
+  return {
+    sim,
+    ia: new IACpu(sim.luchadores[1].id, { dificultad, semilla: (Math.random() * 1e9) | 0 }),
+    cam: { yaw: 0, yawLibre: 0, offset: 0, pitch: 0.22, temblor: 0, zoom: config.distanciaCamara, hombro: 1, apunte: null },
+    alpha: 0, acumulado: 0, escalaTiempo: 1, flash: 0, lineas: 0,
+    tPublicar: 0, fps: 60, msSim: 0, pausa: false, depuracion: false,
+    dom: {}, efectos: null,
+  };
+}
+
+export function Juego() {
+  const juego = useRef(null);
+  const colisionables = useRef([]);
+  const dificultad = useHud((s) => s.dificultad);
+  const [luchadores, setLuchadores] = useState([]);
+
+  if (!juego.current) {
+    const config = useHud.getState().config ?? cargarConfiguracion();
+    useHud.getState().set({ config });
+    juego.current = crearContexto(dificultad, config);
+  }
+
+  const sincronizarVistas = () => setLuchadores(juego.current.sim.luchadores.map((l) => ({ id: l.id, def: l.def, equipo: l.equipo })));
+
+  const iniciarEntrada = (lienzo) => {
+    if (juego.current.entrada) return;
+    juego.current.entrada = new Entrada({
+      objetivo: window, lienzo, config: useHud.getState().config,
+      // Perder el puntero (Esc, alt-tab) en pleno combate pausa el juego.
+      onBloqueoPuntero: (bloqueado) => {
+        const h = useHud.getState();
+        if (!bloqueado && !h.pausa && juego.current.sim.fase !== "fin") h.set({ pausa: true });
+      },
+    });
+    juego.current.reanudar = () => { useHud.getState().set({ pausa: false }); juego.current.entrada.pedirBloqueo(); };
+  };
+
+  useEffect(() => {
+    sincronizarVistas();
+    // Gancho de depuración/pruebas automatizadas.
+    window.__mmc = juego.current;
+    // La Entrada vive lo mismo que el lienzo (se crea en onCreated); no se destruye en
+    // el doble montaje de StrictMode.
+  }, []);
+
+  const reiniciar = () => {
+    const J = juego.current;
+    const nuevo = crearContexto(useHud.getState().dificultad, useHud.getState().config);
+    Object.assign(J, { sim: nuevo.sim, ia: nuevo.ia, acumulado: 0, escalaTiempo: 1 });
+    J.cam.offset = 0;
+    useHud.getState().set({ pausa: false, combo: null, avisos: [] });
+    J.entrada?.pedirBloqueo();
+    sincronizarVistas();
+  };
+
+  return (
+    <>
+      <Canvas
+        shadows
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+        camera={{ fov: 50, near: 0.1, far: 900, position: [0, 5, -12] }}
+        onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; iniciarEntrada(gl.domElement); }}
+      >
+        <BucleJuego juego={juego} onRelevo={sincronizarVistas} />
+        <AzoteaNY escenario={AZOTEA_NY} colisionables={colisionables} />
+        {luchadores.map((l) => (
+          <VistaLuchador key={l.id + l.def.id} juego={juego} id={l.id} def={l.def} color={COLOR_EQUIPO[l.equipo]} />
+        ))}
+        <Efectos juego={juego} />
+        <Reticula juego={juego} />
+        <VisorHitboxes juego={juego} />
+        <CamaraCombate juego={juego} colisionables={colisionables} />
+      </Canvas>
+      <CapaComic juego={juego} />
+      <HUD onReiniciar={reiniciar} juego={juego} />
+    </>
+  );
+}

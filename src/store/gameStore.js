@@ -1,40 +1,35 @@
 import { create } from "zustand";
 
-export const useGameStore = create((set, get) => ({
-  playerHp: 100,
-  enemyHp: 100,
-  energy: 0,
-  combo: 0,
-  message: "¡Que comience el combate!",
-  lastHit: 0,
-  setMessage: (message) => set({ message }),
-  damageEnemy: (amount) => {
-    const next = Math.max(0, get().enemyHp - amount);
-    set((s) => ({
-      enemyHp: next,
-      energy: Math.min(100, s.energy + 12),
-      combo: s.combo + 1,
-      lastHit: Date.now(),
-      message: next === 0 ? "¡VICTORIA! Iron Man queda fuera de combate." : "¡Impacto confirmado!"
-    }));
+// Estado de INTERFAZ únicamente. La lógica del combate vive en la simulación;
+// el bucle publica aquí instantáneas a ~20 Hz y avisos puntuales.
+let sigAviso = 1;
+
+export const useHud = create((set) => ({
+  fase: "intro",
+  tFase: 0,
+  ganador: null,
+  equipos: [],
+  luchadores: [],
+  cinematica: null,
+  combo: null,          // { lado, hits, dano, hasta }
+  avisos: [],           // { id, texto, tipo, lado }
+  pausa: false,
+  ayuda: true,
+  depuracion: false,
+  dificultad: "normal",
+  jugador: "venom",
+  rival: "ironman",
+  config: null,              // controles y sensibilidad (persistidos en localStorage)
+  punteroBloqueado: false,
+  rendimiento: { fps: 0, msSim: 0, llamadas: 0 },
+
+  publicar: (instantanea) => set(instantanea),
+  avisar: (texto, tipo = "info", lado = null) => {
+    const id = sigAviso++;
+    set((s) => ({ avisos: [...s.avisos.slice(-3), { id, texto, tipo, lado }] }));
+    setTimeout(() => set((s) => ({ avisos: s.avisos.filter((a) => a.id !== id) })), tipo === "grande" ? 1600 : 1100);
   },
-  damagePlayer: (amount) => {
-    const next = Math.max(0, get().playerHp - amount);
-    set({
-      playerHp: next,
-      message: next === 0 ? "Derrota. Pulsa REINICIAR para volver a intentarlo." : "¡Te han alcanzado!"
-    });
-  },
-  useSpecial: () => {
-    if (get().energy < 40) {
-      set({ message: "Necesitás 40 puntos de energía para el especial." });
-      return false;
-    }
-    set((s) => ({ energy: s.energy - 40, message: "¡REPULSOR MULTIVERSAL!" }));
-    return true;
-  },
-  reset: () => set({
-    playerHp: 100, enemyHp: 100, energy: 0, combo: 0,
-    message: "¡Que comience el combate!", lastHit: 0
-  })
+  setCombo: (combo) => set({ combo }),
+  alternar: (clave) => set((s) => ({ [clave]: !s[clave] })),
+  set: (parcial) => set(parcial),
 }));
