@@ -32,6 +32,23 @@ export function CamaraCombate({ juego, colisionables }) {
     if (!yo) return;
     const rival = sim.objetivoDe(yo);
     const p = interpolarPos(yo, alpha);
+    // Power Lab: cámara lateral fija que encuadra a ambos (para revisar poses e impactos).
+    if (J.lab?.camara === "jugador") {
+      // Retrato lateral del personaje (3/4 de frente) para juzgar poses en movimiento.
+      const ang = yo.yaw + (J.lab.anguloCam ?? 1.1), dist = 4.6 * (J.lab.zoom ?? 1), alt = p.y + yo.def.hurtbox.alto * 0.55;
+      camera.position.set(p.x + Math.sin(ang) * dist, alt + 0.4, p.z + Math.cos(ang) * dist);
+      camera.lookAt(p.x, alt, p.z);
+      return;
+    }
+    if (J.lab?.camara && rival) {
+      const q = interpolarPos(rival, alpha);
+      const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
+      const lado = J.lab.camara === "lateral2" ? -1 : 1, dist = Math.max(5.5, d * 1.25) * (J.lab.zoom ?? 1);
+      const alt = yo.def.hurtbox.alto * 0.6 + Math.max(p.y, q.y) * 0.6;
+      camera.position.set(mx + (-dz / d) * dist * lado, alt + 0.6 + (J.lab.alturaCam ?? 0), mz + (dx / d) * dist * lado);
+      camera.lookAt(mx, alt, mz);
+      return;
+    }
     const alto = yo.def.camara?.altura ?? 1.55;
     const lock = yo.lockOn && rival && rival.hp > 0;
 

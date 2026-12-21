@@ -17,8 +17,11 @@ import {
 import { sumarRecurso } from "./recursos.js";
 
 // ------------------------------------------------------------ efectos de estado
-export const EFECTOS = ["lento", "atrapado", "coraza", "campo", "furiaGamma", "sinVuelo"];
-export const efectosVacios = () => ({ lento: 0, atrapado: 0, coraza: 0, campo: 0, furiaGamma: 0, sinVuelo: 0 });
+// 0.6: escudo (Strange/Iron Man), atadura (telarañas/ataduras visibles en el cuerpo), arrastrado
+// (una cuerda tira de la víctima), sentido (sentido arácnido), radar (Daredevil),
+// combustion (Human Torch encendido), berserker (Wolverine), electrico (Thor cargado).
+export const EFECTOS = ["lento", "atrapado", "coraza", "campo", "furiaGamma", "sinVuelo", "escudo", "atadura", "arrastrado", "sentido", "radar", "combustion", "berserker", "electrico", "intangible"];
+export const efectosVacios = () => Object.fromEntries(EFECTOS.map((k) => [k, 0]));
 
 export function actualizarEfectos(l) {
   for (const k of EFECTOS) if (l.efectos[k] > 0) l.efectos[k]--;
@@ -133,6 +136,9 @@ export function actualizarZonas(sim) {
 }
 
 // ------------------------------------------------------------ despachador
+// Los módulos de poderes (src/juego/poderes) registran sus propias acciones.
+export function registrarAcciones(nuevas) { Object.assign(ACCIONES, nuevas); }
+
 export function ejecutarAccion(sim, l, ac, obj) {
   const f = ACCIONES[ac.tipo];
   if (!f) throw new Error(`Acción desconocida: ${ac.tipo}`);

@@ -1,4 +1,5 @@
 import { puntoLocal, distPuntoSegmentoVertical } from "../motor/vec.js";
+import { socketMundo } from "../poderes/sockets.js";
 
 // Hurtbox: cápsula vertical desde los tobillos hasta la cabeza.
 export function hurtbox(l) {
@@ -53,7 +54,24 @@ export function hitboxesActivas(l) {
   const out = [];
   l.ataque.golpes.forEach((g, i) => {
     if (l.f < g.desde || l.f > g.hasta) return;
-    if (g.segmento) {
+    if (g.barrido) {
+      // 0.6: colisión barrida (garras, katanas, bastones): esferas a lo largo de la
+      // trayectoria real del hueso entre el frame anterior y el actual, más la hoja
+      // (de la mano a la punta) en el frame actual. El rastro visual usa los mismos huesos.
+      const p1 = socketMundo(l, g.barrido), p0 = socketMundo(l, g.barrido, Math.max(1, l.f - 1));
+      const r = g.radio;
+      const tramo = (a, b) => {
+        const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), n = Math.max(1, Math.ceil(d / (r * 0.9)));
+        for (let k = 0; k <= n; k++) { const t = k / n; out.push({ indice: i, golpe: g, centro: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }, radio: r, barrido: true }); }
+      };
+      tramo(p0, p1);
+      if (g.base) tramo(socketMundo(l, g.base), p1);
+    } else if (g.socket) {
+      // Golpe anclado a un hueso (puño, pie, martillo): la esfera sigue a ese hueso.
+      const c = socketMundo(l, g.socket);
+      const ex = g.extension ?? 0;
+      out.push({ indice: i, golpe: g, centro: { x: c.x + Math.sin(l.yaw) * ex, y: c.y, z: c.z + Math.cos(l.yaw) * ex }, radio: g.radio });
+    } else if (g.segmento) {
       const seg = segmentoTentaculo(l, g);
       for (const c of puntosSegmento(seg)) out.push({ indice: i, golpe: g, centro: c, radio: g.radio, punta: seg });
     } else out.push({ indice: i, golpe: g, ...hitboxMundo(l, g) });

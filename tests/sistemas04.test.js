@@ -14,12 +14,12 @@ test("cooldown: una habilidad no se repite hasta que termina su enfriamiento", (
 
 test("asistencia: entra un miembro de la reserva, ataca de verdad y se retira", () => {
   const sim = crearSim({ distancia: 4 });
-  sim.configEquipos[0].miembros = ["spiderman", "venom", "thor", "wolverine"];
+  sim.configEquipos[0].miembros = ["spiderman_proto", "venom", "thor", "wolverine"];
   sim.reiniciar();
   avanzar(sim, 2);
   assert.equal(sim.llamarAsistencia(0, 0), true);
   assert.equal(sim.luchadores.filter((l) => l.equipo === 0).length, 2);
-  assert.equal(sim.activo(0).def.id, "spiderman", "el activo sigue siendo el controlado");
+  assert.equal(sim.activo(0).def.id, "spiderman_proto", "el activo sigue siendo el controlado");
   const ev = avanzar(sim, 200);
   assert.ok(ev.some((e) => e.tipo === "ataque" && e.luchador === "0:1" && e.ataque === "A1"), "Venom asistencia lanza su red de tentáculos");
   assert.ok(ev.some((e) => e.tipo === "asistenciaFin"));
@@ -52,7 +52,7 @@ test("Ctrl: descenso en vuelo y caída rápida", () => {
 
 test("relevo con buffer: la orden pedida durante el aterrizaje se ejecuta al quedar libre", () => {
   const sim = crearSim({ distancia: 8 });
-  sim.configEquipos[0].miembros = ["venom", "spiderman", "hulk", "thor"];
+  sim.configEquipos[0].miembros = ["venom", "spiderman_proto", "hulk", "thor"];
   sim.reiniciar();
   avanzar(sim, 2);
   assert.equal(sim.relevar(0, 1), true);

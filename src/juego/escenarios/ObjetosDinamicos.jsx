@@ -21,6 +21,12 @@ function geometrias() {
     tanqueGas: mezclar([cilindroMetrico(0.3, 0.3, 1.0, 20), new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.5, 0), cilindroMetrico(0.06, 0.06, 0.16, 10).translate(0, 0.86, 0)]),
     caja: cajaMetrica(0.85, 0.85, 0.85),
     nucleo: new THREE.IcosahedronGeometry(0.55, 1),
+    // Barrera tipo "New Jersey": perfil trapezoidal extruido a lo largo de X.
+    barrera: (() => {
+      const f = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.22, 0.18], [0.1, 0.85], [-0.1, 0.85], [-0.22, 0.18]].map(([x, y]) => new THREE.Vector2(x, y)));
+      return new THREE.ExtrudeGeometry(f, { depth: 2.0, bevelEnabled: false }).translate(0, 0, -1.0).rotateY(Math.PI / 2);
+    })(),
+    tubo: cilindroMetrico(0.22, 0.22, 2.4, 18).rotateZ(Math.PI / 2),
     _viga: viga,
   };
 }
@@ -46,7 +52,7 @@ function mezclar(lista) {
 
 // Desplazamiento vertical del centro visual respecto de la esfera de colisión.
 // (centro visual en reposo − centro de la esfera física en reposo: radio·0,55)
-const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0 };
+const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0, barrera: -0.6, tubo: -0.08 };
 
 export function ObjetosDinamicos({ juego }) {
   const { gl } = useThree();
@@ -71,6 +77,8 @@ export function ObjetosDinamicos({ juego }) {
         tanqueGas: base("#b3262a", 0.42, 0.55),
         caja: base("#8a6438", 0.85, 0.0),
         nucleo: base("#3c3f47", 0.25, 1.0),
+        barrera: base("#a9a49a", 0.9, 0.0),
+        tubo: (oxido ?? base("#6b6f74", 0.45, 0.9)).clone(),
       };
       // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
       m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { tiempoConRitmo } from "../poderes/sockets.js";
 
 // Controlador de animaciones esqueléticas reutilizable para todo el roster.
 // Traduce el estado de la simulación a pistas del AnimationMixer:
@@ -227,6 +228,12 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
         bucle: !!seg.bucle, duracion: seg.bucle ? null : seg.frames / 60,
         fundido: i === 0 ? 0.06 : 0.1, reiniciar: l.f === 1 && i === 0,
       });
+      // Ritmo artístico: el tiempo del clip lo fija la misma curva que usa la simulación.
+      if (seg.ritmo && this.actual?.acciones[0]) {
+        const acc = this.actual.acciones[0];
+        acc.timeScale = 0;
+        acc.time = Math.max(0, tiempoConRitmo(seg, l.f - acum) - (seg.desde ?? 0));
+      }
       break;
     }
     default: this.reproducir("idle", P.idle);

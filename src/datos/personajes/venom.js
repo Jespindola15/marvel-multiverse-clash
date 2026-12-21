@@ -148,6 +148,7 @@ export default {
     url: "./modelos/venom.glb",
     urlCompleto: "./modelos/venom-completo.glb",
     escala: 1, rotacionY: 0,
+    altura: 2.901,
     // Perfil de animación para ControladorAnimacion (clips originales del modelo).
     animaciones: {
       idle: "Idle_C",
@@ -179,6 +180,7 @@ export default {
   },
   // La cámara se aleja y sube un poco: Venom es más grande que el resto.
   camara: { altura: 2.0, escalaDistancia: 1.25, distCinematica: 4.6 },
+  estilo: { anticipacion: 1.6, retencion: 2, inclinacionCarrera: 0.22, alabeo: 0.35, aterrizaje: 0.12 },
   apariencia: { cuerpo: "#15171d", detalle: "#e8ecf2", brillo: "#ffffff", altura: 2.2, hombros: 1.3, masa: 1.4 },
   hurtbox: { radio: 0.55, alto: 2.25 },
   movilidad: {

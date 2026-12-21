@@ -108,7 +108,7 @@ export function AzoteaNY({ escenario, colisionables, calidad = "alta" }) {
       <directionalLight
         position={solPos.toArray()} intensity={3.6} color={sol.color} castShadow
         shadow-mapSize={[sombra, sombra]} shadow-bias={-0.0003} shadow-normalBias={0.04}
-        shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22}
+        shadow-camera-left={-27} shadow-camera-right={27} shadow-camera-top={27} shadow-camera-bottom={-27}
         shadow-camera-near={5} shadow-camera-far={110}
       />
 
@@ -182,6 +182,21 @@ function MarcasArena({ radio }) {
   );
 }
 
+// Cartel publicitario original (marcas inventadas para el proyecto).
+let _cartel = null;
+function texturaCartel() {
+  if (_cartel) return _cartel;
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 464;
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 1024, 464); gr.addColorStop(0, "#1a1240"); gr.addColorStop(1, "#c2185b");
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 464);
+  g.fillStyle = "#ffe14a"; g.font = "900 150px Barlow Condensed, Impact, sans-serif"; g.fillText("NOVA COLA", 60, 210);
+  g.fillStyle = "#ffffff"; g.font = "700 64px Barlow, Arial, sans-serif"; g.fillText("ENERGÍA PARA OTRO UNIVERSO", 64, 320);
+  g.strokeStyle = "#ffe14a"; g.lineWidth = 14; g.strokeRect(20, 20, 984, 424);
+  _cartel = new THREE.CanvasTexture(c); _cartel.colorSpace = THREE.SRGBColorSpace;
+  return _cartel;
+}
+
 function Obstaculo({ o, mats, modelos, calidad }) {
   const contenido = useMemo(() => {
     const g = new THREE.Group();
@@ -250,6 +265,54 @@ function Obstaculo({ o, mats, modelos, calidad }) {
         g.add(c);
         break;
       }
+      // --- 0.6: azoteas conectadas (el volumen visual coincide con el colisionador).
+      case "terraza-este": case "plataforma-oeste": case "torre-oeste": {
+        add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.ladrillo), 0, o.h / 2, 0);
+        add(new THREE.Mesh(cajaMetrica(o.ancho + 0.2, 0.16, o.prof + 0.2), mats.hormigon), 0, o.h + 0.08, 0);
+        // Barandilla en el borde exterior (lado opuesto a la arena) con postes.
+        const ext = Math.sign(o.x) * (o.ancho / 2 - 0.1);
+        add(new THREE.Mesh(cilindroMetrico(0.035, 0.035, o.prof, 8).rotateX(Math.PI / 2), mats.oxido), ext, o.h + 1.05, 0);
+        for (let z = -o.prof / 2 + 0.3; z <= o.prof / 2 - 0.3; z += 1.6) add(new THREE.Mesh(cilindroMetrico(0.03, 0.03, 1.0, 6), mats.oxido), ext, o.h + 0.6, z);
+        // Franjas de ventilación y una puerta de servicio en la cara que mira a la arena.
+        const cara = -Math.sign(o.x) * (o.ancho / 2 + 0.01);
+        const puerta = pieza(modelos.rollershutter_door, "rollershutter_door_graffiti");
+        if (puerta && o.h > 2.5) { puerta.position.set(cara, 0, o.prof * 0.2); puerta.rotation.y = Math.sign(o.x) * -Math.PI / 2; g.add(puerta); }
+        for (let i = 0; i < 3; i++) add(new THREE.Mesh(cajaMetrica(0.06, 0.32, 1.2), mats.chapa), cara, o.h - 0.5, -o.prof / 2 + 1.5 + i * 1.6);
+        if (o.id === "torre-oeste") {
+          // Cartel publicitario propio (marca ficticia) con estructura de acero: además es punto de anclaje.
+          const marco = new THREE.Group();
+          for (const sx of [-1.6, 1.6]) { const p = new THREE.Mesh(cilindroMetrico(0.08, 0.08, 2.2, 8), mats.oxido); p.position.set(0, 1.1, sx); marco.add(p); }
+          const cartel = new THREE.Mesh(cajaMetrica(0.12, 1.9, 4.2), new THREE.MeshStandardMaterial({ map: texturaCartel(), emissive: "#ffffff", emissiveMap: texturaCartel(), emissiveIntensity: 0.55, roughness: 0.6 }));
+          cartel.position.set(0, 2.9, 0); marco.add(cartel);
+          marco.position.set(Math.sign(o.x) * (o.ancho / 2 - 0.4), o.h + 0.16, 0);
+          marco.rotation.y = 0;
+          marco.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
+          g.add(marco);
+        }
+        break;
+      }
+      case "pasarela-norte": {
+        // Pasarela: muro de soporte de ladrillo + tablero de rejilla metálica con baranda.
+        add(new THREE.Mesh(cajaMetrica(o.ancho, o.h - 0.25, o.prof * 0.7), mats.ladrillo), 0, (o.h - 0.25) / 2, 0);
+        add(new THREE.Mesh(cajaMetrica(o.ancho, 0.25, o.prof), mats.chapa), 0, o.h - 0.125, 0);
+        for (const sz of [-1, 1]) {
+          add(new THREE.Mesh(cilindroMetrico(0.03, 0.03, o.ancho, 8).rotateZ(Math.PI / 2), mats.oxido), 0, o.h + 1.0, sz * (o.prof / 2 - 0.06));
+          for (let x = -o.ancho / 2 + 0.3; x <= o.ancho / 2; x += 1.4) add(new THREE.Mesh(cilindroMetrico(0.025, 0.025, 1.0, 6), mats.oxido), x, o.h + 0.5, sz * (o.prof / 2 - 0.06));
+        }
+        break;
+      }
+      case "deposito-sur": {
+        add(new THREE.Mesh(cilindroMetrico(o.r, o.r, o.h, 40), mats.oxido), 0, o.h / 2, 0);
+        add(new THREE.Mesh(new THREE.ConeGeometry(o.r * 1.03, 0.5, 40), mats.chapa), 0, o.h + 0.25, 0);
+        for (const t of [0.25, 0.55, 0.85]) add(new THREE.Mesh(new THREE.TorusGeometry(o.r + 0.02, 0.035, 6, 48).rotateX(Math.PI / 2), mats.chapa), 0, o.h * t, 0);
+        // Escalera de gato (decorativa; el depósito es escalable para Venom y Spider-Man).
+        for (let y = 0.3; y < o.h; y += 0.35) add(new THREE.Mesh(cajaMetrica(0.5, 0.03, 0.03), mats.oxido), 0, y, -o.r - 0.12);
+        break;
+      }
+      case "escalon-este-n": case "escalon-este-s": case "escalon-oeste": case "escalon-norte": case "muro-sur":
+        add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.hormigon), 0, o.h / 2, 0);
+        add(new THREE.Mesh(cajaMetrica(o.ancho + 0.06, 0.06, o.prof + 0.06), mats.chapa), 0, o.h + 0.03, 0);
+        break;
       default:
         add(new THREE.Mesh(esCaja(o) ? cajaMetrica(o.ancho, o.h, o.prof) : cilindroMetrico(o.r, o.r, o.h), mats.hormigon), 0, o.h / 2, 0);
     }

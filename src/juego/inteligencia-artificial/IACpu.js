@@ -118,8 +118,10 @@ export class IACpu {
 
     // 6) Habilidades propias (respetando enfriamientos, recursos y rango) y neutral según estilo.
     if (this.tDecision === 0 && this.cooldownEspecial === 0 && this.usarHabilidad(e, sim, yo, op, dist)) return e;
-    if (ia.estilo === "zoner") this.neutralZoner(e, yo, op, dist, ia);
-    else if (ia.estilo === "magnetico") this.neutralMagnetico(e, sim, yo, op, dist, ia);
+    // 0.6: los voladores de largo alcance (Iron Man, Torch, Strange, Ultron) usan el
+    // neutral de levitación (kiting en el aire); el zoner de propulsión queda para el prototipo.
+    if (ia.estilo === "magnetico" || (ia.vuela && yo.def.movilidad.vuelo?.modo === "levitacion")) this.neutralMagnetico(e, sim, yo, op, dist, ia);
+    else if (ia.estilo === "zoner") this.neutralZoner(e, yo, op, dist, ia);
     else this.neutralRushdown(e, yo, op, dist, ia);
     return e;
   }
@@ -142,12 +144,16 @@ export class IACpu {
     const r = this.rng;
     const opBloquea = op.estado === E.BLOQUEO || op.estado === E.BLOQUEO_STUN || this.bloqueosRecibidos >= 2;
     const orden = [...lista].sort(() => r() - 0.5);
+    // 0.6: distancia 3D (rivales voladores fuera del alcance horizontal aparente).
+    const d3 = Math.hypot(dist, op.pos.y - yo.pos.y);
     for (const h of orden) {
       if (amenaza !== !!h.siAmenaza) continue;
-      if (dist < h.rango[0] || dist > h.rango[1]) continue;
+      if (d3 < h.rango[0] || d3 > h.rango[1]) continue;
       if (h.siBloquea && !opBloquea && r() < 0.7) continue;
       if (h.siVidaBaja && yo.hp > yo.def.vida * 0.55) continue;
       if (h.siSinObjetos && controladosPor(sim, yo).length > 0) continue;
+      if (h.siRecurso && yo.recurso < h.siRecurso) continue;
+      if (h.siSinDrones && sim.entidades.some((x) => x.tipo === "dron" && x.duenio === yo.id)) continue;
       if (!this.puedeUsar(yo, h.boton, sim)) continue;
       if (r() > h.prob * this.cfg.agresividad) continue;
       e[h.boton] = true;
@@ -262,10 +268,14 @@ export class IACpu {
     const r = this.rng;
     const [min, max] = ia.rangoPreferido;
     const agres = ia.agresividad * this.cfg.agresividad;
+    const dy = op.pos.y - yo.pos.y;
+    // 0.6: contra voladores — saltar para disputar el aire en vez de rodear por debajo.
+    if (yo.enSuelo && dy > 2.2 && dist < 9 && this.tDecision === 0 && r() < 0.5) { e.salto = true; this.tDecision = 18; this.intencion = "saltar al volador"; return; }
     if (!yo.enSuelo) {
       // Aproximación aérea: dash de persecución y ataque.
       this.hacia(e, yo, op, 1);
-      if (dist < 2 && Math.abs(yo.pos.y - op.pos.y) < 1.6) { this.iniciarCombo(e, { combos: [["L", "L", "H"]] }); this.intencion = "ataque aéreo"; }
+      if (!yo.enSuelo && dy > 1.2 && yo.saltosUsados < yo.def.movilidad.saltos && yo.vel.y < 2) e.salto = true;
+      if (dist < 2.2 && Math.abs(dy) < 1.8) { this.iniciarCombo(e, { combos: [["L", "L", "H"]] }); this.intencion = "ataque aéreo"; }
       else if (dist > 6 && yo.def.movilidad.balanceo && yo.saltosUsados >= yo.def.movilidad.saltos && yo.balanceos < yo.def.movilidad.balanceo.max && yo.vel.y < 1 && r() < 0.12) { e.salto = true; this.intencion = "balanceo"; }
       else if (dist > 4 && yo.dashesAereos < yo.def.movilidad.dashAereo.maxPorSalto && r() < 0.08) { e.mx = 0; e.mz = 0; e.esquiva = true; this.intencion = "persecución"; }
       return;

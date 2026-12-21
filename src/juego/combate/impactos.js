@@ -19,7 +19,7 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
 
   if (bloqueando && deFrente && !g.agarre && !g.imbloqueable) {
     // Contraataque perfecto: bloqueo pulsado justo antes del impacto.
-    if (victima.estado === ESTADOS.BLOQUEO && victima.framesDesdeBloqueo <= COMBATE.ventanaParry) {
+    if (victima.estado === ESTADOS.BLOQUEO && victima.framesDesdeBloqueo <= COMBATE.ventanaParry * (victima.efectos?.radar > 0 ? 2.5 : 1)) {
       victima.hitstop = 8;
       victima.estado = ESTADOS.IDLE; victima.f = 0;
       victima.cancelLibre = 14;      // puede actuar al instante
@@ -122,6 +122,8 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     const v = Math.max(0, d - 1.7) / (16 / 60);
     victima.vel.x = dir.x * v; victima.vel.z = dir.z * v;
     victima.hitstun = Math.max(hitstun, 26);
+    // 0.6: el tentáculo queda unido a la víctima mientras la arrastra (lo dibuja el render).
+    victima.efectos.arrastrado = 18; victima.arrastradoPor = atacante.id;
   } else {
     victima.vel.x = (direccion.x * g.empuje.h) / peso;
     victima.vel.z = (direccion.z * g.empuje.h) / peso;
@@ -193,6 +195,7 @@ export function aturdir(l, frames) {
 }
 
 export function esInvulnerable(l) {
+  if (l.efectos?.intangible > 0) return true;
   if (l.estado === ESTADOS.KO || l.estado === ESTADOS.DERRIBADO || l.estado === ESTADOS.LEVANTARSE) return true;
   if (l.estado === ESTADOS.RECUPERACION_AEREA) return true;
   if (l.estado === ESTADOS.ESQUIVA) {

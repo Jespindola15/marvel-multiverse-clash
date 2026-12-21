@@ -16,7 +16,7 @@ const TECLA = { L: "IZQ", H: "DER", S: "Q", A: "E", M: "F", U: "R", G: "G" };
 const ETIQUETA_STAT = { vida: "VIDA", poder: "PODER", velocidad: "VELOCIDAD", alcance: "ALCANCE", dificultad: "DIFICULTAD" };
 const iniciales = (n) => n.split(/[ -]/).filter(Boolean).map((p) => p[0]).join("").slice(0, 2);
 
-const estadoDe = (def) => def.jugable ? (def.modelo?.url ? "completo" : "prototipo") : "biblioteca";
+const estadoDe = (def) => def.jugable ? "completo" : "biblioteca";
 
 // Modelo animado de vitrina: idle en bucle, escala normalizada por los huesos.
 function Vitrina({ url, clip, altura = 1.9, rotacion = 0, lado }) {

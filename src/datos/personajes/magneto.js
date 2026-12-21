@@ -118,6 +118,7 @@ export default {
     url: "./modelos/magneto.glb",
     urlCompleto: "./modelos/magneto-completo.glb",
     escala: 0.86, rotacionY: 0,
+    altura: 1.96,
     animaciones: {
       idle: "Idle_C",
       // Magneto se desplaza levitando: su "caminar" son los Fly_* direccionales.
@@ -143,6 +144,9 @@ export default {
     },
   },
   camara: { altura: 1.75, escalaDistancia: 1.05, distCinematica: 4.4 },
+  capa: { huesos: "^([LRM]_Coat(?:_[AB])?)_fk_(\\d+)", cadena: 1, indice: 2, rigidez: 0.09, amortiguacion: 0.86, intensidad: 0.22 },
+  estilo: { anticipacion: 1.4, retencion: 2, inclinacionVuelo: 0.3, alabeo: 0.25, inclinacionCarrera: 0.06, aterrizaje: 0.05,
+    brazosVuelo: { D: [0.35, -0.6, -0.55], I: [0.35, -0.6, 0.55], peso: 0.35 } },
   apariencia: { cuerpo: "#7a1f2b", detalle: "#5b2a7a", brillo: "#c792ff", altura: 2.0, hombros: 1.05, masa: 1.0 },
   hurtbox: { radio: 0.45, alto: 2.0 },
   movilidad: {

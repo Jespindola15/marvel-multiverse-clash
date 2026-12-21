@@ -13,29 +13,54 @@ import { AzoteaBasica, RespaldoEscenario } from "../juego/escenarios/AzoteaBasic
 import { VistaLuchador } from "../juego/personajes/VistaLuchador.jsx";
 import { Efectos } from "../juego/efectos/Efectos.jsx";
 import { EfectosPersonajes } from "../juego/efectos/EfectosPersonajes.jsx";
+import { RenderPoderes } from "../juego/poderes/render/RenderPoderes.jsx";
+import { AyudasLab, PanelLab } from "./PowerLab.jsx";
+
+const LAB = typeof location !== "undefined" && new URLSearchParams(location.search).has("lab");
 import { ObjetosDinamicos } from "../juego/escenarios/ObjetosDinamicos.jsx";
 import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
 import { AZOTEA_NY } from "../datos/escenarios.js";
 import { useHud } from "../store/gameStore.js";
 import { HUD } from "./HUD.jsx";
+import { useGLTF } from "@react-three/drei";
+import { ROSTER } from "../datos/personajes/roster.js";
 import { CapaComic } from "./CapaComic.jsx";
 import { cargarConfiguracion } from "../juego/motor/configuracion.js";
 
-// Equipos de 4: el elegido entra primero; el resto de jugables queda de reserva
-// (relevo), y los pendientes de la Fase 3 ocupan las plazas restantes.
-const JUGABLES = ["venom", "hulk", "magneto", "spiderman", "ironman"];
+// Equipos de 4 (0.6: los 13 son jugables): el elegido entra primero y otros tres
+// personajes quedan de reserva para relevos y asistencias. Solo se cargan los modelos de
+// estos 8 (nunca los 13): se precargan durante la pantalla de carga.
+const ORDEN_RESERVAS = ["venom", "spiderman", "hulk", "ironman", "thor", "magneto", "wolverine", "doctor_strange", "black_panther", "human_torch", "deadpool", "daredevil", "ultron"];
 export function equiposPara(jugador, rival) {
-  const reservaA = JUGABLES.filter((id) => id !== jugador && id !== rival);
-  const a = [jugador, ...reservaA, "thor", "wolverine", "deadpool"].slice(0, 4);
-  const b = [rival, ...JUGABLES.filter((id) => id !== rival && id !== jugador).slice(0, 1), "daredevil", "doctor_strange", "ultron"].slice(0, 4);
+  const libres = ORDEN_RESERVAS.filter((id) => id !== jugador && id !== rival);
+  const a = [jugador, libres[0], libres[2], libres[4]];
+  const b = [rival, libres[1], libres[3], libres[5]];
+  for (const id of new Set([...a, ...b])) { const url = ROSTER[id]?.modelo?.url; if (url) useGLTF.preload(url); }
   return [{ nombre: "TEAM MULTIVERSE", miembros: a }, { nombre: "TEAM RIVAL", miembros: b }];
 }
 const COLOR_EQUIPO = ["#3fd6ff", "#ff9b3d"];
 
 function crearContexto(dificultad, config) {
   const { jugador, rival } = useHud.getState();
-  const sim = new Simulacion({ equipos: equiposPara(jugador, rival), escenario: AZOTEA_NY, semilla: (Math.random() * 1e9) | 0 });
+  // Power Lab: 1 contra 1 sin reloj ni relevos, rival controlado por el laboratorio.
+  const R = ["relleno", "relleno", "relleno"];
+  const equipos = LAB ? [{ nombre: "LAB", miembros: [jugador, ...R] }, { nombre: "OBJETIVO", miembros: [rival, ...R] }] : equiposPara(jugador, rival);
+  if (LAB) for (const id of [jugador, rival]) { const url = ROSTER[id]?.modelo?.url; if (url) useGLTF.preload(url); }
+  const sim = new Simulacion({ equipos, escenario: AZOTEA_NY, semilla: (Math.random() * 1e9) | 0, saltarIntro: LAB });
   sim.luchadores[0].lockOn = config.lockInicial; // Arena Fighter: mira libre por defecto
+  let lab = null;
+  if (LAB) {
+    sim.reloj = 1e9;
+    lab = { rival: "quieto", escala: 1, pausado: false, pasos: 0, sockets: true, trayectorias: true, hitboxes: false, trayectoriasObj: {} };
+    lab.reiniciar = () => {
+      const [a, b] = sim.luchadores;
+      Object.assign(a.pos, { x: 0, y: 0, z: -2.5 }); Object.assign(b.pos, { x: 0, y: 0, z: 2.5 });
+      a.yaw = 0; b.yaw = Math.PI; a.vel = { x: 0, y: 0, z: 0 }; b.vel = { x: 0, y: 0, z: 0 };
+      b.hp = b.def.vida; a.hp = a.def.vida; sim.entidades = []; sim.proyectiles = [];
+      for (const l of [a, b]) { l.armaFuera = {}; l.estado = "idle"; l.ataque = null; l.f = 0; l.enSuelo = true; l.volando = false; l.efectos = Object.fromEntries(Object.keys(l.efectos).map((k) => [k, 0])); }
+    };
+    lab.reiniciar();
+  }
   return {
     sim,
     ia: new IACpu(sim.luchadores[1].id, { dificultad, semilla: (Math.random() * 1e9) | 0 }),
@@ -43,7 +68,7 @@ function crearContexto(dificultad, config) {
     cam: { yaw: 0, yawLibre: 0, offset: 0, pitch: 0.22, temblor: 0, zoom: config.distanciaCamara, hombro: 1, apunte: null },
     alpha: 0, acumulado: 0, escalaTiempo: 1, flash: 0, lineas: 0,
     tPublicar: 0, fps: 60, msSim: 0, pausa: false, depuracion: false,
-    dom: {}, efectos: null,
+    dom: {}, efectos: null, lab,
   };
 }
 
@@ -136,6 +161,8 @@ export function Juego() {
         <ObjetosDinamicos juego={juego} />
         <Efectos juego={juego} />
         <EfectosPersonajes juego={juego} />
+        <RenderPoderes juego={juego} />
+        {LAB && <AyudasLab juego={juego} />}
         <Reticula juego={juego} />
         <VisorHitboxes juego={juego} />
         <CamaraCombate juego={juego} colisionables={colisionables} />
@@ -143,6 +170,7 @@ export function Juego() {
       <CapaComic juego={juego} />
       <PantallaCarga />
       <HUD onReiniciar={reiniciar} juego={juego} />
+      {LAB && <PanelLab juego={juego} />}
     </>
   );
 }

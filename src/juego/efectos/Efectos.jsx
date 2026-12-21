@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { TIPOS_PROYECTIL_PODERES } from "../poderes/render/RenderPoderes.jsx";
 import { interpolarPos } from "../personajes/interpolacion.js";
 
 const MAX_CHISPAS = 220;
@@ -148,8 +149,10 @@ export function Efectos({ juego }) {
     // Proyectiles: núcleo brillante + estela orientada + línea al lanzador (telaraña).
     const sim = juego.current.sim;
     const alpha = juego.current.alpha;
+    // Los proyectiles propios de los personajes 0.6 los dibuja la etapa de poderes.
+    const generales = sim ? sim.proyectiles.filter((x) => !TIPOS_PROYECTIL_PODERES.has(x.tipo)) : [];
     for (let i = 0; i < MAX_PROYECTILES; i++) {
-      const p = sim?.proyectiles[i];
+      const p = generales[i];
       const n = R.nucleos[i], e = R.estelas[i], ln = R.lineas[i];
       if (!n) continue;
       n.visible = e.visible = ln.visible = !!p;

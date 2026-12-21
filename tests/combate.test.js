@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { A, B, avanzar, crearSim, ent } from "./utilidades.js";
 import { codificar, decodificar } from "../src/juego/motor/comandos.js";
-import spiderman from "../src/datos/personajes/spiderman.js";
+import spiderman from "../src/datos/personajes/pruebas/spidermanProto.js";
 
 const pulsar = (id, props, enFrame = 0) => (f) => (f === enFrame ? { [id]: ent(props) } : {});
 
@@ -146,32 +146,35 @@ test("codificación compacta de entradas ida y vuelta", () => {
 });
 
 test("relevo de equipo (arquitectura 4v4)", () => {
-  const sim = crearSim({ a: "spiderman" });
+  const sim = crearSim({ a: "spiderman_proto" });
   // Equipo con dos jugables para probar el relevo.
-  sim.configEquipos[0].miembros = ["spiderman", "ironman", "thor", "hulk"];
+  sim.configEquipos[0].miembros = ["spiderman_proto", "ironman_proto", "thor", "hulk"];
   sim.reiniciar();
   avanzar(sim, 5);
   assert.equal(sim.relevar(0, 1), true);
   const nuevo = sim.luchadores.find((l) => l.equipo === 0);
-  assert.equal(nuevo.def.id, "ironman");
-  assert.equal(sim.relevar(0, 2), false, "Thor aún no es jugable (solo biblioteca de animación)");
+  assert.equal(nuevo.def.id, "ironman_proto");
+  // 0.6: Thor ya es jugable — el relevo hacia él funciona cuando el activo está libre.
+  avanzar(sim, 60);
+  assert.equal(sim.relevar(0, 2), true, "Thor es jugable desde la 0.6");
+  assert.equal(sim.luchadores.find((l) => l.equipo === 0).def.id, "thor");
 });
 
 test("relevo automático cuando cae el activo y quedan miembros; fin cuando no queda nadie", () => {
   const sim = crearSim();
-  sim.configEquipos[0].miembros = ["venom", "spiderman", "hulk", "thor"];
+  sim.configEquipos[0].miembros = ["venom", "spiderman_proto", "hulk", "thor"];
   sim.reiniciar();
   sim.luchadores[0].hp = 1;
   const ev = avanzar(sim, 200, (f) => ({ [B]: ent({ L: f % 15 === 0 }) }));
   const r = ev.find((e) => e.tipo === "relevo");
   assert.ok(r && r.forzado, "debe entrar el siguiente miembro");
-  assert.equal(sim.luchadores.find((l) => l.equipo === 0).def.id, "spiderman");
+  assert.equal(sim.luchadores.find((l) => l.equipo === 0).def.id, "spiderman_proto");
   assert.equal(sim.fase, "combate");
 });
 
 test("un K.O. por golpe ligero en el suelo termina en estado ko (no queda lanzado para siempre)", () => {
   const sim = crearSim();
-  sim.configEquipos[0].miembros = ["spiderman", "thor", "wolverine", "deadpool"];
+  sim.configEquipos[0].miembros = ["spiderman_proto", "relleno", "relleno", "relleno"];
   sim.reiniciar();
   sim.luchador(B).hp = 10;
   avanzar(sim, 150, (f) => ({ [A]: ent({ L: f === 0 }) }));

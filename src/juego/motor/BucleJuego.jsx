@@ -1,6 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { DT } from "./constantes.js";
 import { sonar } from "../audio/sonido.js";
+import { eventoPoder } from "../poderes/render/eventos.js";
+import { entradaVacia } from "./comandos.js";
+const entradaVaciaLab = entradaVacia();
 import { useHud } from "../../store/gameStore.js";
 
 const MAX_PASOS = 5; // evita la espiral de la muerte si el navegador se atasca
@@ -30,13 +33,16 @@ export function BucleJuego({ juego, onRelevo }) {
       }
     }
     J.pausa = useHud.getState().pausa;
-    J.depuracion = useHud.getState().depuracion;
+    J.depuracion = useHud.getState().depuracion || !!J.lab?.hitboxes;
 
     const pad = entrada.sondearJoystick();
     // Cámara lenta tras el K.O. (solo afecta al ritmo de pasos, no a la lógica).
     J.escalaTiempo += (1 - J.escalaTiempo) * Math.min(1, delta * 1.2);
     // `congelado`: modo foto de depuración (detiene la simulación sin abrir el menú).
-    if (!J.pausa && !J.congelado) J.acumulado += Math.min(delta, 0.1) * J.escalaTiempo;
+    const L = J.lab;
+    if (!J.pausa && !J.congelado && !(L && L.pausado)) J.acumulado += Math.min(delta, 0.1) * J.escalaTiempo * (L ? L.escala : 1);
+    // Power Lab en pausa: avanza exactamente los frames pedidos.
+    if (L && L.pausado && L.pasos > 0) { J.acumulado = DT; L.pasos--; }
 
     let pasos = 0;
     const t0 = performance.now();
@@ -46,7 +52,11 @@ export function BucleJuego({ juego, onRelevo }) {
       J.ia.id = cpu.id;
       // `J.iaJugador` (modo demostración / pruebas: ?cpu2): la CPU controla también al jugador.
       if (J.iaJugador) J.iaJugador.id = jugador.id;
-      const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
+      // Power Lab: el rival puede estar quieto, moverse de lado a lado o ser la CPU.
+      const entradaRival = !L || L.rival === "cpu" ? J.ia.decidir(sim) : L.rival === "movil" ? { ...entradaVaciaLab, mx: Math.sin(sim.frame / 45), mz: 0 } : entradaVaciaLab;
+      const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: entradaRival };
+      if (L && cpu.hp < cpu.def.vida * 0.3) cpu.hp = cpu.def.vida;
+      if (L) sim.reloj = 99 * 60;
       sim.paso(entradas);
       procesarEventos(J, sim.drenarEventos(), onRelevo);
       J.acumulado -= DT;
@@ -147,6 +157,8 @@ function procesarEventos(J, eventos, onRelevo) {
   const sim = J.sim;
   const ladoDe = (id) => sim.luchador(id)?.equipo ?? 0;
   for (const ev of eventos) {
+    J.poderes?.evento(ev, sim);
+    eventoPoder(J, ev, sim, hud, ladoDe);
     switch (ev.tipo) {
       case "impacto": {
         const colorClase = { tentaculo: "#c9d4ff", gamma: "#9dff8a", sonica: "#e8fbff", magnetica: "#d6a8ff", metal: "#e6ecf5", sismica: "#ffe2b0" }[ev.clase];
