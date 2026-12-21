@@ -133,7 +133,10 @@ Medido con `renderer.info` en Chrome con SwiftShader (sin GPU en este entorno):
 | media | 0.5 | 203 | 535 k | 111 | 95 |
 | media | 0.6 | 225 | 907 k | 162 | 144 |
 | alta | 0.5 | 268 | 773 k | 112 | 92 |
-| alta | 0.6 | 311 | 1,49 M | 171 | 143 |
+| alta | 0.6 | 311* | 1,49 M* | 171 | 143 |
+
+\* Medido antes de corregir la fusión de piezas cuantizadas. En alta la medición posterior no
+terminó dentro del tiempo límite del renderizado por software.
 
 - **Fusión estática.** Sin `fusionarEstatico()` la 0.6 llegaba a 612 draw calls en calidad media; con la fusión baja a 225. Ahora las
   estructuras, la decoración y los edificios del kit se fusionan por material.
