@@ -18,7 +18,7 @@ export function distanciaBorde(o, x, z) {
 }
 
 // Vector unitario hacia fuera del colisionador desde (x, z).
-function normalFuera(o, x, z) {
+export function normalFuera(o, x, z) {
   if (esCaja(o)) {
     const dx = x - o.x, dz = z - o.z;
     const px = Math.abs(dx) - o.ancho / 2, pz = Math.abs(dz) - o.prof / 2;
@@ -52,13 +52,14 @@ export function integrar(l, escenario, factorGravedad = 1) {
   l.pos.y += l.vel.y * DT;
   l.pos.z += l.vel.z * DT;
 
+  if (l.paredReciente > 0) l.paredReciente--;
   resolverObstaculos(l, escenario);
   limitarArena(l, escenario);
 
   const suelo = alturaSuelo(escenario, l.pos, l.def.hurtbox.radio);
   l.aterrizo = false;
   if (l.pos.y <= suelo && l.vel.y <= 0) {
-    if (!l.enSuelo) l.aterrizo = true;
+    if (!l.enSuelo) { l.aterrizo = true; l.velImpacto = l.vel.y; }
     l.pos.y = suelo;
     l.vel.y = 0;
     l.enSuelo = true;
@@ -80,6 +81,8 @@ export function resolverObstaculos(l, escenario) {
       const vn = l.vel.x * n.x + l.vel.z * n.z;
       if (vn < 0) { l.vel.x -= vn * n.x; l.vel.z -= vn * n.z; }
       l.contraPared = true;
+      // Datos de la pared tocada (para adherirse a paredes escalables).
+      l.normalPared = n; l.paredId = o.escalable ? o.id : null; l.paredAlto = o.h; l.paredReciente = 3;
     }
   }
 }
@@ -93,7 +96,7 @@ export function limitarArena(l, escenario) {
     l.pos.z = nz * max;
     const vn = l.vel.x * nx + l.vel.z * nz;
     if (vn > 0) { l.vel.x -= vn * nx; l.vel.z -= vn * nz; }
-    l.contraPared = true;
+    l.contraPared = true; l.paredId = null;
   }
 }
 

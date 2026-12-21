@@ -3,3 +3,6 @@ dist
 dist-web
 assets-fuente/*.glb
 assets-fuente/escenario/
+public/_prueba*.glb
+public/_bib/
+public/modelos/roster/

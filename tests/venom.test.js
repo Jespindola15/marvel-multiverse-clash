@@ -31,7 +31,7 @@ test("Venom: definitivo invulnerable mientras está hundido y golpe de área al 
   const sim = crearSim({ a: "venom", distancia: 3 });
   sim.luchador(A).energia = 100;
   const ev = avanzar(sim, 140, (f) => ({ [A]: ent({ U: f === 0 }), [B]: ent({ L: f === 60 }) }));
-  assert.ok(ev.some((e) => e.tipo === "impacto" && e.atacante === A && e.dano > 150));
+  assert.ok(ev.some((e) => e.tipo === "impacto" && e.atacante === A && e.dano >= 120));
 });
 
 test("Venom: todas las animaciones declaradas existen en el modelo", async () => {

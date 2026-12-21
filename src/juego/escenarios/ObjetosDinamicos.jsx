@@ -1,0 +1,125 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { cajaMetrica, cilindroMetrico, FORMATO, materialPBR } from "./recursos.js";
+import { TIPOS_OBJETO } from "../mecanicas/objetos.js";
+
+// Render de los objetos dinámicos de la simulación (bidones, vigas, placas, tanques,
+// cajas y núcleos forjados). La forma visual es propia de cada tipo; la colisión es la
+// esfera de la simulación. Los objetos bajo control magnético brillan en violeta.
+
+function geometrias() {
+  const viga = new THREE.Group();
+  return {
+    bidon: cilindroMetrico(0.36, 0.36, 0.9, 20),
+    viga: (() => {
+      // Perfil doble T (alma + dos alas) a lo largo de X.
+      const g = [cajaMetrica(3.0, 0.3, 0.05), cajaMetrica(3.0, 0.04, 0.24).translate(0, 0.15, 0), cajaMetrica(3.0, 0.04, 0.24).translate(0, -0.15, 0)];
+      return mezclar(g);
+    })(),
+    placa: cajaMetrica(1.6, 0.05, 1.0),
+    tanqueGas: mezclar([cilindroMetrico(0.3, 0.3, 1.0, 20), new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.5, 0), cilindroMetrico(0.06, 0.06, 0.16, 10).translate(0, 0.86, 0)]),
+    caja: cajaMetrica(0.85, 0.85, 0.85),
+    nucleo: new THREE.IcosahedronGeometry(0.55, 1),
+    _viga: viga,
+  };
+}
+function geometriasCentradas() {
+  const g = geometrias();
+  for (const k of Object.keys(OFFSET_Y)) g[k].translate(0, OFFSET_Y[k], 0);
+  return g;
+}
+
+function mezclar(lista) {
+  const conIndice = lista.map((g) => (g.index ? g.toNonIndexed() : g));
+  const pos = [], nor = [], uv = [];
+  for (const g of conIndice) {
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    uv.push(...(g.attributes.uv?.array ?? new Float32Array((g.attributes.position.count) * 2)));
+  }
+  const r = new THREE.BufferGeometry();
+  r.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  r.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  r.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return r;
+}
+
+// Desplazamiento vertical del centro visual respecto de la esfera de colisión.
+// (centro visual en reposo − centro de la esfera física en reposo: radio·0,55)
+const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0 };
+
+export function ObjetosDinamicos({ juego }) {
+  const { gl } = useThree();
+  const geo = useMemo(geometriasCentradas, []);
+  const [mats, setMats] = useState(null);
+  const refs = useRef(new Map());
+  const [ids, setIds] = useState([]);
+
+  useEffect(() => {
+    let vivo = true;
+    const base = (color, rough, metal) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+    const cargar = FORMATO === "web" || !gl ? Promise.resolve([null, null]) : Promise.all([
+      materialPBR(gl, "rusty_metal_02", { tamano: 1.2 }).catch(() => null),
+      materialPBR(gl, "corrugated_iron_02", { tamano: 1.2 }).catch(() => null),
+    ]);
+    cargar.then(([oxido, chapa]) => {
+      if (!vivo) return;
+      const m = {
+        bidon: (oxido ?? base("#7d5a3a", 0.6, 0.7)).clone(),
+        viga: (oxido ?? base("#6b5a4c", 0.55, 0.8)).clone(),
+        placa: (chapa ?? base("#8f9598", 0.5, 0.8)).clone(),
+        tanqueGas: base("#b3262a", 0.42, 0.55),
+        caja: base("#8a6438", 0.85, 0.0),
+        nucleo: base("#3c3f47", 0.25, 1.0),
+      };
+      // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
+      m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");
+      for (const k in m) { m[k].emissive = new THREE.Color("#8a3cff"); m[k].emissiveIntensity = 0; }
+      setMats(m);
+    });
+    return () => { vivo = false; };
+  }, [gl]);
+
+  // Los objetos pueden aparecer (núcleos, vigas arrancadas) o reaparecer: se sigue la lista.
+  useFrame(() => {
+    const sim = juego.current.sim;
+    if (!sim) return;
+    const actuales = sim.objetos.map((o) => o.id);
+    if (actuales.length !== ids.length || actuales.some((x, i) => x !== ids[i])) setIds(actuales);
+    const a = juego.current.alpha ?? 1;
+    const t = performance.now() / 1000;
+    for (const o of sim.objetos) {
+      const m = refs.current.get(o.id);
+      if (!m) continue;
+      m.visible = o.estado !== "destruido";
+      if (!m.visible) continue;
+      const lerp = (p, q) => p + (q - p) * a;
+      m.position.set(lerp(o.posPrevia.x, o.pos.x), lerp(o.posPrevia.y, o.pos.y), lerp(o.posPrevia.z, o.pos.z));
+      m.rotation.set(lerp(o.rotPrevia.x, o.rot.x), lerp(o.rotPrevia.y, o.rot.y), lerp(o.rotPrevia.z, o.rot.z));
+      const mat = m.material;
+      const controlado = o.estado === "controlado";
+      mat.emissiveIntensity = controlado ? 0.55 + Math.sin(t * 9 + o.ranura) * 0.25 : o.estado === "lanzado" && o.metalico ? 0.25 : 0;
+      // Daño visible: se oscurece con la pérdida de resistencia.
+      if (o.destructible && o.hpMax < 900) {
+        mat.userData.base ??= mat.color.clone();
+        mat.color.copy(mat.userData.base).multiplyScalar(0.55 + 0.45 * Math.max(0, o.hp / o.hpMax));
+      }
+      if (o.tipo === "nucleo") m.scale.setScalar(0.6 + 0.4 * Math.min(1, (sim.frame - (o.formado ?? 0)) / 20) * (1 + (sim.luchador(o.controlador)?.carga ?? 0) * 0.5));
+    }
+  });
+
+  if (!mats) return null;
+  const sim = juego.current.sim;
+  return (
+    <group>
+      {ids.map((id) => {
+        const o = sim.objetos.find((x) => x.id === id);
+        if (!o || !TIPOS_OBJETO[o.tipo]) return null;
+        return (
+          <mesh key={id} ref={(m) => { if (m) refs.current.set(id, m); else refs.current.delete(id); }}
+            geometry={geo[o.tipo]} material={mats[o.tipo].clone()} castShadow receiveShadow />
+        );
+      })}
+    </group>
+  );
+}

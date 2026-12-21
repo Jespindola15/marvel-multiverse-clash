@@ -1,0 +1,356 @@
+{
+ "id": "venom",
+ "archivo": "public/modelos/venom-completo.glb",
+ "alto": 2.901,
+ "ranuras": {
+  "idle": {
+   "clip": "Idle_C",
+   "tipo": "nativo",
+   "fuente": "venom:Idle_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "idleCombate": {
+   "clip": "Idle_C",
+   "tipo": "nativo",
+   "fuente": "venom:Idle_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_F": {
+   "clip": "Walk_Fwd_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_Fwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_B": {
+   "clip": "Walk_Bwd_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_Bwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FL": {
+   "clip": "Walk_LF_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_LF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FR": {
+   "clip": "Walk_RF_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_RF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BL": {
+   "clip": "Walk_LB_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_LB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BR": {
+   "clip": "Walk_RB_C",
+   "tipo": "nativo",
+   "fuente": "venom:Walk_RB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_F": {
+   "clip": "Run_Fwd_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_Fwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_B": {
+   "clip": "Run_Bwd_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_Bwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FL": {
+   "clip": "Run_LF_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_LF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FR": {
+   "clip": "Run_RF_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_RF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BL": {
+   "clip": "Run_LB_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_LB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BR": {
+   "clip": "Run_RB_C",
+   "tipo": "nativo",
+   "fuente": "venom:Run_RB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_L": {
+   "clip": "Turn_L90_C",
+   "tipo": "nativo",
+   "fuente": "venom:Turn_L90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_R": {
+   "clip": "Turn_R90_C",
+   "tipo": "nativo",
+   "fuente": "venom:Turn_R90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoInicio": {
+   "clip": "Jump_Start_C",
+   "tipo": "nativo",
+   "fuente": "venom:Jump_Start_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAire": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "venom:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caida": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "venom:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "aterrizaje": {
+   "clip": "Jump_Land_C",
+   "tipo": "nativo",
+   "fuente": "venom:Jump_Land_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "dash": {
+   "clip": "103551_Ground_Flight_Loop_C",
+   "tipo": "nativo",
+   "fuente": "venom:103551_Ground_Flight_Loop_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_L": {
+   "clip": "103551_Dash_L",
+   "tipo": "nativo",
+   "fuente": "venom:103551_Dash_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_R": {
+   "clip": "103551_Dash_R",
+   "tipo": "nativo",
+   "fuente": "venom:103551_Dash_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_F": {
+   "clip": "MMC_esquiva_F",
+   "tipo": "retarget",
+   "fuente": "U1:Roll",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 45,
+   "huesos": 55
+  },
+  "bloqueo": {
+   "clip": "Repulse_Loop",
+   "tipo": "nativo",
+   "fuente": "venom:Repulse_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "contraataque": {
+   "clip": "103511_Attack01",
+   "tipo": "nativo",
+   "fuente": "venom:103511_Attack01",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeLigero": {
+   "clip": "MMC_golpeLigero",
+   "tipo": "retarget",
+   "fuente": "U1:Hit_Chest",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 11,
+   "huesos": 55
+  },
+  "golpeFuerte": {
+   "clip": "Repulse_End",
+   "tipo": "nativo",
+   "fuente": "venom:Repulse_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzado": {
+   "clip": "Knockout",
+   "tipo": "nativo",
+   "fuente": "venom:Knockout",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "derribo": {
+   "clip": "SmashLieDown",
+   "tipo": "nativo",
+   "fuente": "venom:SmashLieDown",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "recuperacion": {
+   "clip": "SmashRecover",
+   "tipo": "nativo",
+   "fuente": "venom:SmashRecover",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "ko": {
+   "clip": "Dead_B",
+   "tipo": "nativo",
+   "fuente": "venom:Dead_B",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "victoria": {
+   "clip": "Emote_10350012010",
+   "tipo": "nativo",
+   "fuente": "venom:Emote_10350012010",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "entrada": {
+   "clip": "Fight_Start",
+   "tipo": "nativo",
+   "fuente": "venom:Fight_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "asistencia": {
+   "clip": "103551_Swing_Start",
+   "tipo": "nativo",
+   "fuente": "venom:103551_Swing_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpesSimbionte": {
+   "clip": "103511_Attack01",
+   "tipo": "nativo",
+   "fuente": "venom:103511_Attack01",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "tentaculos": {
+   "clip": "103521_Tentacles_01",
+   "tipo": "nativo",
+   "fuente": "venom:103521_Tentacles_01",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "balanceo": {
+   "clip": "103551_Swing_Start",
+   "tipo": "nativo",
+   "fuente": "venom:103551_Swing_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "trepar": {
+   "clip": "Onwall_Idle",
+   "tipo": "nativo",
+   "fuente": "venom:Onwall_Idle",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "agarre": {
+   "clip": "103541_Shackle",
+   "tipo": "nativo",
+   "fuente": "venom:103541_Shackle",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "descendente": {
+   "clip": "103531_Descent_End",
+   "tipo": "nativo",
+   "fuente": "venom:103531_Descent_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "expansion": {
+   "clip": "103581_Symbiote",
+   "tipo": "nativo",
+   "fuente": "venom:103581_Symbiote",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_L": {
+   "clip": "MMC_caminar_L",
+   "tipo": "derivado",
+   "fuente": "Walk_Fwd_C → L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 52
+  },
+  "caminar_R": {
+   "clip": "MMC_caminar_R",
+   "tipo": "derivado",
+   "fuente": "Walk_Fwd_C → R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 52
+  },
+  "correr_L": {
+   "clip": "MMC_correr_L",
+   "tipo": "derivado",
+   "fuente": "Run_Fwd_C → L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 26
+  },
+  "correr_R": {
+   "clip": "MMC_correr_R",
+   "tipo": "derivado",
+   "fuente": "Run_Fwd_C → R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 26
+  },
+  "esquiva_B": {
+   "clip": "MMC_esquiva_B",
+   "tipo": "original",
+   "fuente": "original:saltoAtras (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "derrota": {
+   "clip": "MMC_derrota",
+   "tipo": "original",
+   "fuente": "original:derrotaRodilla (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 49
+  },
+  "relevo": {
+   "clip": "MMC_relevo",
+   "tipo": "original",
+   "fuente": "original:relevoSalida (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  }
+ },
+ "generado": "2026-12-21T04:53:05.640Z",
+ "faltantes": [],
+ "errores": [],
+ "clipsTotales": 199
+}

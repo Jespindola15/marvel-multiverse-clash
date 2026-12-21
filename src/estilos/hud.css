@@ -90,3 +90,13 @@
 @keyframes brillo{to{box-shadow:inset 0 0 0 2px #fff3c2,0 0 14px #ffd36b}}
 
 .bench{font:11px Inter;color:#c9d6e8;text-align:left;background:#ffffff0d;padding:8px;line-height:1.5}.bench b{color:#7ff7a6;font-size:14px}.bench small{color:#7b8ba3}
+
+/* 0.5 · recursos propios */
+.recurso-propio.biomasa b { background: linear-gradient(90deg, #6e7db8, #e6ecff); }
+.recurso-propio.furia b { background: linear-gradient(90deg, #2c8f2a, #7dff6a); }
+.recurso-propio.magnetismo b { background: linear-gradient(90deg, #6a2fb8, #d6a8ff); }
+.recurso-propio.activo { animation: pulsoRecurso 0.6s ease-in-out infinite alternate; }
+@keyframes pulsoRecurso { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+.hab small.rec { left: auto; right: 2px; top: 2px; bottom: auto; background: #0008; padding: 0 3px; border-radius: 3px; }
+.hab small.rec.biomasa { color: #dfe6ff; } .hab small.rec.furia { color: #8dff7a; } .hab small.rec.magnetismo { color: #d6a8ff; }
+.vida i.recuperable { position: absolute; left: 0; top: 0; bottom: 0; background: #ffffff38; }

@@ -6,16 +6,17 @@
 //    L ligero (clic izq) · H pesado (clic der) · S especial direccional (Q)
 //    A habilidad de área (E) · M habilidad de movilidad (R) · U definitivo (F)
 //    G agarre · salto · esquiva · lock
-//  botones mantenidos: bloqueo, correr, saltoMantener, descender (Ctrl: bajar en vuelo / caída rápida)
+//  botones mantenidos: bloqueo, correr, saltoMantener, descender (Ctrl: bajar en vuelo / caída rápida),
+//    pesadoMantener (clic derecho sostenido: ataques cargados)
 export const BOTONES_FLANCO = ["L", "H", "S", "A", "M", "G", "U", "salto", "esquiva", "lock"];
-export const BOTONES_MANTENIDOS = ["bloqueo", "correr", "saltoMantener", "descender"];
+export const BOTONES_MANTENIDOS = ["bloqueo", "correr", "saltoMantener", "descender", "pesadoMantener"];
 
 export function entradaVacia() {
   return {
     mx: 0, mz: 0, ax: 0, ay: 0, az: 0,
     L: false, H: false, S: false, A: false, M: false, G: false, U: false,
     salto: false, esquiva: false, lock: false,
-    bloqueo: false, correr: false, saltoMantener: false, descender: false,
+    bloqueo: false, correr: false, saltoMantener: false, descender: false, pesadoMantener: false,
   };
 }
 

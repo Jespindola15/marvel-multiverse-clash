@@ -7,6 +7,10 @@ import { esferaContraCapsula, hitboxesActivas, hurtbox } from "../combate/colisi
 import { resolverContacto } from "../combate/impactos.js";
 import { crearEquipo, miembroActivo, puedeRelevar, quedanMiembros } from "../equipos/Equipo.js";
 import { personaje } from "../../datos/personajes/roster.js";
+import { iniciarAtaque } from "../personajes/Luchador.js";
+import { actualizarObjetos, crearObjetos, danarObjeto, impulsar } from "../mecanicas/objetos.js";
+import { actualizarOndas, actualizarZonas, crearOnda } from "../mecanicas/acciones.js";
+import { sumarRecurso } from "../mecanicas/recursos.js";
 
 const VACIA = entradaVacia();
 
@@ -32,6 +36,11 @@ export class Simulacion {
     this.sigIdProyectil = 1;
     this.cinematica = null;
     this.relevoPendiente = null;
+    // 0.5: objetos dinámicos (magnéticos/destructibles), ondas expansivas y zonas retardadas.
+    this.objetos = crearObjetos(this.escenario.objetos);
+    this.ondas = [];
+    this.zonas = [];
+    this.sigIdOnda = 1;
     this.equipos = this.configEquipos.map((cfg, i) => crearEquipo(i, cfg.miembros, cfg.nombre));
     this.reloj = COMBATE.framesRonda;
     this.ronda = 1;
@@ -69,7 +78,8 @@ export class Simulacion {
   drenarEventos() { const e = this.eventos; this.eventos = []; return e; }
 
   iniciarCinematica(l, ataque) {
-    this.cinematica = { luchador: l.id, congelar: ataque.startup, restante: ataque.duracion, ataque: ataque.id };
+    // Pausa de súper: congela al resto como mucho `congelar` frames (definitivos sin golpe propio, p. ej. Magneto).
+    this.cinematica = { luchador: l.id, congelar: Math.min(ataque.startup, ataque.congelar ?? 45), restante: ataque.duracion, ataque: ataque.id };
     this.emitir({ tipo: "definitivo", luchador: l.id, ataque: ataque.id, nombre: ataque.nombre, duracion: ataque.duracion });
   }
 
@@ -100,11 +110,21 @@ export class Simulacion {
       if (--cin.restante <= 0) this.cinematica = null;
     }
 
+    this.actualizarAgarres();
     for (let i = 0; i < this.luchadores.length; i++)
-      for (let j = i + 1; j < this.luchadores.length; j++) separar(this.luchadores[i], this.luchadores[j]);
+      for (let j = i + 1; j < this.luchadores.length; j++) {
+        const a = this.luchadores[i], b = this.luchadores[j];
+        if (a.agarrando === b.id || b.agarrando === a.id) continue;
+        separar(a, b);
+      }
 
     this.detectarImpactos();
     this.actualizarProyectiles();
+    if (!(cin && cin.congelar > 0)) {
+      actualizarObjetos(this);
+      actualizarOndas(this);
+      actualizarZonas(this);
+    }
     this.actualizarAsistencias();
     if (this.relevoPendiente) {
       const r = this.relevoPendiente;
@@ -133,18 +153,91 @@ export class Simulacion {
     }
     // Se resuelven después de detectar todos: permite intercambios (trades) simultáneos.
     for (const { a, v, hb, clave } of contactos) {
+      if (a.golpesHechos.includes(clave)) continue;
       const dx = v.pos.x - a.pos.x, dz = v.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
       const direccion = d > 0.05 ? { x: dx / d, z: dz / d } : { x: Math.sin(a.yaw), z: Math.cos(a.yaw) };
-      const r = resolverContacto(this, a, v, hb.golpe, { direccion, punto: hb.centro });
+      const r = this.resolver(a, v, hb.golpe, { direccion, punto: hb.centro });
       if (r !== "nada") a.golpesHechos.push(clave);
-      if (r === "bloqueo") v.estadisticas.bloqueos++;
-      if (r === "parry") v.estadisticas.parries++;
+    }
+    this.golpesAObjetos();
+  }
+
+  // Golpes cuerpo a cuerpo contra objetos: los empujan y los rompen (Hulk destruye más).
+  golpesAObjetos() {
+    for (const a of this.luchadores) {
+      if (a.hitstop > 0) continue;
+      const hbs = hitboxesActivas(a);
+      if (!hbs.length) continue;
+      for (const o of this.objetos) {
+        if (o.estado === "destruido" || (o.estado === "controlado" && o.controlador === a.id)) continue;
+        for (const hb of hbs) {
+          const clave = `${hb.indice}:obj:${o.id}`;
+          if (a.golpesHechos.includes(clave)) continue;
+          // Tolerancia vertical: los golpes alcanzan objetos bajos (cajas, bidones caídos).
+          const dh = Math.hypot(hb.centro.x - o.pos.x, hb.centro.z - o.pos.z), dv = Math.abs(hb.centro.y - o.pos.y);
+          if (dh > hb.radio + o.radio || dv > hb.radio + o.radio + 1.1) continue;
+          a.golpesHechos.push(clave);
+          const dx = o.pos.x - a.pos.x, dz = o.pos.z - a.pos.z, n = Math.hypot(dx, dz) || 1;
+          const g = hb.golpe, f = (Math.abs(g.empuje.h) + 3) * (a.def.fuerzaObjetos ?? 1) * 2.4;
+          impulsar(o, (dx / n) * f, Math.max(3, g.empuje.v * 1.5) * (a.def.fuerzaObjetos ?? 1), (dz / n) * f, a.equipo, a.id);
+          if (o.estado === "controlado") o.estado = "libre";
+          danarObjeto(this, o, g.dano * (a.def.rompeObjetos ?? 1), hb.centro);
+          this.emitir({ tipo: "objetoGolpeado", objeto: o.id, atacante: a.id, punto: copiar(hb.centro) });
+        }
+      }
+    }
+  }
+
+  // Punto único de resolución de golpes (cuerpo a cuerpo, proyectiles, ondas, objetos, agarres).
+  resolver(a, v, g, opts) {
+    const r = resolverContacto(this, a, v, g, opts);
+    if (r === "bloqueo") v.estadisticas.bloqueos++;
+    if (r === "parry") v.estadisticas.parries++;
+    if (r === "agarre" && a?.ataque?.agarre) {
+      // El atacante pasa a la secuencia de agarre (levantar, sostener, lanzar/azotar).
+      const secuencia = a.ataque.agarre.ataque;
+      a.ataque = null;
+      iniciarAtaque(a, secuencia, this, v);
+    }
+    return r;
+  }
+
+  crearOnda(cfg) { return crearOnda(this, cfg); }
+
+  // Agarres sincronizados: la víctima sigue el punto de sujeción del atacante, que se
+  // interpola entre claves por frame (`ataque.sujecion`) y se ajusta a la altura de la
+  // víctima (personajes de tamaños distintos quedan sujetos por el torso).
+  actualizarAgarres() {
+    for (const l of this.luchadores) {
+      if (!l.agarrando) continue;
+      const v = this.luchador(l.agarrando);
+      const a = l.ataque;
+      if (!v || l.estado !== E.ATAQUE || !a?.sujecion) {
+        if (v && v.agarradoPor === l.id) v.agarradoPor = null;
+        l.agarrando = null;
+        continue;
+      }
+      const k = a.sujecion;
+      let i = 0;
+      while (i < k.length - 1 && l.f >= k[i + 1].f) i++;
+      const k0 = k[i], k1 = k[Math.min(i + 1, k.length - 1)];
+      const t = k1.f === k0.f ? 0 : Math.max(0, Math.min(1, (l.f - k0.f) / (k1.f - k0.f)));
+      const s = t * t * (3 - 2 * t);
+      const mezcla = (c) => (k0[c] ?? 0) + ((k1[c] ?? 0) - (k0[c] ?? 0)) * s;
+      const escala = l.def.hurtbox.alto / 2.2;
+      const p = puntoLocal(l.pos, l.yaw, mezcla("adelante") * escala, mezcla("alto") * escala, mezcla("lateral") * escala);
+      v.pos.x = p.x; v.pos.z = p.z;
+      v.pos.y = Math.max(0, p.y - v.def.hurtbox.alto * (mezcla("agarreAltura") || 0.5));
+      v.vel.x = 0; v.vel.y = 0; v.vel.z = 0;
+      v.yaw = l.yaw + Math.PI + mezcla("giro");
+      v.enSuelo = v.pos.y <= 0.01;
+      v.estado = E.AGARRADO;
     }
   }
 
   lanzarProyectil(l, cfg, obj) {
-    const pos = puntoLocal(l.pos, l.yaw, cfg.adelante, cfg.alto);
+    const pos = puntoLocal(l.pos, l.yaw, cfg.adelante, cfg.alto, cfg.lateral ?? 0);
     let dir = l.dirAtaque && !l.magnetizado ? { ...l.dirAtaque } : { x: Math.sin(l.yaw), y: 0, z: Math.cos(l.yaw) };
     if (obj && l.magnetizado && (cfg.apuntaAlObjetivo || !l.enSuelo || obj.pos.y > 0.5)) {
       const dx = obj.pos.x - pos.x, dy = obj.pos.y + 1.0 - pos.y, dz = obj.pos.z - pos.z;
@@ -156,7 +249,14 @@ export class Simulacion {
       pos, posPrevia: copiar(pos),
       vel: { x: dir.x * cfg.velocidad, y: dir.y * cfg.velocidad, z: dir.z * cfg.velocidad },
       vida: cfg.vida, vidaMax: cfg.vida, radio: cfg.radio, golpe: cfg.golpe, origen: copiar(pos),
+      guiado: cfg.guiado ?? 0, velocidad: cfg.velocidad,
     };
+    // Dispersión lateral (abanico de fragmentos).
+    if (cfg.abanico) {
+      const c = Math.cos(cfg.abanico), sn = Math.sin(cfg.abanico);
+      const vx = p.vel.x * c + p.vel.z * sn, vz = -p.vel.x * sn + p.vel.z * c;
+      p.vel.x = vx; p.vel.z = vz;
+    }
     this.proyectiles.push(p);
     this.emitir({ tipo: "proyectil", luchador: l.id, proyectil: p.id, clase: cfg.tipo, punto: copiar(pos) });
   }
@@ -165,6 +265,19 @@ export class Simulacion {
     const vivos = [];
     for (const p of this.proyectiles) {
       if (this.cinematica?.congelar > 0) { vivos.push(p); continue; }
+      // Proyectiles guiados con la mira: giran hacia el punto que apunta su dueño.
+      const duenio = p.guiado ? this.luchador(p.duenio) : null;
+      if (duenio && duenio.apunte && duenio.hp > 0) {
+        const recorrido = Math.hypot(p.pos.x - p.origen.x, p.pos.y - p.origen.y, p.pos.z - p.origen.z);
+        const obj = duenio.lockOn ? this.objetivoDe(duenio) : null;
+        const t = obj ? { x: obj.pos.x, y: obj.pos.y + 1.1, z: obj.pos.z }
+          : { x: duenio.pos.x + duenio.apunte.x * (recorrido + 8), y: duenio.pos.y + 1.6 + duenio.apunte.y * (recorrido + 8), z: duenio.pos.z + duenio.apunte.z * (recorrido + 8) };
+        const dx = t.x - p.pos.x, dy = t.y - p.pos.y, dz = t.z - p.pos.z, d = Math.hypot(dx, dy, dz) || 1;
+        const k = p.guiado;
+        const nx = p.vel.x / p.velocidad * (1 - k) + (dx / d) * k, ny = p.vel.y / p.velocidad * (1 - k) + (dy / d) * k, nz = p.vel.z / p.velocidad * (1 - k) + (dz / d) * k;
+        const n = Math.hypot(nx, ny, nz) || 1;
+        p.vel.x = (nx / n) * p.velocidad; p.vel.y = (ny / n) * p.velocidad; p.vel.z = (nz / n) * p.velocidad;
+      }
       p.pos.x += p.vel.x * DT; p.pos.y += p.vel.y * DT; p.pos.z += p.vel.z * DT;
       p.vida--;
       let destruir = p.vida <= 0 || p.pos.y < 0.05 || Math.hypot(p.pos.x, p.pos.z) > this.escenario.radioArena;
@@ -172,15 +285,27 @@ export class Simulacion {
       if (!destruir) {
         for (const v of this.luchadores) {
           if (v.equipo === p.equipo) continue;
+          // Campo magnético: absorbe proyectiles enemigos y recarga magnetismo.
+          if (v.efectos.campo > 0 && Math.hypot(p.pos.x - v.pos.x, p.pos.y - (v.pos.y + 1.2), p.pos.z - v.pos.z) < 2.7) {
+            destruir = true; sumarRecurso(v, 8);
+            this.emitir({ tipo: "absorcion", luchador: v.id, punto: copiar(p.pos) });
+            break;
+          }
           if (!esferaContraCapsula(p.pos, p.radio, hurtbox(v))) continue;
           const d = Math.hypot(p.vel.x, p.vel.z) || 1;
-          const r = resolverContacto(this, this.luchador(p.duenio), v, p.golpe, {
+          const r = this.resolver(this.luchador(p.duenio), v, p.golpe, {
             direccion: { x: p.vel.x / d, z: p.vel.z / d }, punto: copiar(p.pos), proyectil: true,
           });
-          if (r === "bloqueo") v.estadisticas.bloqueos++;
-          if (r === "parry") v.estadisticas.parries++;
           if (r !== "nada") { destruir = true; break; }
         }
+      }
+      if (!destruir) for (const o of this.objetos) {
+        if (o.estado === "destruido" || (o.estado === "controlado" && o.equipo === p.equipo)) continue;
+        if (Math.hypot(p.pos.x - o.pos.x, p.pos.y - o.pos.y, p.pos.z - o.pos.z) > p.radio + o.radio) continue;
+        const k = p.golpe.dano * 0.12;
+        impulsar(o, p.vel.x / p.velocidad * k * 6, 2, p.vel.z / p.velocidad * k * 6);
+        danarObjeto(this, o, p.golpe.dano * 0.6, p.pos);
+        destruir = true; break;
       }
       if (destruir) this.emitir({ tipo: "proyectilFin", proyectil: p.id, clase: p.tipo, punto: copiar(p.pos) });
       else vivos.push(p);
@@ -344,13 +469,14 @@ export class Simulacion {
       frame: this.frame, fase: this.fase, tFase: this.tFase, ganador: this.ganador, reloj: this.reloj, ronda: this.ronda,
       rng: this.rng.estado(), sigIdProyectil: this.sigIdProyectil, cinematica: this.cinematica,
       equipos: this.equipos, proyectiles: this.proyectiles,
+      objetos: this.objetos, ondas: this.ondas, zonas: this.zonas, sigIdOnda: this.sigIdOnda,
       luchadores: this.luchadores.map((l) => ({ ...l, def: l.def.id, ataque: l.ataque?.id ?? null })),
     }));
   }
 
   restaurar(s) {
     const c = JSON.parse(JSON.stringify(s));
-    Object.assign(this, { frame: c.frame, fase: c.fase, tFase: c.tFase, ganador: c.ganador, reloj: c.reloj, ronda: c.ronda, sigIdProyectil: c.sigIdProyectil, cinematica: c.cinematica, equipos: c.equipos, proyectiles: c.proyectiles });
+    Object.assign(this, { frame: c.frame, fase: c.fase, tFase: c.tFase, ganador: c.ganador, reloj: c.reloj, ronda: c.ronda, sigIdProyectil: c.sigIdProyectil, cinematica: c.cinematica, equipos: c.equipos, proyectiles: c.proyectiles, objetos: c.objetos, ondas: c.ondas, zonas: c.zonas, sigIdOnda: c.sigIdOnda });
     this.rng.fijar(c.rng);
     this.luchadores = c.luchadores.map((l) => {
       const def = personaje(l.def);
@@ -362,6 +488,7 @@ export class Simulacion {
   hash() {
     const r = (n) => Math.round(n * 1000);
     return this.luchadores.map((l) => [l.id, r(l.pos.x), r(l.pos.y), r(l.pos.z), r(l.yaw), l.hp, l.estado, l.f, Math.round(l.energia)].join(","))
-      .concat(this.proyectiles.map((p) => [p.id, r(p.pos.x), r(p.pos.z)].join(","))).join("|") + `#${this.frame}`;
+      .concat(this.proyectiles.map((p) => [p.id, r(p.pos.x), r(p.pos.z)].join(",")))
+      .concat(this.objetos.map((o) => [o.id, o.estado, r(o.pos.x), r(o.pos.y), r(o.pos.z)].join(","))).join("|") + `#${this.frame}`;
   }
 }

@@ -24,6 +24,8 @@ export const ESTADOS = Object.freeze({
   LEVANTARSE: "levantarse",
   ATURDIDO: "aturdido",
   AGARRADO: "agarrado",
+  PARED: "pared",            // adherido a una pared escalable (Venom)
+  BALANCEO: "balanceo",      // columpio con tentáculo/telaraña
   KO: "ko",
   VICTORIA: "victoria",
 });
@@ -31,6 +33,7 @@ export const ESTADOS = Object.freeze({
 // Estados desde los que el luchador puede actuar libremente.
 export const ESTADOS_LIBRES = new Set([
   ESTADOS.IDLE, ESTADOS.MOVER, ESTADOS.CORRER, ESTADOS.SALTO, ESTADOS.CAIDA, ESTADOS.VUELO,
+  ESTADOS.PARED, ESTADOS.BALANCEO,
 ]);
 
 // Estados en los que el luchador está recibiendo daño (para el contador de combo).
@@ -61,4 +64,9 @@ export const COMBATE = Object.freeze({
   framesAsistencia: 130,       // tiempo máximo en pantalla de una asistencia
   cooldownAsistencia: 600,
   framesFin: 150,
+  // Protección contra combos infinitos (0.5)
+  maxGolpesCombo: 18,          // al superarlo la víctima cae y queda invulnerable al levantarse
+  maxLanzamientosCombo: 3,     // lanzadores por combo; el siguiente derriba
+  repeticionesMax: 2,          // el mismo ataque repetido más veces en un combo reduce el hitstun a la mitad
+  framesRegenerarTrasDano: 150,
 });

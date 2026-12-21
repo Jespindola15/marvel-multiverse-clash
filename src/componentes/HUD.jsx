@@ -18,8 +18,10 @@ const ICONOS = {
   A: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" /></>,
   M: <path d="M5 17 C8 6, 16 6, 19 17 M14 7 L19 6 L18 11" />,
   U: <path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z" />,
+  G: <path d="M7 19 V10 a2 2 0 0 1 4 0 V7 a2 2 0 0 1 4 0 v3 a2 2 0 0 1 4 0 v5 c0 3-2 5-5 5 h-3 c-2 0-3-1-4-2 L4 14 a1.5 1.5 0 0 1 2.5-1.6 Z" />,
 };
-const ACCION_BOTON = { L: "L", H: "H", S: "S", A: "A", M: "M", U: "U" };
+const ACCION_BOTON = { L: "L", H: "H", S: "S", A: "A", M: "M", U: "U", G: "G" };
+const RECURSOS = { biomasa: { nombre: "BIOMASA", clase: "biomasa" }, furia: { nombre: "FURIA GAMMA", clase: "furia" }, magnetismo: { nombre: "MAGNETISMO", clase: "magnetismo" } };
 
 function Lado({ equipo, l, lado, config }) {
   if (!equipo || !l) return null;
@@ -29,7 +31,7 @@ function Lado({ equipo, l, lado, config }) {
       <div className="retrato"><span>{iniciales(l.nombre)}</span></div>
       <div className="lado-info">
         <div className="lado-nombre"><b>{l.nombre}</b><small>{Math.ceil(pct)}%</small></div>
-        <div className="vida"><i className="rastro" style={{ width: `${pct}%` }} /><i className={`relleno ${pct < 25 ? "critica" : ""}`} style={{ width: `${pct}%` }} /></div>
+        <div className="vida">{l.vidaRecuperable > 0 && <i className="recuperable" style={{ width: `${Math.min(100, pct + (l.vidaRecuperable / l.vidaMax) * 100)}%` }} />}<i className="rastro" style={{ width: `${pct}%` }} /><i className={`relleno ${pct < 25 ? "critica" : ""}`} style={{ width: `${pct}%` }} /></div>
         <div className="guardia"><i style={{ width: `${l.guardia}%` }} /></div>
         <div className="pips">
           {equipo.miembros.map((m, i) => (
@@ -64,15 +66,16 @@ function Habilidades({ l, config, equipo }) {
       </div>
       {l.habilidades.map((h) => {
         const cd = l.enfriamiento[h.boton] ?? 0;
-        const sinEnergia = h.costo > l.energia;
+        const sinEnergia = h.costo > l.energia || (h.costoRecurso > 0 && (l.recurso?.valor ?? 0) < h.costoRecurso);
         const frac = h.cooldown ? cd / h.cooldown : 0;
         const listo = h.boton === "U" && l.energia >= 100;
         return (
-          <div key={h.boton} className={`hab ${cd > 0 || sinEnergia ? "off" : ""} ${listo ? "listo" : ""} ${h.boton === "U" ? "def" : ""}`} title={h.nombre}>
+          <div key={h.boton} className={`hab ${cd > 0 || sinEnergia ? "off" : ""} ${listo ? "listo" : ""} ${h.boton === "U" ? "def" : ""}`} title={`${h.nombre}${h.descripcion ? " — " + h.descripcion : ""}`}>
             <svg viewBox="0 0 24 24">{ICONOS[h.boton]}</svg>
             {cd > 0 && <div className="cd" style={{ background: `conic-gradient(#000a ${frac * 360}deg, transparent 0)` }}><b>{(cd / FPS).toFixed(cd < 60 ? 1 : 0)}</b></div>}
             <kbd>{tecla(config, ACCION_BOTON[h.boton])}</kbd>
             {h.costo > 0 && <small>{h.costo}</small>}
+            {h.costoRecurso > 0 && <small className={`rec ${l.recurso?.tipo ?? ""}`}>{h.costoRecurso}</small>}
           </div>
         );
       })}
@@ -89,8 +92,14 @@ function Recursos({ l }) {
         {seg.map((i) => <i key={i}><b style={{ width: `${Math.max(0, Math.min(1, (l.energia - i * 25) / 25)) * 100}%` }} /></i>)}
         <span>{l.energia >= 100 ? "DEFINITIVO LISTO" : `${Math.floor(l.energia)}`}</span>
       </div>
+      {l.recurso && (
+        <div className={`recurso-propio ${RECURSOS[l.recurso.tipo]?.clase ?? ""} ${l.efectos?.furiaGamma > 0 || l.efectos?.coraza > 0 ? "activo" : ""}`}>
+          <span>{RECURSOS[l.recurso.tipo]?.nombre}{l.polaridad ? ` · ${l.polaridad === "atraer" ? "ATRACCIÓN" : "REPULSIÓN"}` : ""}</span>
+          <i><b style={{ width: `${l.recurso.valor}%` }} /></i>
+        </div>
+      )}
       {l.combustibleMax > 0 && (
-        <div className="recurso-propio"><span>PROPULSIÓN</span><i><b style={{ width: `${(l.combustible / l.combustibleMax) * 100}%` }} /></i></div>
+        <div className="recurso-propio"><span>{l.recurso?.tipo === "magnetismo" ? "LEVITACIÓN" : "PROPULSIÓN"}</span><i><b style={{ width: `${(l.combustible / l.combustibleMax) * 100}%` }} /></i></div>
       )}
     </div>
   );
@@ -179,14 +188,8 @@ export function HUD({ onReiniciar, juego }) {
                 </div>
               )}
               <div className="opciones">
-                <span>TU PERSONAJE</span>
-                {["venom", "spiderman", "ironman"].map((id) => (
-                  <button key={id} className={s.jugador === id ? "sel" : ""} onClick={() => { s.set({ jugador: id, rival: s.rival === id ? (id === "ironman" ? "venom" : "ironman") : s.rival }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
-                ))}
-                <span>RIVAL CPU</span>
-                {["venom", "spiderman", "ironman"].map((id) => (
-                  <button key={id} disabled={s.jugador === id} className={s.rival === id ? "sel" : ""} onClick={() => { s.set({ rival: id }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
-                ))}
+                <span>PERSONAJES</span>
+                <button onClick={() => { juego.current.entrada?.liberarBloqueo(); s.set({ pantalla: "seleccion", pausa: false }); }}>CAMBIAR PERSONAJES</button>
                 <span>DIFICULTAD CPU</span>
                 {["facil", "normal", "dificil"].map((d) => (
                   <button key={d} className={s.dificultad === d ? "sel" : ""} onClick={() => { s.set({ dificultad: d }); onReiniciar(); }}>{d === "facil" ? "FÁCIL" : d === "dificil" ? "DIFÍCIL" : "NORMAL"}</button>

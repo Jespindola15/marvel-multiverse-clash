@@ -148,13 +148,13 @@ test("codificación compacta de entradas ida y vuelta", () => {
 test("relevo de equipo (arquitectura 4v4)", () => {
   const sim = crearSim({ a: "spiderman" });
   // Equipo con dos jugables para probar el relevo.
-  sim.configEquipos[0].miembros = ["spiderman", "ironman", "hulk", "thor"];
+  sim.configEquipos[0].miembros = ["spiderman", "ironman", "thor", "hulk"];
   sim.reiniciar();
   avanzar(sim, 5);
   assert.equal(sim.relevar(0, 1), true);
   const nuevo = sim.luchadores.find((l) => l.equipo === 0);
   assert.equal(nuevo.def.id, "ironman");
-  assert.equal(sim.relevar(0, 2), false, "Hulk aún no es jugable");
+  assert.equal(sim.relevar(0, 2), false, "Thor aún no es jugable (solo biblioteca de animación)");
 });
 
 test("relevo automático cuando cae el activo y quedan miembros; fin cuando no queda nadie", () => {
@@ -171,7 +171,7 @@ test("relevo automático cuando cae el activo y quedan miembros; fin cuando no q
 
 test("un K.O. por golpe ligero en el suelo termina en estado ko (no queda lanzado para siempre)", () => {
   const sim = crearSim();
-  sim.configEquipos[0].miembros = ["spiderman", "hulk", "thor", "capitan"];
+  sim.configEquipos[0].miembros = ["spiderman", "thor", "wolverine", "deadpool"];
   sim.reiniciar();
   sim.luchador(B).hp = 10;
   avanzar(sim, 150, (f) => ({ [A]: ent({ L: f === 0 }) }));

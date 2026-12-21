@@ -1,11 +1,13 @@
 import { COMBATE, ESTADOS, ESTADOS_CASTIGO } from "../motor/constantes.js";
 import { adelante } from "../motor/vec.js";
+import { alGolpear, alRecibir, multiplicadorDano, reduccionDano, resisteInterrupcion } from "../mecanicas/recursos.js";
 
 // Resolución de un contacto hitbox→hurtbox. Devuelve el tipo de resultado
-// ("impacto" | "bloqueo" | "parry" | "nada") y emite eventos en la simulación.
+// ("impacto" | "bloqueo" | "parry" | "armadura" | "agarre" | "nada") y emite eventos.
 export function resolverContacto(sim, atacante, victima, g, { direccion, punto, proyectil = false }) {
   if (esInvulnerable(victima)) return "nada";
-  if (g.agarre && (!victima.enSuelo || ESTADOS_CASTIGO.has(victima.estado) || victima.estado === ESTADOS.ESQUIVA)) {
+  if (victima.estado === ESTADOS.AGARRADO && victima.agarradoPor !== atacante?.id) return "nada";
+  if (g.agarre && (ESTADOS_CASTIGO.has(victima.estado) || victima.estado === ESTADOS.ESQUIVA || (!victima.enSuelo && !g.agarreAereo))) {
     return "nada";
   }
 
@@ -15,7 +17,7 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   const haciaOrigen = { x: -direccion.x, z: -direccion.z };
   const deFrente = frente.x * haciaOrigen.x + frente.z * haciaOrigen.z > 0;
 
-  if (bloqueando && deFrente && !g.agarre) {
+  if (bloqueando && deFrente && !g.agarre && !g.imbloqueable) {
     // Contraataque perfecto: bloqueo pulsado justo antes del impacto.
     if (victima.estado === ESTADOS.BLOQUEO && victima.framesDesdeBloqueo <= COMBATE.ventanaParry) {
       victima.hitstop = 8;
@@ -31,14 +33,14 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
       sim.emitir({ tipo: "parry", victima: victima.id, atacante: atacante?.id, punto });
       return "parry";
     }
-    const chip = Math.round(g.dano * g.chip);
+    const chip = Math.round(g.dano * g.chip * (atacante ? multiplicadorDano(atacante) : 1));
     victima.hp = Math.max(1, victima.hp - chip); // el chip no mata en esta fase
-    victima.guardia -= g.desgasteGuardia;
+    victima.guardia -= g.desgasteGuardia * (atacante?.efectos?.furiaGamma > 0 ? 1.5 : 1);
     victima.hitstop = Math.max(2, g.hitstop - 2);
     if (atacante && !proyectil) atacante.hitstop = victima.hitstop;
     victima.estado = ESTADOS.BLOQUEO_STUN; victima.f = 0;
     victima.hitstun = g.blockstun;
-    const e = Math.abs(g.empuje.h) * 0.7 + 1.5;
+    const e = (Math.abs(g.empuje.h) * 0.7 + 1.5) / Math.sqrt(victima.def.movilidad.peso);
     victima.vel.x = direccion.x * e; victima.vel.z = direccion.z * e;
     if (atacante) {
       atacante.conectado = true;
@@ -47,52 +49,115 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     sim.emitir({ tipo: "bloqueo", victima: victima.id, atacante: atacante?.id, punto, dano: chip });
     if (victima.guardia <= 0) {
       victima.guardia = COMBATE.guardiaMax * 0.5;
-      aturdir(victima, COMBATE.framesGuardBreak);
+      aturdir(victima, Math.round(COMBATE.framesGuardBreak * (victima.def.resistenciaAturdimiento ?? 1)));
       sim.emitir({ tipo: "guardBreak", victima: victima.id, punto });
     }
     return "bloqueo";
   }
 
+  // --- Agarre: la víctima queda sujeta y el atacante pasa a su secuencia de agarre.
+  if (g.agarre && atacante?.ataque?.agarre) {
+    victima.combo = 1; victima.danoCombo = 0; victima.lanzamientosCombo = 0; victima.historialCombo = {};
+    victima.estado = ESTADOS.AGARRADO; victima.f = 0;
+    victima.agarradoPor = atacante.id;
+    victima.ataque = null; victima.volando = false;
+    victima.hitstun = 999; victima.hitstop = g.hitstop;
+    atacante.agarrando = victima.id;
+    atacante.hitstop = g.hitstop;
+    atacante.conectado = true;
+    sim.emitir({ tipo: "agarre", victima: victima.id, atacante: atacante.id, punto });
+    return "agarre";
+  }
+
+  // --- Multiplicadores de daño (furia, coraza, campo) y armadura.
+  const mult = (atacante ? multiplicadorDano(atacante) : 1) * reduccionDano(victima, { proyectil });
+  if (resisteInterrupcion(victima, g)) {
+    const dano = Math.round(g.dano * mult * 0.75);
+    victima.hp = Math.max(0, victima.hp - dano);
+    victima.hitstop = Math.max(2, Math.round(g.hitstop * 0.5));
+    if (atacante && !proyectil) { atacante.hitstop = victima.hitstop; atacante.conectado = true; }
+    alRecibir(victima, dano);
+    if (atacante) alGolpear(atacante, dano);
+    sim.emitir({ tipo: "armadura", victima: victima.id, atacante: atacante?.id, punto, dano });
+    if (victima.hp <= 0) { victima.estado = ESTADOS.LANZADO; victima.f = 0; victima.vel.y = 4.5; victima.enSuelo = false; victima.derribar = true; sim.emitir({ tipo: "ko", victima: victima.id, atacante: atacante?.id }); }
+    return "armadura";
+  }
+
   // --- Impacto limpio ---
   const enCombo = ESTADOS_CASTIGO.has(victima.estado) || victima.estado === ESTADOS.LANZADO;
   victima.combo = enCombo ? victima.combo + 1 : 1;
-  if (!enCombo) victima.danoCombo = 0;
-  const counter = victima.estado === ESTADOS.ATAQUE && victima.f <= victima.ataque.startup;
+  if (!enCombo) { victima.danoCombo = 0; victima.lanzamientosCombo = 0; victima.historialCombo = {}; }
+  const idAtaque = atacante?.ataque?.id ?? "proyectil";
+  victima.historialCombo[idAtaque] = (victima.historialCombo[idAtaque] ?? 0) + 1;
+  const counter = victima.estado === ESTADOS.ATAQUE && victima.ataque && victima.f <= victima.ataque.startup;
   const minEsc = atacante?.ataque?.definitivo ? 0.55 : COMBATE.escaladoDanoMin;
   const escala = Math.max(minEsc, 1 - COMBATE.escaladoDanoPorGolpe * (victima.combo - 1));
   const multCounter = counter ? COMBATE.multiplicadorCounter : 1;
-  const dano = Math.round(g.dano * escala * multCounter);
-  const hitstun = Math.round(g.hitstun * Math.max(COMBATE.hitstunMinFactor, 1 - COMBATE.decaimientoHitstun * (victima.combo - 1)) * multCounter);
+  const dano = Math.round(g.dano * escala * multCounter * mult);
+  // Anti-infinitos: repetir el mismo ataque dentro de un combo reduce su hitstun.
+  const repetido = victima.historialCombo[idAtaque] > COMBATE.repeticionesMax ? 0.5 : 1;
+  const resistencia = victima.def.resistenciaGolpes ?? 1;   // Hulk: los golpes lo desestabilizan menos
+  let hitstun = Math.round(g.hitstun * Math.max(COMBATE.hitstunMinFactor, 1 - COMBATE.decaimientoHitstun * (victima.combo - 1)) * multCounter * repetido * resistencia);
 
   victima.hp = Math.max(0, victima.hp - dano);
   victima.danoCombo += dano;
   victima.hitstop = g.hitstop;
   if (atacante && !proyectil) atacante.hitstop = g.hitstop;
   victima.hitstun = hitstun;
-  victima.derribar = g.derriba || victima.hp <= 0;
+  let lanza = g.lanza;
+  if (lanza) victima.lanzamientosCombo++;
+  // Límite del combo: demasiados golpes o lanzadores → la víctima cae y se recupera.
+  const romper = victima.combo >= COMBATE.maxGolpesCombo || victima.lanzamientosCombo > COMBATE.maxLanzamientosCombo;
+  victima.derribar = g.derriba || victima.hp <= 0 || romper;
   victima.ataque = null;
   victima.ultimoAtacante = atacante?.id ?? null;
+  if (victima.agarrando) victima.agarrando = null;   // si sujetaba a alguien, lo suelta
 
   const peso = victima.def.movilidad.peso;
-  victima.vel.x = (direccion.x * g.empuje.h) / peso;
-  victima.vel.z = (direccion.z * g.empuje.h) / peso;
+  let dir = direccion;
+  if (g.atrae && atacante) {
+    // Tentáculo/atracción: trae a la víctima hasta quedar a ~1,7 m del atacante.
+    const dx = atacante.pos.x - victima.pos.x, dz = atacante.pos.z - victima.pos.z, d = Math.hypot(dx, dz) || 1;
+    dir = { x: dx / d, z: dz / d };
+    const v = Math.max(0, d - 1.7) / (16 / 60);
+    victima.vel.x = dir.x * v; victima.vel.z = dir.z * v;
+    victima.hitstun = Math.max(hitstun, 26);
+  } else {
+    victima.vel.x = (direccion.x * g.empuje.h) / peso;
+    victima.vel.z = (direccion.z * g.empuje.h) / peso;
+  }
   let vy = g.empuje.v;
+  if (romper && vy <= 0) vy = 3;
   if (!victima.enSuelo && vy === 0) vy = 2.5; // mantener a la víctima en el aire
   if (victima.hp <= 0 && vy <= 0 && victima.enSuelo) vy = 4.5; // el golpe final siempre levanta y derriba
   if (vy !== 0) victima.vel.y = vy / Math.sqrt(peso);
 
+  // Interrupción del vuelo: golpes fuertes derriban a quien vuela/levita.
+  const fuerte = g.hitstop >= 8 || Math.abs(g.empuje.h) >= 5 || g.lanza || g.derriba;
+  if (victima.volando && (fuerte || romper)) {
+    victima.volando = false;
+    victima.efectos.sinVuelo = 75;
+    sim.emitir({ tipo: "vueloInterrumpido", luchador: victima.id, punto });
+  }
+  // Efectos de estado sobre la víctima (tentáculos que atrapan, ralentizan…).
+  if (g.efectoVictima) for (const [k, fr] of Object.entries(g.efectoVictima)) victima.efectos[k] = Math.max(victima.efectos[k] ?? 0, fr);
+
   // Datos para la reacción visual: intensidad y lado del golpe (antes de reorientar).
-  victima.golpeFuerte = g.hitstop >= 8 || Math.abs(g.empuje.h) >= 5 || g.lanza || g.derriba;
+  victima.golpeFuerte = fuerte;
   {
     const s = Math.sin(victima.yaw), c = Math.cos(victima.yaw);
     // dirección DESDE la que llega el golpe, en coordenadas locales (x + = izquierda, y + = delante)
-    const ox = -direccion.x, oz = -direccion.z;
+    const ox = -dir.x, oz = -dir.z;
     victima.ladoGolpe = { x: ox * c - oz * s, y: ox * s + oz * c };
   }
   // Orientar a la víctima hacia el golpe para que las reacciones se lean bien.
   victima.yaw = Math.atan2(-direccion.x, -direccion.z);
 
-  if (vy > 0 || !victima.enSuelo || victima.hp <= 0) {
+  const quedaEnAire = victima.volando && !fuerte;
+  if (quedaEnAire) {
+    victima.estado = ESTADOS.GOLPEADO;     // en vuelo: retrocede sin caer
+    victima.vel.y = 0;
+  } else if (vy > 0 || !victima.enSuelo || victima.hp <= 0) {
     victima.estado = ESTADOS.LANZADO;
     if (vy > 0) victima.enSuelo = false;
   } else {
@@ -102,16 +167,19 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
 
   if (atacante) {
     atacante.conectado = true;
-    if (g.lanza) atacante.lanzo = victima.id;
+    if (lanza) atacante.lanzo = victima.id;
     atacante.energia = Math.min(COMBATE.energiaMax, atacante.energia + (atacante.ataque?.ganancia ?? 4));
     atacante.estadisticas.golpes++;
     atacante.estadisticas.mejorCombo = Math.max(atacante.estadisticas.mejorCombo, victima.combo);
+    alGolpear(atacante, dano);
   }
   victima.energia = Math.min(COMBATE.energiaMax, victima.energia + dano * 0.04);
+  alRecibir(victima, dano);
 
   sim.emitir({
     tipo: "impacto", victima: victima.id, atacante: atacante?.id, punto, dano,
-    fuerte: g.hitstop >= 8, counter, combo: victima.combo, lanza: g.lanza, agarre: g.agarre,
+    fuerte: g.hitstop >= 8, counter, combo: victima.combo, lanza, agarre: g.agarre, clase: g.clase ?? null,
+    comboRoto: romper,
   });
   if (victima.hp <= 0) sim.emitir({ tipo: "ko", victima: victima.id, atacante: atacante?.id });
   return "impacto";
@@ -129,6 +197,10 @@ export function esInvulnerable(l) {
   if (l.estado === ESTADOS.RECUPERACION_AEREA) return true;
   if (l.estado === ESTADOS.ESQUIVA) {
     const [a, b] = l.def.movilidad.esquiva.invulnerable;
+    return l.f >= a && l.f <= b;
+  }
+  if (l.estado === ESTADOS.DASH_AEREO && l.def.movilidad.dashAereo.invulnerable) {
+    const [a, b] = l.def.movilidad.dashAereo.invulnerable;
     return l.f >= a && l.f <= b;
   }
   if (l.estado === ESTADOS.ATAQUE && l.ataque?.invulnerable) {

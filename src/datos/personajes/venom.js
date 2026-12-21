@@ -24,38 +24,50 @@ const DEF = [
 ];
 const inicioAparicion = DEF[0].frames + DEF[1].frames;
 
+const SALTO_INI = V("103531_Descent_Start", 0, 0.42, 1.0);
+const SALTO_BUCLE = { ...V("103531_Descent_Loop", 0, 0.54, 1.0), frames: 32, bucle: true };
+const SALTO_FIN = V("103531_Descent_End", 0, 0.62, 1.0);
+const CORAZA = V("103581_Symbiote", 0, 0.75, 1.1);
+const PRESA = V("103521_Tentacles_02", 0, 0.5, 1.0);
+const AZOTE = V("103521_Tentacles_02", 0.5, 1.38, 1.0);
+const tent = (props) => ({ clase: "tentaculo", ...props });
+const segm = (largo, extra = {}) => ({ largo, crecer: 5, retraer: 8, ...extra });
+const emerge = inicioAparicion + 6;
+
 const ataques = {
+  // ---------------- clic izquierdo: golpes con garras y extremidades simbiontes
   L1: ataque("L1", {
     nombre: "Zarpazo", anim: A1, duracion: A1.frames, movil: 0.45,
     avance: [{ desde: 6, hasta: 14, vel: 3 }],
     golpes: [golpeEn(A1, 0.28, 3, { adelante: 1.2, alto: 1.5, radio: 0.6, dano: 45, hitstun: 20, blockstun: 12, empuje: { h: 1.6, v: 0 }, hitstop: 5 })],
-    siguiente: { L: "L2", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L2", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "G", "esquiva"],
   }),
   L2: ataque("L2", {
     nombre: "Garra extendida", anim: A2, duracion: A2.frames, movil: 0.35,
     avance: [{ desde: 3, hasta: 11, vel: 6 }],
     golpes: [golpeEn(A2, 0.18, 3, { adelante: 1.6, alto: 1.4, radio: 0.6, dano: 55, hitstun: 22, blockstun: 13, empuje: { h: 2, v: 0 }, hitstop: 6 })],
-    siguiente: { L: "L3", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L3", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "G", "esquiva"],
   }),
+  // Lanzador: el tercer golpe levanta al rival (salto = persecución aérea).
   L3: ataque("L3", {
     nombre: "Ráfaga simbionte", anim: A3, duracion: A3.frames, movil: 0.2,
     avance: [{ desde: 4, hasta: 24, vel: 2.5 }],
     golpes: [
       golpeEn(A3, 0.12, 2, { adelante: 1.3, alto: 1.5, radio: 0.65, dano: 25, hitstun: 22, blockstun: 10, empuje: { h: 0.8, v: 0 }, hitstop: 3 }),
       golpeEn(A3, 0.27, 2, { adelante: 1.3, alto: 1.5, radio: 0.65, dano: 25, hitstun: 22, blockstun: 10, empuje: { h: 0.8, v: 0 }, hitstop: 3 }),
-      golpeEn(A3, 0.40, 3, { adelante: 1.4, alto: 1.4, radio: 0.7, dano: 45, hitstun: 28, blockstun: 14, empuje: { h: 6, v: 3 }, hitstop: 8, desgasteGuardia: 20 }),
+      golpeEn(A3, 0.40, 3, tent({ adelante: 1.4, alto: 1.4, radio: 0.75, dano: 50, hitstun: 44, blockstun: 14, empuje: { h: 0.8, v: 12 }, lanza: true, hitstop: 9, desgasteGuardia: 22 })),
     ],
-    siguiente: { H: "H1" }, cancelaEn: ["S", "A", "U"],
+    cancelaEn: ["salto", "S", "A", "U", "G"],
   }),
+  // ---------------- clic derecho: tentáculo direccional que atrae
   H1: ataque("H1", {
-    nombre: "Látigo de tentáculos", anim: TEN1, duracion: TEN1.frames, movil: 0.15,
-    avance: [{ desde: 4, hasta: 12, vel: 3 }],
-    golpes: [golpeEn(TEN1, 0.18, 4, { adelante: 1.5, alto: 1.4, radio: 0.85, dano: 80, hitstun: 46, blockstun: 18, empuje: { h: 0.8, v: 12 }, lanza: true, hitstop: 9, desgasteGuardia: 25 })],
-    cancelaEn: ["salto", "S", "A", "U"],
+    nombre: "Tentáculo atrapador", cooldown: 70, anim: TEN1, duracion: TEN1.frames, movil: 0.2, rastreo: 4,
+    golpes: [golpeEn(TEN1, 0.18, 5, tent({ segmento: segm(6.8), radio: 0.38, dano: 40, hitstun: 34, blockstun: 12, atrae: true, empuje: { h: 0, v: 1 }, hitstop: 6 }))],
+    cancelaEn: ["L", "S", "A", "G", "esquiva"],
   }),
   AL1: ataque("AL1", {
     nombre: "Tentáculo aéreo", anim: TEN2, aereo: true, duracion: TEN2.frames,
-    golpes: [golpeEn(TEN2, 0.2, 3, { adelante: 1.3, alto: 1.2, radio: 0.7, dano: 40, hitstun: 26, blockstun: 11, empuje: { h: 0.8, v: 5 }, hitstop: 5 })],
+    golpes: [golpeEn(TEN2, 0.2, 3, tent({ adelante: 1.3, alto: 1.2, radio: 0.7, dano: 40, hitstun: 26, blockstun: 11, empuje: { h: 0.8, v: 5 }, hitstop: 5 }))],
     siguiente: { L: "AL2", H: "AH1" }, cancelaEn: ["S", "M", "esquiva", "salto"],
   }),
   AL2: ataque("AL2", {
@@ -63,39 +75,63 @@ const ataques = {
     golpes: [golpeEn(AIRE2, 0.18, 3, { adelante: 1.5, alto: 1.2, radio: 0.7, dano: 45, hitstun: 26, blockstun: 11, empuje: { h: 1, v: 5.2 }, hitstop: 6 })],
     siguiente: { H: "AH1" }, cancelaEn: ["S", "M", "salto"],
   }),
+  // Ataque descendente (remate aéreo).
   AH1: ataque("AH1", {
     nombre: "Caída frenética", anim: DESC, aereo: true, duracion: DESC.frames, gravedadAerea: 1.6,
     golpes: [golpeEn(DESC, 0.07, 6, { adelante: 0.9, alto: 0.9, radio: 1.1, dano: 85, hitstun: 30, blockstun: 16, empuje: { h: 3, v: -15 }, derriba: true, hitstop: 10, desgasteGuardia: 22 })],
     cancelaEn: ["U"],
   }),
+  // ---------------- Q: salto ofensivo con ataque descendente
   S1: ataque("S1", {
-    nombre: "Grillete corrosivo", cooldown: 360, anim: SHACK, duracion: SHACK.frames, costo: 20, ganancia: 0, movil: 0.3,
-    proyectil: {
-      frame: segundosAFrames(0.4 - SHACK.desde), velocidad: 26, vida: 22, radio: 0.45, alto: 1.5, adelante: 0.9, tipo: "simbionte",
-      golpe: golpe(0, 0, { dano: 35, hitstun: 34, blockstun: 12, empuje: { h: -11, v: 2.5 }, hitstop: 6 }),
-    },
-    cancelaEn: ["U"],
+    nombre: "Salto depredador", cooldown: 420, costoRecurso: 12, anim: [SALTO_INI, SALTO_BUCLE], duracion: SALTO_INI.frames + 40,
+    gravedadAerea: 1, rastreo: 8, alAterrizar: "S1_IMPACTO",
+    acciones: [{ frame: 8, tipo: "saltoApuntado", alcanceMax: 14, alcanceMin: 3, vuelo: 36 }],
+    golpes: [golpe(14, 70, { adelante: 0.6, alto: 0.6, radio: 1.0, dano: 60, hitstun: 30, empuje: { h: 2, v: -12 }, derriba: true, hitstop: 9 })],
   }),
+  S1_IMPACTO: ataque("S1_IMPACTO", {
+    nombre: "Impacto simbionte", anim: SALTO_FIN, duracion: SALTO_FIN.frames,
+    golpes: [golpe(1, 5, tent({ adelante: 0.6, alto: 0.6, radio: 2.0, dano: 70, hitstun: 32, empuje: { h: 5, v: 7 }, lanza: true, hitstop: 10 }))],
+    acciones: [{ frame: 1, tipo: "onda", clase: "simbionte", radioMax: 4.2, frames: 10, alto: 1.0, rompe: 40, temblor: 0.5, golpe: golpe(0, 0, { dano: 30, hitstun: 24, empuje: { h: 6, v: 4 }, hitstop: 6 }) }],
+    cancelaEn: ["L", "H", "G"],
+  }),
+  // ---------------- E: abanico de tentáculos que atrapa (limita el movimiento)
   A1: ataque("A1", {
-    nombre: "Rugido simbiótico", cooldown: 600, anim: SIMB, duracion: SIMB.frames, costo: 25, ganancia: 0, rastreo: 0,
-    golpes: [golpeEn(SIMB, 0.25, 8, { adelante: 0, alto: 1.1, radio: 3.0, dano: 65, hitstun: 30, blockstun: 18, empuje: { h: 8, v: 4 }, hitstop: 9, desgasteGuardia: 30 })],
-    cancelaEn: ["S", "U"],
+    nombre: "Red de tentáculos", cooldown: 540, costoRecurso: 18, anim: SHACK, duracion: SHACK.frames, rastreo: 8,
+    golpes: [-0.38, 0, 0.38].map((ang) => golpeEn(SHACK, 0.42, 5, tent({ segmento: segm(5.6, { angulo: ang, horizontal: true, origenAlto: 1.3 }), radio: 0.4, dano: 30, hitstun: 26, blockstun: 10, empuje: { h: 0, v: 0 }, hitstop: 6, efectoVictima: { atrapado: 80, lento: 160 } }))),
+    cancelaEn: ["L", "H", "G", "U"],
   }),
+  // ---------------- F: coraza simbionte (gasta biomasa mientras dura)
   M1: ataque("M1", {
-    nombre: "Columpio simbionte", cooldown: 420, anim: VUELO, duracion: VUELO.frames, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
-    avance: [{ desde: 3, hasta: 20, vel: 22 }],
-    golpes: [golpe(5, 20, { adelante: 0.9, alto: 1.3, radio: 0.8, dano: 55, hitstun: 26, blockstun: 12, empuje: { h: 6, v: 4 }, hitstop: 6 })],
-    cancelaEn: ["L", "H", "S", "A", "U", "salto"],
+    nombre: "Coraza simbionte", cooldown: 720, costoRecurso: 30, anim: CORAZA, duracion: CORAZA.frames, rastreo: 0,
+    acciones: [{ frame: 10, tipo: "coraza", frames: 420 }],
+    cancelaEn: ["L", "H", "S", "A", "G", "U", "esquiva"],
   }),
-  AGARRE: ataque("AGARRE", {
-    nombre: "Presa de tentáculos", anim: TEN2, duracion: TEN2.frames + 6,
-    golpes: [golpeEn(TEN2, 0.2, 3, { adelante: 1.0, radio: 0.6, agarre: true, dano: 100, hitstun: 50, empuje: { h: 8, v: 6 }, derriba: true, hitstop: 10 })],
+  // ---------------- G: presa de tentáculos a media distancia (agarre sincronizado)
+  G1: ataque("G1", {
+    nombre: "Presa de tentáculos", cooldown: 360, anim: PRESA, duracion: PRESA.frames, rastreo: 8, agarre: { ataque: "G1_AZOTE" },
+    golpes: [golpeEn(PRESA, 0.2, 5, tent({ segmento: segm(3.8), radio: 0.45, agarre: true, agarreAereo: true, dano: 0, hitstop: 5 }))],
   }),
+  G1_AZOTE: ataque("G1_AZOTE", {
+    nombre: "Azote simbionte", anim: AZOTE, duracion: AZOTE.frames, rastreo: 0, invulnerable: [1, 40],
+    sujecion: [
+      { f: 1, adelante: 3.0, alto: 1.8, agarreAltura: 0.5 },
+      { f: 16, adelante: 1.6, alto: 3.4, agarreAltura: 0.45 },
+      { f: 34, adelante: 1.4, alto: 3.6, agarreAltura: 0.4 },
+      { f: 44, adelante: 1.5, alto: 0.6, agarreAltura: 0.2 },
+    ],
+    acciones: [{ frame: 44, tipo: "soltarAgarre", direccion: "abajo", golpe: golpe(0, 0, tent({ dano: 110, hitstun: 50, empuje: { h: 3, v: -8 }, derriba: true, hitstop: 13 })) }],
+  }),
+  // ---------------- R: expansión simbionte (se hunde, emerge bajo el rival, tentáculos radiales y onda final)
   DEF: ataque("DEF", {
-    nombre: "Festín del abismo", anim: DEF, duracion: duracionSecuencia(DEF), costo: 100, ganancia: 0, definitivo: true,
+    nombre: "Expansión simbionte", anim: DEF, duracion: duracionSecuencia(DEF), costo: 100, ganancia: 0, definitivo: true,
     invulnerable: [1, inicioAparicion + 4], rastreo: inicioAparicion,
     avance: [{ desde: DEF[0].frames, hasta: inicioAparicion, vel: 7 }],
-    golpes: [golpe(inicioAparicion + 6, inicioAparicion + 14, { adelante: 0.5, alto: 1.0, radio: 3.6, dano: 300, hitstun: 60, blockstun: 30, chip: 0.25, empuje: { h: 6, v: 13 }, lanza: true, derriba: true, hitstop: 16, desgasteGuardia: 60 })],
+    golpes: [
+      golpe(emerge, emerge + 8, tent({ adelante: 0.5, alto: 1.0, radio: 2.2, dano: 140, hitstun: 60, blockstun: 30, chip: 0.25, empuje: { h: 4, v: 13 }, lanza: true, hitstop: 14, desgasteGuardia: 50 })),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => golpe(emerge + 4, emerge + 14, tent({ segmento: segm(4.8, { angulo: (i / 8) * Math.PI * 2, horizontal: true, elevacion: 0.25, origenAlto: 1.2, crecer: 6 }), radio: 0.45, dano: 35, hitstun: 50, empuje: { h: 6, v: 9 }, lanza: true, hitstop: 8 }))),
+    ],
+    acciones: [{ frame: emerge + 16, tipo: "onda", clase: "simbionte", radioMax: 7.5, frames: 18, alto: 2.5, rompe: 120, temblor: 0.8,
+      golpe: golpe(0, 0, { dano: 90, hitstun: 50, blockstun: 24, chip: 0.25, empuje: { h: 10, v: 8 }, lanza: true, derriba: true, hitstop: 12, clase: "simbionte" }) }],
   }),
 };
 
@@ -103,8 +139,11 @@ export default {
   id: "venom",
   nombre: "VENOM",
   jugable: true,
-  arquetipo: "Bruto · tentáculos · presión",
-  vida: 1150,
+  arquetipo: "Simbionte · tentáculos · presión",
+  rol: "Asaltante",
+  vida: 2000,
+  recurso: "biomasa",
+  resistenciaGolpes: 0.9,
   modelo: {
     url: "./modelos/venom.glb",
     urlCompleto: "./modelos/venom-completo.glb",
@@ -132,6 +171,10 @@ export default {
       ko: { clip: "Dead_B", enSitio: true },
       victoria: { clip: "Emote_10350012010", bucle: true },
       recuperacionAerea: "Jump_Start_C",
+      agarrado: { clip: "Knockout", bucle: true },
+      balanceo: [{ clip: "103551_Fire_R" }, { clip: "103551_Swing_Start" }],
+      pared: { clip: "Onwall_Idle", bucle: true },
+      paredMover: { clip: "103501_Wallrun_F", bucle: true },
     },
   },
   // La cámara se aleja y sube un poco: Venom es más grande que el resto.
@@ -144,32 +187,41 @@ export default {
     esquiva: { vel: 14, frames: 15, invulnerable: [2, 10] },
     dashAereo: { vel: 17, frames: 14, maxPorSalto: 1 },
     vuelo: null,
+    // Balanceo con tentáculo: con los saltos agotados, Espacio dispara un tentáculo a un
+    // punto alto delante y Venom se columpia (máx. 2 por salto).
+    balanceo: { alcance: 8, altura: 6.5, alturaMinima: 6, frames: 50, empuje: 5, impulso: 12, max: 2 },
+    // Desplazamiento por paredes compatibles (obstáculos "escalables" del escenario).
+    pared: true,
   },
   // Asistencia (botones laterales): lo que hace este personaje al entrar desde la reserva.
-  asistencia: { boton: "S", nombre: "Grillete de tentáculos" },
+  asistencia: { boton: "A", nombre: "Red de tentáculos" },
   inicio: {
-    suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "AGARRE", U: "DEF" },
-    aire: { L: "AL1", H: "AH1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
+    aire: { L: "AL1", H: "AH1", A: "A1", M: "M1", G: "G1", U: "DEF" },
   },
+  habilidades: {
+    L: "Garras y extremidades simbiontes (cadena de 3; el último golpe lanza).",
+    H: "Tentáculo direccional: atrae al rival hacia Venom.",
+    S: "Salto depredador hacia la mira con impacto descendente.",
+    A: "Abanico de tentáculos que atrapa y ralentiza.",
+    M: "Coraza simbionte: mitad de daño y armadura (consume biomasa).",
+    U: "Expansión simbionte: emerge bajo el rival con tentáculos y onda final.",
+    G: "Presa de tentáculos a media distancia: levanta y azota.",
+  },
+  seleccion: { rol: "Asaltante · presión y movilidad", estadisticas: { vida: 4, poder: 4, velocidad: 4, alcance: 3, dificultad: 3 }, color: "#d8e2ff" },
   ia: {
     estilo: "rushdown", rangoPreferido: [1.8, 3.4], agresividad: 0.8,
     reaccion: 15, probBloqueo: 0.45, probEsquiva: 0.3, probSalto: 0.2,
-    combos: [["L", "L", "L", "H", "salto", "L", "L", "H"], ["L", "L", "H"], ["S"]],
+    combos: [["L", "L", "L", "salto", "L", "L", "H"], ["H", "L", "L", "L"], ["L", "L", "G"]],
+    habilidades: [
+      { boton: "H", rango: [3, 6.5], prob: 0.45 },
+      { boton: "S", rango: [5, 13], prob: 0.3 },
+      { boton: "A", rango: [1.5, 5], prob: 0.35 },
+      { boton: "G", rango: [1.5, 3.6], prob: 0.4, siBloquea: true },
+      { boton: "M", rango: [0, 6], prob: 0.25, siVidaBaja: true },
+    ],
   },
   ataques,
 };
 
-// Lista de clips que usa el juego (para generar el GLB reducido de partida).
-export function clipsUsados(def) {
-  const out = new Set();
-  const visitar = (x) => {
-    if (!x) return;
-    if (typeof x === "string") out.add(x);
-    else if (Array.isArray(x)) x.forEach(visitar);
-    else if (x.clip) out.add(x.clip);
-    else Object.values(x).forEach(visitar);
-  };
-  visitar(def.modelo.animaciones);
-  Object.values(def.ataques).forEach((a) => visitar(a.anim));
-  return [...out];
-}
+export { clipsUsados } from "./utilidades.js";

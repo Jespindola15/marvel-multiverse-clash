@@ -1,6 +1,9 @@
 import { COMBATE, DT, ESTADOS as E, ESTADOS_LIBRES } from "../motor/constantes.js";
 import { adelante, anguloHacia, copiar, difAngulo, distXZ, girarHacia, puntoLocal } from "../motor/vec.js";
 import { acelerarHacia, friccion } from "../fisicas/fisica.js";
+import { actualizarRecurso, recursoInicial } from "../mecanicas/recursos.js";
+import { actualizarEfectos, efectosVacios, ejecutarAccion } from "../mecanicas/acciones.js";
+import { controladosPor } from "../mecanicas/objetos.js";
 
 const BOTONES_ATAQUE = ["U", "G", "M", "A", "S", "H", "L"];
 export const BOTONES_HABILIDAD = ["S", "A", "M", "G"];
@@ -16,18 +19,26 @@ export function crearLuchador(def, { id, equipo, pos, yaw = 0 }) {
     estado: E.IDLE, f: 0,
     ataque: null, golpesHechos: [], conectado: false, lanzo: null,
     hitstop: 0, hitstun: 0, derribar: false,
-    enSuelo: true, aterrizo: false, contraPared: false,
+    enSuelo: true, aterrizo: false, contraPared: false, velImpacto: 0,
     saltosUsados: 0, dashesAereos: 0,
     combustible: def.movilidad.vuelo?.combustible ?? 0,
     esquivaDir: { x: 0, y: 0, z: 0 },
     buffer: { L: 0, H: 0, S: 0, A: 0, M: 0, G: 0, U: 0, salto: 0, esquiva: 0 },
     apunte: null, dirAtaque: null, magnetizado: false,
     golpeFuerte: false, ladoGolpe: { x: 0, y: 1 },
-    enfriamiento: { S: 0, A: 0, M: 0, G: 0 }, esAsistencia: false,
+    enfriamiento: { S: 0, A: 0, M: 0, G: 0, H: 0 }, esAsistencia: false,
     framesDesdeBloqueo: 99, bloqueoPrev: false,
     lockOn: true, objetivoId: null,
     combo: 0, danoCombo: 0, ultimoAtacante: null, cancelLibre: 0,
+    lanzamientosCombo: 0, historialCombo: {},
     framesAterrizaje: COMBATE.framesAterrizaje,
+    // 0.5: recursos, estados, vuelo, agarres, balanceo, paredes, cargas
+    recurso: recursoInicial(def), framesSinDano: 999, framesSinCombate: 999, vidaRecuperable: 0,
+    efectos: efectosVacios(),
+    volando: false, agarrando: null, agarradoPor: null,
+    ancla: null, largoCuerda: 0, balanceos: 0, dirBalanceo: null,
+    normalPared: null, paredId: null, paredAlto: 0, paredReciente: 0,
+    polaridad: "atraer", zona: null, objetivoSalto: null, carga: 0,
     estadisticas: { golpes: 0, mejorCombo: 0, bloqueos: 0, esquivas: 0, parries: 0 },
   };
 }
@@ -54,10 +65,13 @@ export function actualizarLuchador(l, e, sim) {
   l.framesDesdeBloqueo++;
   for (const k in l.enfriamiento) if (l.enfriamiento[k] > 0) l.enfriamiento[k]--;
   if (l.cancelLibre > 0) l.cancelLibre--;
+  actualizarEfectos(l);
+  actualizarRecurso(l, sim);
   const obj = sim.objetivoDe(l);
   l.objetivoId = obj?.id ?? null;
   const m = l.def.movilidad;
   if (l.enSuelo && m.vuelo) l.combustible = Math.min(m.vuelo.combustible, l.combustible + m.vuelo.recargaSuelo);
+  if (l.enSuelo) { l.balanceos = 0; if (l.volando && l.estado !== E.VUELO && l.estado !== E.ATAQUE) l.volando = false; }
   if (l.estado !== E.BLOQUEO && l.estado !== E.BLOQUEO_STUN) l.guardia = Math.min(COMBATE.guardiaMax, l.guardia + COMBATE.regenGuardia);
 
   if (sim.fase === "combate") l.energia = Math.min(COMBATE.energiaMax, l.energia + COMBATE.regenEnergia);
@@ -76,9 +90,15 @@ export function actualizarLuchador(l, e, sim) {
     case E.SALTO: case E.CAIDA: case E.VUELO: {
       if (l.enSuelo && l.estado === E.CAIDA) { setEstado(l, E.IDLE); break; }
       if (intentarAccion(l, e, sim, obj)) { gravedad = gravedadActual(l); break; }
-      gravedad = moverEnAire(l, e, obj);
+      gravedad = moverEnAire(l, e, obj, sim);
       break;
     }
+    case E.BALANCEO:
+      gravedad = procesarBalanceo(l, e, sim, obj);
+      break;
+    case E.PARED:
+      gravedad = procesarPared(l, e, sim, obj);
+      break;
     case E.ATAQUE:
       gravedad = procesarAtaque(l, e, sim, obj);
       break;
@@ -102,7 +122,7 @@ export function actualizarLuchador(l, e, sim) {
       if (l.f >= 4 && intentarAccion(l, e, sim, obj, { soloAtaques: true })) { gravedad = gravedadActual(l); break; }
       if (l.f >= cfg.frames) {
         l.vel.x *= 0.45; l.vel.z *= 0.45; l.vel.y = Math.min(l.vel.y * 0.3, 1);
-        setEstado(l, E.CAIDA);
+        setEstado(l, l.volando ? E.VUELO : E.CAIDA);
       }
       break;
     }
@@ -120,9 +140,25 @@ export function actualizarLuchador(l, e, sim) {
       break;
     case E.GOLPEADO:
       friccion(l, 16);
+      if (l.volando) {
+        // En vuelo los golpes ligeros empujan sin derribar.
+        gravedad = 0; l.vel.y *= 0.8;
+        if (--l.hitstun <= 0) { l.combo = 0; setEstado(l, E.VUELO); }
+        break;
+      }
       if (!l.enSuelo) { setEstado(l, E.LANZADO); break; }
       if (--l.hitstun <= 0) { l.combo = 0; setEstado(l, E.IDLE); }
       break;
+    case E.AGARRADO: {
+      // La posición la impone el agarre (Simulacion.actualizarAgarres).
+      gravedad = 0;
+      const quien = l.agarradoPor ? sim.luchador(l.agarradoPor) : null;
+      if (!quien || quien.agarrando !== l.id || l.f > 300) {
+        l.agarradoPor = null;
+        l.estado = E.LANZADO; l.f = 0; l.hitstun = 18; l.vel.y = 3; l.enSuelo = false;
+      }
+      break;
+    }
     case E.LANZADO:
       gravedad = COMBATE.gravedadLanzado;
       // Salvaguarda: un "lanzado" que está apoyado en el suelo se resuelve como aterrizaje.
@@ -166,29 +202,52 @@ export function actualizarLuchador(l, e, sim) {
   return gravedad;
 }
 
-// Transiciones que dependen del resultado de la física (aterrizajes).
+// Transiciones que dependen del resultado de la física (aterrizajes, cuerda del balanceo).
 export function despuesDeFisica(l, sim) {
+  if (l.estado === E.BALANCEO && l.ancla && !l.aterrizo) {
+    // Restricción de cuerda: el tentáculo no se estira.
+    const dx = l.pos.x - l.ancla.x, dy = l.pos.y - l.ancla.y, dz = l.pos.z - l.ancla.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d > l.largoCuerda) {
+      const nx = dx / d, ny = dy / d, nz = dz / d;
+      l.pos.x = l.ancla.x + nx * l.largoCuerda; l.pos.y = l.ancla.y + ny * l.largoCuerda; l.pos.z = l.ancla.z + nz * l.largoCuerda;
+      const vr = l.vel.x * nx + l.vel.y * ny + l.vel.z * nz;
+      if (vr > 0) { l.vel.x -= vr * nx; l.vel.y -= vr * ny; l.vel.z -= vr * nz; }
+    }
+  }
   if (!l.aterrizo) return;
   l.saltosUsados = 0;
   l.dashesAereos = 0;
+  l.balanceos = 0;
+  const pesado = l.def.movilidad.aterrizajePesado && l.velImpacto < -l.def.movilidad.aterrizajePesado;
+  if (pesado) sim.emitir({ tipo: "temblor", fuerza: Math.min(1, -l.velImpacto / 30), punto: copiar(l.pos), aterrizaje: true, luchador: l.id });
   switch (l.estado) {
-    case E.SALTO: case E.CAIDA: case E.VUELO: case E.DASH_AEREO: case E.RECUPERACION_AEREA:
-      l.framesAterrizaje = COMBATE.framesAterrizaje;
+    case E.SALTO: case E.CAIDA: case E.VUELO: case E.DASH_AEREO: case E.RECUPERACION_AEREA: case E.BALANCEO: case E.PARED:
+      l.volando = false; l.ancla = null;
+      l.framesAterrizaje = COMBATE.framesAterrizaje + (pesado ? 6 : 0);
       setEstado(l, E.ATERRIZAJE);
-      sim.emitir({ tipo: "aterrizaje", luchador: l.id, punto: copiar(l.pos) });
+      sim.emitir({ tipo: "aterrizaje", luchador: l.id, punto: copiar(l.pos), pesado });
       break;
-    case E.ATAQUE:
-      if (l.ataque?.aereo && l.f > 2) {
+    case E.ATAQUE: {
+      const a = l.ataque;
+      if (a?.alAterrizar && l.f > 2) {
+        // Habilidades de salto: al tocar el suelo encadenan su ataque de impacto.
+        l.volando = false;
+        l.ataque = null;
+        iniciarAtaque(l, a.alAterrizar, sim, sim.objetivoDe(l));
+      } else if (a?.aereo && l.f > 2) {
+        l.volando = false;
         l.framesAterrizaje = COMBATE.framesAterrizaje + 5;
         l.ataque = null;
         setEstado(l, E.ATERRIZAJE);
       }
       break;
+    }
     case E.LANZADO:
       if (l.derribar || l.hp <= 0) {
         l.derribar = false;
         setEstado(l, E.DERRIBADO);
-        sim.emitir({ tipo: "caida", luchador: l.id, punto: copiar(l.pos) });
+        sim.emitir({ tipo: "caida", luchador: l.id, punto: copiar(l.pos), fuerza: Math.min(1, -l.velImpacto / 18) });
       } else if (l.hitstun > 0) {
         setEstado(l, E.GOLPEADO); // aterriza en hitstun: el combo puede seguir (con decaimiento)
       } else {
@@ -200,42 +259,85 @@ export function despuesDeFisica(l, sim) {
 }
 
 function gravedadActual(l) {
-  if (l.estado === E.ATAQUE) return l.ataque?.aereo || l.ataque?.avance3D ? l.ataque.gravedadAerea : 1;
+  if (l.estado === E.ATAQUE) {
+    if (l.volando && !l.ataque?.caeEnVuelo) return 0;
+    return l.ataque?.aereo || l.ataque?.avance3D || l.ataque?.alAterrizar ? l.ataque.gravedadAerea : 1;
+  }
   if (l.estado === E.DASH_AEREO) return 0;
   return 1;
 }
 
 // ---------------------------------------------------------------- movimiento
+function factorVelocidad(l) {
+  if (l.efectos.atrapado > 0) return 0;
+  let k = l.efectos.lento > 0 ? 0.45 : 1;
+  if (l.efectos.furiaGamma > 0) k *= 1.15;
+  return k;
+}
+
 function moverEnSuelo(l, e, obj) {
   const m = l.def.movilidad;
   const mag = Math.min(1, Math.hypot(e.mx, e.mz));
   const moviendo = mag > 0.15;
-  const corriendo = e.correr && mag > 0.3;
-  const vmax = (corriendo ? m.correr : m.caminar) * mag;
+  const corriendo = e.correr && mag > 0.3 && l.efectos.lento <= 0;
+  const vmax = (corriendo ? m.correr : m.caminar) * mag * factorVelocidad(l);
   const nx = moviendo ? e.mx / Math.hypot(e.mx, e.mz) : 0;
   const nz = moviendo ? e.mz / Math.hypot(e.mx, e.mz) : 0;
   acelerarHacia(l, nx * vmax, nz * vmax, moviendo ? m.aceleracion : m.friccion);
-  if (l.lockOn && obj && !corriendo) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.25);
-  else if (moviendo) l.yaw = girarHacia(l.yaw, Math.atan2(nx, nz), 0.28);
-  setEstado(l, moviendo ? (corriendo ? E.CORRER : E.MOVER) : E.IDLE);
+  if (l.lockOn && obj && !corriendo) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.25 * (m.giro ?? 1));
+  else if (moviendo) l.yaw = girarHacia(l.yaw, Math.atan2(nx, nz), 0.28 * (m.giro ?? 1));
+  setEstado(l, moviendo && vmax > 0 ? (corriendo ? E.CORRER : E.MOVER) : E.IDLE);
 }
 
-function moverEnAire(l, e, obj) {
+function moverEnAire(l, e, obj, sim) {
   const m = l.def.movilidad;
   const mag = Math.min(1, Math.hypot(e.mx, e.mz));
   let gravedad = 1;
   const vuelo = m.vuelo;
-  const puedeVolar = vuelo && e.saltoMantener && l.combustible > 0 && l.saltosUsados >= m.saltos && (l.estado === E.VUELO || l.f > 4);
+
+  // --- Levitación (Magneto): vuelo continuo con hover, ascenso, descenso y aceleración.
+  if (vuelo?.modo === "levitacion" && l.volando) {
+    setEstado(l, E.VUELO);
+    const objetivoVy = e.saltoMantener ? vuelo.velSubida : e.descender ? -vuelo.velBajada : 0;
+    l.vel.y += (objetivoVy - l.vel.y) * 0.14;
+    const vmax = vuelo.velHorizontal * (e.correr ? vuelo.multAceleracion : 1) * mag * factorVelocidad(l);
+    if (mag > 0.15) acelerarHacia(l, (e.mx / Math.hypot(e.mx, e.mz)) * vmax, (e.mz / Math.hypot(e.mx, e.mz)) * vmax, vuelo.aceleracion);
+    else friccion(l, vuelo.aceleracion * 0.6);
+    l.combustible = Math.max(0, l.combustible - 1);
+    if (l.combustible <= 0 || l.efectos.sinVuelo > 0) { l.volando = false; setEstado(l, E.CAIDA); sim.emitir({ tipo: "finVuelo", luchador: l.id, punto: copiar(l.pos) }); }
+    if (l.lockOn && obj) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.2);
+    else if (l.apunte) l.yaw = girarHacia(l.yaw, Math.atan2(l.apunte.x, l.apunte.z), 0.2);
+    // Altura máxima de vuelo (techo del escenario).
+    if (l.pos.y > (vuelo.alturaMax ?? 14) && l.vel.y > 0) l.vel.y = 0;
+    return 0;
+  }
+
+  // --- Adherirse a una pared escalable (Venom).
+  if (m.pared && l.paredReciente > 0 && l.paredId && l.normalPared && l.efectos.atrapado <= 0) {
+    const n = l.normalPared;
+    const haciaPared = mag > 0.2 ? -(e.mx * n.x + e.mz * n.z) / Math.max(mag, 1e-3) : 0;
+    if (haciaPared > 0.45 && l.pos.y < l.paredAlto - 0.4) {
+      setEstado(l, E.PARED);
+      l.vel.x = 0; l.vel.y = 0; l.vel.z = 0;
+      l.yaw = Math.atan2(-n.x, -n.z);
+      l.saltosUsados = 1; l.dashesAereos = 0; l.balanceos = 0;
+      sim.emitir({ tipo: "pared", luchador: l.id, punto: copiar(l.pos) });
+      return 0;
+    }
+  }
+
+  // --- Propulsión (Iron Man): mantener salto consume combustible y sube.
+  const puedeVolar = vuelo && vuelo.modo !== "levitacion" && e.saltoMantener && l.combustible > 0 && l.saltosUsados >= m.saltos && (l.estado === E.VUELO || l.f > 4);
   if (puedeVolar) {
     setEstado(l, E.VUELO);
     l.vel.y = Math.min(vuelo.velSubidaMax, l.vel.y + vuelo.empuje * DT);
     l.combustible--;
-  } else if (l.estado === E.VUELO && e.descender) {
+  } else if (l.estado === E.VUELO && e.descender && vuelo) {
     // Descenso controlado en vuelo (Ctrl): baja sin perder el control horizontal.
     if (l.vel.y > 0) l.vel.y *= 0.5;
     l.vel.y = Math.max(-vuelo.velSubidaMax * 1.4, l.vel.y - vuelo.empuje * 1.5 * DT);
     gravedad = 0;
-  } else if (l.estado === E.VUELO && !(vuelo && e.descender && l.combustible > 0)) {
+  } else if (l.estado === E.VUELO) {
     setEstado(l, E.CAIDA);
   } else if (l.estado === E.SALTO && l.vel.y < 0) {
     setEstado(l, E.CAIDA);
@@ -243,12 +345,92 @@ function moverEnAire(l, e, obj) {
   if (e.descender && l.estado !== E.VUELO && l.vel.y < 2) gravedad = 2.2; // caída rápida
   if (mag > 0.15) {
     const ctrl = m.controlAereo + (l.estado === E.VUELO ? vuelo.controlAereoExtra : 0);
-    const vmax = (l.estado === E.VUELO ? m.correr : m.caminar * 1.15) * mag;
+    const vmax = (l.estado === E.VUELO ? m.correr : m.caminar * 1.15) * mag * Math.max(0.3, factorVelocidad(l));
     acelerarHacia(l, (e.mx / Math.hypot(e.mx, e.mz)) * vmax, (e.mz / Math.hypot(e.mx, e.mz)) * vmax, ctrl);
   }
   if (l.lockOn && obj) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.2);
   else if (mag > 0.15) l.yaw = girarHacia(l.yaw, Math.atan2(e.mx, e.mz), 0.2);
   return gravedad;
+}
+
+// ----------------------------------------------------------- balanceo (Venom)
+function iniciarBalanceo(l, e, sim) {
+  const b = l.def.movilidad.balanceo;
+  const mag = Math.hypot(e.mx ?? 0, e.mz ?? 0);
+  let dir;
+  if (mag > 0.2) dir = { x: e.mx / mag, z: e.mz / mag };
+  else if (l.apunte && Math.hypot(l.apunte.x, l.apunte.z) > 0.2) { const h = Math.hypot(l.apunte.x, l.apunte.z); dir = { x: l.apunte.x / h, z: l.apunte.z / h }; }
+  else dir = adelante(l.yaw);
+  const ancla = { x: l.pos.x + dir.x * b.alcance, y: Math.max(l.pos.y + b.altura, b.alturaMinima ?? 6), z: l.pos.z + dir.z * b.alcance };
+  l.ancla = ancla;
+  l.dirBalanceo = dir;
+  l.largoCuerda = Math.hypot(ancla.x - l.pos.x, ancla.y - l.pos.y, ancla.z - l.pos.z);
+  l.balanceos++;
+  l.vel.x = dir.x * Math.max(6, Math.hypot(l.vel.x, l.vel.z)); l.vel.z = dir.z * Math.max(6, Math.hypot(l.vel.x, l.vel.z));
+  l.vel.y = Math.min(l.vel.y, 0);
+  l.yaw = Math.atan2(dir.x, dir.z);
+  l.estado = E.BALANCEO; l.f = 0;
+  sim.emitir({ tipo: "balanceo", luchador: l.id, ancla: copiar(ancla), punto: copiar(l.pos) });
+  return true;
+}
+
+function procesarBalanceo(l, e, sim, obj) {
+  const b = l.def.movilidad.balanceo;
+  const dir = l.dirBalanceo;
+  // Impulso en la parte baja del arco (bombeo) y control lateral leve.
+  const mag = Math.hypot(e.mx, e.mz);
+  if (mag > 0.15) { l.vel.x += (e.mx / mag) * 6 * DT; l.vel.z += (e.mz / mag) * 6 * DT; }
+  l.vel.x += dir.x * b.empuje * DT; l.vel.z += dir.z * b.empuje * DT;
+  if (Math.hypot(l.vel.x, l.vel.z) > 1) l.yaw = girarHacia(l.yaw, Math.atan2(l.vel.x, l.vel.z), 0.25);
+  const pasado = (l.pos.x - l.ancla.x) * dir.x + (l.pos.z - l.ancla.z) * dir.z > b.alcance * 0.35;
+  const soltar = l.f >= b.frames || pasado || (l.buffer.salto > 0 && l.f > 8);
+  if (l.f > 6 && intentarAccion(l, e, sim, obj, { soloAtaques: true })) { l.ancla = null; sim.emitir({ tipo: "finBalanceo", luchador: l.id }); return gravedadActual(l); }
+  if (soltar) {
+    l.buffer.salto = 0;
+    l.vel.x += dir.x * b.impulso * 0.45; l.vel.z += dir.z * b.impulso * 0.45; l.vel.y = Math.max(l.vel.y, 0) + b.impulso * 0.6;
+    l.ancla = null;
+    l.estado = E.SALTO; l.f = 0;
+    sim.emitir({ tipo: "finBalanceo", luchador: l.id, punto: copiar(l.pos) });
+    return 1;
+  }
+  return 1;
+}
+
+// --------------------------------------------------------------- pared (Venom)
+function procesarPared(l, e, sim, obj) {
+  const n = l.normalPared;
+  if (!n) { setEstado(l, E.CAIDA); return 1; }
+  const mag = Math.hypot(e.mx, e.mz);
+  const haciaPared = mag > 0.2 ? -(e.mx * n.x + e.mz * n.z) / mag : 0;
+  const lateral = mag > 0.2 ? (e.mx * -n.z + e.mz * n.x) / mag : 0;
+  // Trepar (empujar hacia la pared), bajar (alejarse suavemente) o desplazarse de lado.
+  l.vel.y = haciaPared > 0.3 ? 4.8 : haciaPared < -0.6 ? -3 : -0.4;
+  l.vel.x = -n.x * 1.2 + -n.z * lateral * 3;
+  l.vel.z = -n.z * 1.2 + n.x * lateral * 3;
+  l.yaw = Math.atan2(-n.x, -n.z);
+  if (intentarAccion(l, e, sim, obj, { soloAtaques: true })) { l.normalPared = null; return gravedadActual(l); }
+  if (l.buffer.salto > 0) {
+    // Salto de pared: se impulsa hacia fuera y arriba.
+    l.buffer.salto = 0;
+    l.vel.x = n.x * 8; l.vel.z = n.z * 8; l.vel.y = 10.5;
+    l.yaw = Math.atan2(n.x, n.z);
+    l.saltosUsados = 1; l.normalPared = null;
+    l.estado = E.SALTO; l.f = 0; l.enSuelo = false;
+    sim.emitir({ tipo: "saltoPared", luchador: l.id, punto: copiar(l.pos) });
+    return 1;
+  }
+  if (l.pos.y >= l.paredAlto - 0.35) {
+    // Coronar: sube al techo del obstáculo.
+    l.pos.y = l.paredAlto + 0.05;
+    l.pos.x -= n.x * 0.9; l.pos.z -= n.z * 0.9;
+    l.vel.x = 0; l.vel.y = 0; l.vel.z = 0; l.normalPared = null;
+    l.estado = E.CAIDA; l.f = 0;
+    return 1;
+  }
+  if (haciaPared < -0.6 && mag > 0.5 && l.f > 6) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
+  if (!(l.paredReciente > 0) && l.f > 2) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
+  if (l.f > 360) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
+  return 0;
 }
 
 // ---------------------------------------------------------------- acciones
@@ -268,35 +450,51 @@ function intentarAccion(l, e, sim, obj, { soloAtaques = false } = {}) {
   return false;
 }
 
+// Condiciones de las variantes de un ataque (`alternativa`).
+const CONDICIONES = {
+  tieneObjetos: (l, sim) => controladosPor(sim, l).length > 0,
+  sinObjetos: (l, sim) => controladosPor(sim, l).length === 0,
+  volando: (l) => l.volando,
+};
+
 export function iniciarAtaque(l, id, sim, obj, boton = null) {
-  const a = l.def.ataques[id];
+  let a = l.def.ataques[id];
   if (!a) return false;
-  const cd = boton && boton in l.enfriamiento ? boton : null;
+  if (a.alternativa && CONDICIONES[a.alternativa.si]?.(l, sim)) a = l.def.ataques[a.alternativa.ataque] ?? a;
+  const cd = boton && boton in l.enfriamiento && a.cooldown ? boton : null;
   if (cd && l.enfriamiento[cd] > 0) {
     sim.emitir({ tipo: "enEnfriamiento", luchador: l.id, boton: cd, restante: l.enfriamiento[cd] });
     return false;
   }
   if (a.costo > l.energia) {
-    sim.emitir({ tipo: "sinEnergia", luchador: l.id, ataque: id });
+    sim.emitir({ tipo: "sinEnergia", luchador: l.id, ataque: a.id });
+    return false;
+  }
+  if (a.costoRecurso && l.recurso < a.costoRecurso) {
+    sim.emitir({ tipo: "sinRecurso", luchador: l.id, ataque: a.id, recurso: l.def.recurso });
     return false;
   }
   l.energia -= a.costo;
+  if (a.costoRecurso) l.recurso -= a.costoRecurso;
   if (cd && a.cooldown) l.enfriamiento[cd] = a.cooldown;
   l.ataque = a;
   l.golpesHechos = [];
   l.conectado = false;
   l.lanzo = null;
+  l.carga = 0;
   l.estado = E.ATAQUE;
   l.f = 0;
-  if (a.aereo) {
+  if (a.aereo && !l.volando) {
     l.vel.y = Math.max(l.vel.y, 0) * 0.35;
     l.vel.x *= 0.5; l.vel.z *= 0.5;
+  } else if (l.volando) {
+    l.vel.y *= 0.3;
   }
   orientarAtaque(l, obj);
   if (a.definitivo) {
     sim.iniciarCinematica(l, a);
   }
-  sim.emitir({ tipo: "ataque", luchador: l.id, ataque: id });
+  sim.emitir({ tipo: "ataque", luchador: l.id, ataque: a.id });
   procesarAtaque(l, entradaNeutra, sim, obj); // procesa el frame 1 ahora: frame data exacta
   return true;
 }
@@ -323,7 +521,7 @@ function orientarAtaque(l, obj) {
   }
   // Dirección 3D del ataque: la mira (si existe) o hacia el pecho del rival fijado.
   if (l.magnetizado && obj) {
-    const dx = obj.pos.x - l.pos.x, dy = obj.pos.y - l.pos.y, dz = obj.pos.z - l.pos.z;
+    const dx = obj.pos.x - l.pos.x, dy = obj.pos.y + obj.def.hurtbox.alto * 0.5 - (l.pos.y + l.def.hurtbox.alto * 0.62), dz = obj.pos.z - l.pos.z;
     const d = Math.hypot(dx, dy, dz) || 1;
     l.dirAtaque = { x: dx / d, y: dy / d, z: dz / d };
   } else if (l.apunte) {
@@ -339,15 +537,32 @@ function procesarAtaque(l, e, sim, obj) {
   // Al iniciar se procesa el frame 1 en el mismo tick; en ticks posteriores
   // l.f ya fue incrementado por actualizarLuchador.
   if (e === entradaNeutra) l.f = 1;
+  // Ataques cargados: mientras se mantiene el botón, el ataque se queda en la
+  // ventana de carga (hasta `carga.frames`); al soltar continúa con más daño/alcance.
+  if (a.carga && e !== entradaNeutra && e.pesadoMantener && l.f > a.carga.desde && l.carga < 1) {
+    l.f = a.carga.desde;
+    l.carga = Math.min(1, l.carga + 1 / a.carga.frames);
+    if (l.carga >= 1) sim.emitir({ tipo: "cargaCompleta", luchador: l.id, punto: copiar(l.pos) });
+  }
   const f = l.f;
   const m = l.def.movilidad;
 
-  if (obj && l.magnetizado && f <= a.rastreo) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.3);
+  if (obj && l.magnetizado && f <= a.rastreo) {
+    l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.3);
+    // La dirección 3D también sigue al rival mientras dura el rastreo.
+    const dx = obj.pos.x - l.pos.x, dy = obj.pos.y + obj.def.hurtbox.alto * 0.5 - (l.pos.y + l.def.hurtbox.alto * 0.62), dz = obj.pos.z - l.pos.z;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    l.dirAtaque = { x: dx / d, y: dy / d, z: dz / d };
+  } else if (a.sigueMira && l.apunte && e !== entradaNeutra) {
+    // Tentáculos/láseres sostenidos: la dirección sigue a la mira en tiempo real.
+    l.dirAtaque = { ...l.apunte };
+    l.yaw = girarHacia(l.yaw, Math.atan2(l.apunte.x, l.apunte.z), 0.25);
+  }
 
   const tramo = a.avance.find((t) => f >= t.desde && f <= t.hasta);
   if (tramo) {
     const cerca = obj && distXZ(l.pos, obj.pos) < l.def.hurtbox.radio + obj.def.hurtbox.radio + 0.15;
-    const v = cerca ? 0 : tramo.vel;
+    const v = cerca && !a.atraviesa ? 0 : tramo.vel;
     if (a.avance3D && l.dirAtaque) {
       // Habilidad de movilidad: sigue la mira en 3D (permite subir o bajar en el aire).
       const d = l.dirAtaque;
@@ -358,22 +573,28 @@ function procesarAtaque(l, e, sim, obj) {
       const fw = adelante(l.yaw);
       l.vel.x = fw.x * v; l.vel.z = fw.z * v;
     }
-  } else if (a.movil > 0 && l.enSuelo && e !== entradaNeutra) {
+  } else if (a.movil > 0 && (l.enSuelo || l.volando) && e !== entradaNeutra) {
     // El ataque no bloquea el movimiento: se conserva parte del control de desplazamiento.
     const mag = Math.min(1, Math.hypot(e.mx, e.mz));
-    const vmax = m.caminar * a.movil * mag;
+    const base = l.volando ? m.vuelo.velHorizontal : m.caminar;
+    const vmax = base * a.movil * mag * factorVelocidad(l);
     const n = mag > 0.15 ? Math.hypot(e.mx, e.mz) : 1;
     acelerarHacia(l, mag > 0.15 ? (e.mx / n) * vmax : 0, mag > 0.15 ? (e.mz / n) * vmax : 0, m.aceleracion);
+    if (l.volando) l.vel.y *= 0.9;
   } else if (l.enSuelo) {
     friccion(l, m.friccion * 1.2);
-  } else {
+  } else if (!a.alAterrizar) {
     friccion(l, 4);
   }
 
   if (a.proyectil && f === a.proyectil.frame) sim.lanzarProyectil(l, a.proyectil, obj);
+  if (a.proyectiles) for (const p of a.proyectiles) if (p.frame === f) sim.lanzarProyectil(l, p, obj);
+  if (a.acciones) for (const ac of a.acciones) {
+    if (ac.frame === f || (ac.desde != null && f >= ac.desde && f <= ac.hasta)) ejecutarAccion(sim, l, ac, obj);
+  }
 
   // Cancelaciones: tras conectar (golpe o bloqueo) se puede encadenar.
-  if (l.conectado && f > 1) {
+  if (l.conectado && f > 1 && !l.agarrando) {
     const ctx = l.enSuelo ? "suelo" : "aire";
     for (const b of BOTONES_ATAQUE) {
       if (l.buffer[b] <= 0) continue;
@@ -395,25 +616,41 @@ function procesarAtaque(l, e, sim, obj) {
       l.ataque = a;
     }
   }
+  // Cadena sin conectar: algunas cadenas (proyectiles de Magneto) siguen aunque fallen.
+  if (!l.conectado && a.cadenaLibre && f >= a.cadenaLibre) {
+    for (const b of ["L", "H"]) {
+      if (l.buffer[b] <= 0 || !a.siguiente[b]) continue;
+      l.buffer[b] = 0;
+      if (iniciarAtaque(l, a.siguiente[b], sim, obj)) return gravedadActual(l);
+    }
+  }
 
-  // Cancelación universal a esquiva durante la recuperación (salvo definitivos).
-  if (!a.definitivo && f > a.finActivo && l.buffer.esquiva > 0) {
+  // Cancelación universal a esquiva durante la recuperación (salvo definitivos y agarres).
+  if (!a.definitivo && !l.agarrando && f > a.finActivo && l.buffer.esquiva > 0) {
     l.ataque = null;
     if (iniciarEsquiva(l, e, sim, obj)) { l.buffer.esquiva = 0; return 1; }
     l.ataque = a;
   }
 
   if (f >= a.duracion) {
+    if (a.alAterrizar && !l.enSuelo) {
+      // Habilidad de salto todavía en el aire: mantiene el último segmento (caída).
+      l.f = a.duracion - 1;
+      return a.gravedadAerea;
+    }
     l.ataque = null;
-    setEstado(l, l.enSuelo ? E.IDLE : E.CAIDA);
+    if (l.agarrando) { const v = sim.luchador(l.agarrando); if (v) v.agarradoPor = null; l.agarrando = null; }
+    setEstado(l, l.enSuelo ? E.IDLE : l.volando ? E.VUELO : E.CAIDA);
     return 1;
   }
   if (a.avance3D) return tramo ? 0 : 0.6;
-  return a.aereo ? a.gravedadAerea : 1;
+  if (l.volando && !a.caeEnVuelo) return 0;
+  return a.aereo || a.alAterrizar ? a.gravedadAerea : 1;
 }
 
 function iniciarEsquiva(l, e, sim, obj) {
   const m = l.def.movilidad;
+  if (l.efectos.atrapado > 0) return false;
   const mag = Math.hypot(e.mx ?? 0, e.mz ?? 0);
   if (l.enSuelo) {
     let dx, dz;
@@ -427,22 +664,29 @@ function iniciarEsquiva(l, e, sim, obj) {
     sim.emitir({ tipo: "esquiva", luchador: l.id, punto: copiar(l.pos) });
     return true;
   }
+  // En vuelo continuo los dashes se recargan con el tiempo (reposicionamiento aéreo).
+  if (l.volando && l.dashesAereos >= m.dashAereo.maxPorSalto && l.f > 30) l.dashesAereos = 0;
   if (l.dashesAereos >= m.dashAereo.maxPorSalto) return false;
   let dir;
-  if (mag > 0.2) dir = { x: e.mx / mag, y: 0.05, z: e.mz / mag };
-  else if (obj) {
+  if (mag > 0.2) dir = { x: e.mx / mag, y: l.volando ? (e.saltoMantener ? 0.45 : e.descender ? -0.45 : 0) : 0.05, z: e.mz / mag };
+  else if (obj && !l.volando) {
     // Persecución: dash aéreo dirigido al enemigo (incluye componente vertical).
     const objetivo = puntoLocal(obj.pos, 0, 0, 1.0);
     const origen = puntoLocal(l.pos, 0, 0, 1.0);
     const dx = objetivo.x - origen.x, dy = objetivo.y - origen.y, dz = objetivo.z - origen.z;
     const d = Math.hypot(dx, dy, dz) || 1;
     dir = { x: dx / d, y: dy / d, z: dz / d };
+  } else if (l.volando) {
+    // Sin dirección en vuelo: retrocede (mantener distancia).
+    const fw = adelante(l.yaw); dir = { x: -fw.x, y: 0.1, z: -fw.z };
   } else { const fw = adelante(l.yaw); dir = { x: fw.x, y: 0, z: fw.z }; }
+  const n = Math.hypot(dir.x, dir.y, dir.z) || 1;
+  dir = { x: dir.x / n, y: dir.y / n, z: dir.z / n };
   l.esquivaDir = dir;
   l.dashesAereos++;
   l.ataque = null;
   l.estado = E.DASH_AEREO; l.f = 0;
-  if (Math.abs(dir.x) + Math.abs(dir.z) > 0.1) l.yaw = Math.atan2(dir.x, dir.z);
+  if (Math.abs(dir.x) + Math.abs(dir.z) > 0.1 && !l.volando) l.yaw = Math.atan2(dir.x, dir.z);
   sim.emitir({ tipo: "dashAereo", luchador: l.id, punto: copiar(l.pos) });
   return true;
 }
@@ -450,7 +694,20 @@ function iniciarEsquiva(l, e, sim, obj) {
 function saltar(l, e, sim, obj, persecucion = null) {
   const m = l.def.movilidad;
   const enSuelo = l.enSuelo;
-  if (!enSuelo && l.saltosUsados >= m.saltos) return false;
+  if (l.efectos.atrapado > 0) return false;
+  if (!enSuelo && l.saltosUsados >= m.saltos) {
+    // Recursos aéreos propios cuando se agotan los saltos.
+    if (m.vuelo?.modo === "levitacion" && !l.volando && l.efectos.sinVuelo <= 0 && l.combustible > 30) {
+      l.volando = true;
+      l.vel.y = Math.max(l.vel.y, 3.5);
+      l.estado = E.VUELO; l.f = 0;
+      sim.emitir({ tipo: "despegue", luchador: l.id, punto: copiar(l.pos) });
+      return true;
+    }
+    if (m.balanceo && l.balanceos < m.balanceo.max) return iniciarBalanceo(l, e, sim);
+    return false;
+  }
+  if (l.volando) return false;
   const mag = Math.hypot(e.mx ?? 0, e.mz ?? 0);
   if (persecucion) {
     // Súper salto de persecución tras un lanzador.
@@ -462,14 +719,14 @@ function saltar(l, e, sim, obj, persecucion = null) {
   } else {
     l.vel.y = enSuelo ? m.salto : m.salto * 0.88;
     if (mag > 0.15) {
-      const vh = m.caminar * Math.min(1, mag) * (e.correr ? 1.4 : 1);
+      const vh = (m.saltoHorizontal ?? m.caminar) * Math.min(1, mag) * (e.correr ? 1.4 : 1);
       if (!enSuelo || Math.hypot(l.vel.x, l.vel.z) < vh) { l.vel.x = (e.mx / mag) * vh; l.vel.z = (e.mz / mag) * vh; }
     } else if (!enSuelo) { l.vel.x *= 0.5; l.vel.z *= 0.5; }
   }
   l.saltosUsados = enSuelo ? 1 : l.saltosUsados + 1;
   l.enSuelo = false;
   l.estado = E.SALTO; l.f = 0;
-  sim.emitir({ tipo: enSuelo ? "salto" : "dobleSalto", luchador: l.id, punto: copiar(l.pos) });
+  sim.emitir({ tipo: enSuelo ? "salto" : "dobleSalto", luchador: l.id, punto: copiar(l.pos), pesado: !!m.aterrizajePesado });
   return true;
 }
 

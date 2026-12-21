@@ -3,6 +3,7 @@ import { create } from "zustand";
 // Estado de INTERFAZ únicamente. La lógica del combate vive en la simulación;
 // el bucle publica aquí instantáneas a ~20 Hz y avisos puntuales.
 let sigAviso = 1;
+const URLP = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 
 export const useHud = create((set) => ({
   fase: "intro",
@@ -17,8 +18,9 @@ export const useHud = create((set) => ({
   ayuda: false,
   depuracion: false,
   dificultad: "normal",
-  jugador: "venom",
-  rival: "ironman",
+  pantalla: "seleccion",     // "seleccion" | "combate"
+  jugador: URLP.get("jugador") ?? "venom",
+  rival: URLP.get("rival") ?? "hulk",
   config: null,              // controles y sensibilidad (persistidos en localStorage)
   punteroBloqueado: false,
   rendimiento: { fps: 0, msSim: 0, llamadas: 0 },

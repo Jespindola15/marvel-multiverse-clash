@@ -1,5 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { DT } from "./constantes.js";
+import { sonar } from "../audio/sonido.js";
 import { useHud } from "../../store/gameStore.js";
 
 const MAX_PASOS = 5; // evita la espiral de la muerte si el navegador se atasca
@@ -43,7 +44,9 @@ export function BucleJuego({ juego, onRelevo }) {
       const jugador = sim.activo(0);
       const cpu = sim.activo(1);
       J.ia.id = cpu.id;
-      const entradas = { [jugador.id]: entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
+      // `J.iaJugador` (modo demostración / pruebas: ?cpu2): la CPU controla también al jugador.
+      if (J.iaJugador) J.iaJugador.id = jugador.id;
+      const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
       sim.paso(entradas);
       procesarEventos(J, sim.drenarEventos(), onRelevo);
       J.acumulado -= DT;
@@ -97,11 +100,11 @@ export function BucleJuego({ juego, onRelevo }) {
   return null;
 }
 
-const BOTONES_HUD = ["L", "H", "S", "A", "M", "U"];
+const BOTONES_HUD = ["L", "H", "S", "A", "M", "G", "U"];
 function habilidades(def) {
   return BOTONES_HUD.map((b) => {
     const a = def.ataques[def.inicio.suelo[b]];
-    return a ? { boton: b, nombre: a.nombre, costo: a.costo, cooldown: a.cooldown } : null;
+    return a ? { boton: b, nombre: a.nombre, costo: a.costo, costoRecurso: a.costoRecurso ?? 0, cooldown: a.cooldown, descripcion: def.habilidades?.[b] ?? null } : null;
   }).filter(Boolean);
 }
 
@@ -125,6 +128,9 @@ function publicar(J, sim, gl) {
       hp: l.hp, vidaMax: l.def.vida, energia: l.energia, guardia: l.guardia,
       estado: l.estado, f: l.f, lockOn: l.lockOn, enfriamiento: { ...l.enfriamiento },
       combustible: l.combustible, combustibleMax: l.def.movilidad.vuelo?.combustible ?? 0,
+      recurso: l.def.recurso ? { tipo: l.def.recurso, valor: l.recurso } : null, vidaRecuperable: l.vidaRecuperable,
+      efectos: { coraza: l.efectos.coraza, campo: l.efectos.campo, furiaGamma: l.efectos.furiaGamma, atrapado: l.efectos.atrapado, lento: l.efectos.lento },
+      polaridad: l.def.id === "magneto" ? l.polaridad : null, volando: l.volando,
       habilidades: habilidades(l.def),
       ataque: l.ataque ? { id: l.ataque.id, nombre: l.ataque.nombre, startup: l.ataque.startup, activo: l.ataque.finActivo - l.ataque.startup, recovery: l.ataque.recovery, duracion: l.ataque.duracion } : null,
       estadisticas: { ...l.estadisticas },
@@ -143,7 +149,10 @@ function procesarEventos(J, eventos, onRelevo) {
   for (const ev of eventos) {
     switch (ev.tipo) {
       case "impacto": {
-        fx?.impacto(ev.punto, { fuerte: ev.fuerte });
+        const colorClase = { tentaculo: "#c9d4ff", gamma: "#9dff8a", sonica: "#e8fbff", magnetica: "#d6a8ff", metal: "#e6ecf5", sismica: "#ffe2b0" }[ev.clase];
+        fx?.impacto(ev.punto, { fuerte: ev.fuerte, color: colorClase });
+        sonar(ev.fuerte ? "golpeFuerte" : ev.clase === "metal" ? "metal" : "golpe", ev.fuerte ? 1 : 0.8);
+        if (ev.comboRoto) hud.avisar("COMBO ROTO", "info", 1 - ladoDe(ev.atacante));
         J.cam.temblor = Math.max(J.cam.temblor, ev.fuerte ? 0.32 : 0.1);
         if (ev.fuerte) J.flash = 1;
         const lado = ladoDe(ev.atacante);
@@ -156,6 +165,7 @@ function procesarEventos(J, eventos, onRelevo) {
       }
       case "bloqueo":
         fx?.impacto(ev.punto, { bloqueo: true });
+        sonar("bloqueo");
         J.cam.temblor = Math.max(J.cam.temblor, 0.05);
         break;
       case "parry":
@@ -170,6 +180,7 @@ function procesarEventos(J, eventos, onRelevo) {
         break;
       case "definitivo":
         J.flash = 1;
+        sonar("definitivo");
         hud.avisar(ev.nombre.toUpperCase(), "grande", ladoDe(ev.luchador));
         break;
       case "ko":
@@ -209,6 +220,89 @@ function procesarEventos(J, eventos, onRelevo) {
         break;
       case "sinEnergia":
         if (ladoDe(ev.luchador) === 0) hud.avisar("ENERGÍA INSUFICIENTE", "aviso", 0);
+        break;
+      // ------------------------------------------------ 0.5: mecánicas de personaje
+      case "onda": {
+        const gp = J.efectosPersonajes;
+        if (ev.clase === "sismica" || ev.clase === "sismicaGamma") {
+          fx?.polvo(ev.punto, 16, 5.5); gp?.grieta(ev.punto, ev.radioMax * 0.45);
+          sonar("sismo", ev.radioMax / 8);
+        } else if (ev.clase === "sonica") sonar("aplauso");
+        else if (ev.clase === "simbionte") { sonar("tentaculo"); fx?.polvo(ev.punto, 8, 3); }
+        else if (ev.clase === "magnetica") sonar("magnetismo");
+        else if (ev.clase === "explosion") { fx?.impacto(ev.punto, { fuerte: true, color: "#ffb25a" }); sonar("golpeFuerte", 1.3); J.flash = 0.8; }
+        break;
+      }
+      case "temblor":
+        J.cam.temblor = Math.max(J.cam.temblor, 0.18 + ev.fuerza * 0.32);
+        if (ev.aterrizaje) { fx?.polvo(ev.punto, 10, 3.5); sonar("sismo", ev.fuerza * 0.6); if (ev.fuerza > 0.55) J.efectosPersonajes?.grieta(ev.punto, 1.6); }
+        break;
+      case "armadura":
+        fx?.impacto(ev.punto, { bloqueo: true, color: "#d8f0ff" });
+        sonar("metal", 0.6);
+        break;
+      case "agarre":
+        sonar("golpe", 0.6);
+        hud.avisar("¡AGARRE!", "info", ladoDe(ev.atacante));
+        break;
+      case "lanzamiento":
+        J.cam.temblor = Math.max(J.cam.temblor, 0.25);
+        sonar("golpeFuerte", 1.1);
+        break;
+      case "saltoApuntado":
+        fx?.polvo(ev.desde, 10, 3.2);
+        sonar("salto", 1.2);
+        break;
+      case "balanceo": case "saltoPared":
+        sonar("tentaculo");
+        break;
+      case "pared":
+        fx?.polvo(ev.punto, 3, 1.2);
+        break;
+      case "efecto":
+        if (ev.efecto === "furiaGamma") { sonar("rugido"); J.flash = 0.7; hud.avisar("FURIA GAMMA", "grande", ladoDe(ev.luchador)); }
+        if (ev.efecto === "coraza") { sonar("tentaculo"); hud.avisar("CORAZA SIMBIONTE", "info", ladoDe(ev.luchador)); }
+        if (ev.efecto === "campo") sonar("magnetismo");
+        break;
+      case "magnetismo":
+        sonar(ev.modo === "derribar" ? "golpeFuerte" : "magnetismo", ev.modo === "derribar" ? 1.2 : 1);
+        if (ev.modo === "pulsoRepeler" || ev.modo === "pulsoAtraer") fx?.anillo({ ...ev.punto, y: ev.punto.y + 1 }, { suelo: false, color: "#c792ff", escala: ev.radio ?? 5 });
+        break;
+      case "absorcion":
+        fx?.impacto(ev.punto, { bloqueo: true, color: "#c792ff" });
+        sonar("zumbido");
+        break;
+      case "objetoDestruido":
+        fx?.impacto(ev.punto, { fuerte: true, color: ev.madera ? "#c08a4a" : "#d0d4da" });
+        fx?.polvo(ev.punto, 10, 3);
+        sonar(ev.madera ? "madera" : "rotura", 1);
+        break;
+      case "objetoChoca":
+        if (ev.fuerza > 9) { fx?.impacto(ev.punto, { bloqueo: true, color: ev.metalico ? "#ffd9a0" : "#c9b18a" }); sonar(ev.metalico ? "metal" : "madera", Math.min(1.2, ev.fuerza / 18)); }
+        break;
+      case "objetoGolpeado":
+        sonar("metal", 0.5);
+        break;
+      case "zonaMarcada":
+        hud.avisar("¡ZONA MARCADA!", "aviso", ladoDe(ev.duenio));
+        break;
+      case "zonaImpacto":
+        J.flash = 1; J.cam.temblor = 0.9;
+        fx?.polvo(ev.punto, 18, 6); J.efectosPersonajes?.grieta(ev.punto, ev.radio * 0.9);
+        sonar("sismo", 1.4);
+        break;
+      case "vueloInterrumpido":
+        hud.avisar("VUELO INTERRUMPIDO", "info", 1 - ladoDe(ev.luchador));
+        break;
+      case "despegue":
+        fx?.anillo(ev.punto, { suelo: true, color: "#c792ff", escala: 2 });
+        sonar("magnetismo");
+        break;
+      case "sinRecurso":
+        if (ladoDe(ev.luchador) === 0) hud.avisar(`${{ biomasa: "BIOMASA", furia: "FURIA", magnetismo: "MAGNETISMO" }[ev.recurso] ?? "RECURSO"} INSUFICIENTE`, "aviso", 0);
+        break;
+      case "cargaCompleta":
+        fx?.anillo({ ...ev.punto, y: ev.punto.y + 1.6 }, { suelo: false, color: "#d6a8ff", escala: 1.6 });
         break;
       case "relevo":
         if (ev.equipo === 0) { const n = sim.luchador(ev.entra); if (n) n.lockOn = !!useHud.getState().config?.lockInicial; }

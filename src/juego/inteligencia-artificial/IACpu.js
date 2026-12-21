@@ -1,6 +1,7 @@
 import { ESTADOS as E, ESTADOS_CASTIGO } from "../motor/constantes.js";
 import { entradaVacia } from "../motor/comandos.js";
 import { crearRng, distXZ } from "../motor/vec.js";
+import { controladosPor } from "../mecanicas/objetos.js";
 
 const DIFICULTAD = {
   facil: { reaccion: 1.6, precision: 0.55, agresividad: 0.6 },
@@ -93,6 +94,8 @@ export class IACpu {
       return e;
     }
     const amenaza = this.evaluarAmenaza(sim, yo, op, visto, dist);
+    // Defensa propia del personaje (campo magnético, coraza) ante una amenaza percibida.
+    if (amenaza && this.usarHabilidad(e, sim, yo, op, dist, { amenaza: true })) { this.intencion = "defensa especial"; return e; }
     if (amenaza) {
       const tirada = r();
       if (tirada < ia.probBloqueo * this.cfg.precision && yo.enSuelo) {
@@ -113,10 +116,78 @@ export class IACpu {
       visto.estado === E.ATURDIDO || visto.estado === E.ATERRIZAJE;
     if (vulnerable && dist < 2.6 && yo.enSuelo) { this.iniciarCombo(e, ia, true); this.intencion = "castigo"; return e; }
 
-    // 6) Neutral según estilo.
+    // 6) Habilidades propias (respetando enfriamientos, recursos y rango) y neutral según estilo.
+    if (this.tDecision === 0 && this.cooldownEspecial === 0 && this.usarHabilidad(e, sim, yo, op, dist)) return e;
     if (ia.estilo === "zoner") this.neutralZoner(e, yo, op, dist, ia);
+    else if (ia.estilo === "magnetico") this.neutralMagnetico(e, sim, yo, op, dist, ia);
     else this.neutralRushdown(e, yo, op, dist, ia);
     return e;
+  }
+
+  // ¿Puede usar ahora el botón? (mismas reglas que el jugador: enfriamiento, recurso, energía)
+  puedeUsar(yo, boton, sim) {
+    const id = yo.def.inicio[yo.enSuelo ? "suelo" : "aire"][boton];
+    let a = id && yo.def.ataques[id];
+    if (!a) return false;
+    if (a.alternativa?.si === "tieneObjetos" && controladosPor(sim, yo).length) a = yo.def.ataques[a.alternativa.ataque] ?? a;
+    if ((yo.enfriamiento[boton] ?? 0) > 0 && a.cooldown) return false;
+    if ((a.costoRecurso ?? 0) > yo.recurso || a.costo > yo.energia) return false;
+    return true;
+  }
+
+  // Elige una habilidad de la lista del personaje según distancia y situación.
+  usarHabilidad(e, sim, yo, op, dist, { amenaza = false } = {}) {
+    const lista = yo.def.ia.habilidades;
+    if (!lista || yo.estado === E.ATAQUE) return false;
+    const r = this.rng;
+    const opBloquea = op.estado === E.BLOQUEO || op.estado === E.BLOQUEO_STUN || this.bloqueosRecibidos >= 2;
+    const orden = [...lista].sort(() => r() - 0.5);
+    for (const h of orden) {
+      if (amenaza !== !!h.siAmenaza) continue;
+      if (dist < h.rango[0] || dist > h.rango[1]) continue;
+      if (h.siBloquea && !opBloquea && r() < 0.7) continue;
+      if (h.siVidaBaja && yo.hp > yo.def.vida * 0.55) continue;
+      if (h.siSinObjetos && controladosPor(sim, yo).length > 0) continue;
+      if (!this.puedeUsar(yo, h.boton, sim)) continue;
+      if (r() > h.prob * this.cfg.agresividad) continue;
+      e[h.boton] = true;
+      this.cooldownEspecial = 45;
+      this.tDecision = 20;
+      if (h.siBloquea) this.bloqueosRecibidos = 0;
+      this.intencion = `habilidad ${h.boton} (${yo.def.ataques[yo.def.inicio.suelo[h.boton]]?.nombre ?? ""})`;
+      return true;
+    }
+    return false;
+  }
+
+  // Magneto: mantiene distancia, levita sobre los cuerpo a cuerpo y controla el espacio.
+  neutralMagnetico(e, sim, yo, op, dist, ia) {
+    const r = this.rng;
+    const [min, max] = ia.rangoPreferido;
+    const rivalCuerpoACuerpo = !op.def.movilidad.vuelo;
+    if (yo.volando) {
+      // Altura de combate: por encima del alcance de los golpes de suelo.
+      if (yo.pos.y < 3.2) e.saltoMantener = true;
+      else if (yo.pos.y > 6) e.descender = true;
+      if (dist < min) { this.hacia(e, yo, op, -1); if (dist < 3 && r() < 0.15) e.esquiva = true; this.intencion = "vuelo: alejarse"; }
+      else if (dist > max) { this.hacia(e, yo, op, 0.8); this.intencion = "vuelo: acercarse"; }
+      else { this.lateral(e, yo, op, 0.8); this.intencion = "vuelo: rodear"; }
+      if (this.tDecision === 0) {
+        this.tDecision = 14 + Math.floor(r() * 14);
+        if (r() < 0.55) { this.iniciarCombo(e, ia); this.intencion = "fragmentos desde el aire"; }
+      }
+      return;
+    }
+    // En el suelo: despegar si el rival es de cuerpo a cuerpo y está cerca o tras saltar.
+    if (!yo.enSuelo && yo.saltosUsados >= yo.def.movilidad.saltos && yo.combustible > 120 && yo.estado !== E.ATAQUE) { e.salto = true; this.intencion = "despegue"; return; }
+    if (rivalCuerpoACuerpo && dist < 7 && yo.enSuelo && yo.combustible > 200 && r() < 0.04) { e.salto = true; this.intencion = "saltar para volar"; return; }
+    if (dist < min) { this.hacia(e, yo, op, -1); this.lateral(e, yo, op, 0.4); this.intencion = "abrir distancia"; if (dist < 2.5 && r() < 0.06) e.esquiva = true; }
+    else if (dist > max) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
+    else { this.lateral(e, yo, op, 0.8); this.intencion = "rodear"; }
+    if (this.tDecision === 0) {
+      this.tDecision = 16 + Math.floor(r() * 16);
+      if (r() < 0.6) { this.iniciarCombo(e, ia); this.intencion = "fragmentos"; }
+    }
   }
 
   evaluarAmenaza(sim, yo, op, visto, dist) {
@@ -195,6 +266,7 @@ export class IACpu {
       // Aproximación aérea: dash de persecución y ataque.
       this.hacia(e, yo, op, 1);
       if (dist < 2 && Math.abs(yo.pos.y - op.pos.y) < 1.6) { this.iniciarCombo(e, { combos: [["L", "L", "H"]] }); this.intencion = "ataque aéreo"; }
+      else if (dist > 6 && yo.def.movilidad.balanceo && yo.saltosUsados >= yo.def.movilidad.saltos && yo.balanceos < yo.def.movilidad.balanceo.max && yo.vel.y < 1 && r() < 0.12) { e.salto = true; this.intencion = "balanceo"; }
       else if (dist > 4 && yo.dashesAereos < yo.def.movilidad.dashAereo.maxPorSalto && r() < 0.08) { e.mx = 0; e.mz = 0; e.esquiva = true; this.intencion = "persecución"; }
       return;
     }
@@ -207,8 +279,8 @@ export class IACpu {
         const t = r();
         if (t < ia.probSalto) { e.salto = true; this.intencion = "salto de entrada"; }
         else if (t < ia.probSalto + 0.2 && dist < 7) { e.esquiva = true; this.intencion = "dash de entrada"; }
-        else if (yo.energia >= 20 && dist > 5 && t > 0.85) { e.S = true; this.intencion = "telaraña"; }
-        else if (yo.energia >= 15 && dist > 4.5 && dist < 11 && t > 0.6) { e.M = true; this.intencion = "impulso"; }
+        else if (!ia.habilidades && yo.energia >= 20 && dist > 5 && t > 0.85) { e.S = true; this.intencion = "telaraña"; }
+        else if (!ia.habilidades && yo.energia >= 15 && dist > 4.5 && dist < 11 && t > 0.6) { e.M = true; this.intencion = "impulso"; }
         else this.intencion = "acercarse";
       }
       return;
@@ -220,7 +292,7 @@ export class IACpu {
       const t = r();
       if (t < 0.55 * agres && dist < 2.4) { this.iniciarCombo(e, ia); this.intencion = "presión"; }
       else if (t < 0.65 * agres) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
-      else if (t < 0.72 && yo.energia >= 25 && dist < 2.2) { e.A = true; this.intencion = "área"; }
+      else if (!ia.habilidades && t < 0.72 && yo.energia >= 25 && dist < 2.2) { e.A = true; this.intencion = "área"; }
       else if (t < 0.8) { this.defensa = 14 + Math.floor(r() * 16); this.intencion = "guardia"; }
       else if (t < 0.9) { e.salto = true; this.intencion = "salto"; }
       else { this.intencion = "rodear"; }

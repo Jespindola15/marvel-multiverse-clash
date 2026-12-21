@@ -1,0 +1,354 @@
+{
+ "id": "magneto",
+ "archivo": "public/modelos/magneto-completo.glb",
+ "alto": 2.279,
+ "ranuras": {
+  "idle": {
+   "clip": "Idle_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Idle_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "idleCombate": {
+   "clip": "103751_Small_Absorb_Loop",
+   "tipo": "nativo",
+   "fuente": "magneto:103751_Small_Absorb_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_F": {
+   "clip": "Fly_F_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_F_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_B": {
+   "clip": "Fly_B_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_B_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_L": {
+   "clip": "Fly_L_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_L_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_R": {
+   "clip": "Fly_R_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_R_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FL": {
+   "clip": "Fly_FL_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_FL_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FR": {
+   "clip": "Fly_FR_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_FR_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BL": {
+   "clip": "Fly_BL_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_BL_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BR": {
+   "clip": "Fly_BR_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_BR_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_F": {
+   "clip": "Fly_F_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_F_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_B": {
+   "clip": "Fly_B_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_B_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_L": {
+   "clip": "Fly_L_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_L_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_R": {
+   "clip": "Fly_R_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_R_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FL": {
+   "clip": "Fly_FL_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_FL_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FR": {
+   "clip": "Fly_FR_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_FR_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BL": {
+   "clip": "Fly_BL_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_BL_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BR": {
+   "clip": "Fly_BR_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_BR_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_L": {
+   "clip": "Turn_L_Float_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Turn_L_Float_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_R": {
+   "clip": "Turn_R_Float_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Turn_R_Float_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoInicio": {
+   "clip": "Jump_Start_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Jump_Start_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAire": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caida": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "aterrizaje": {
+   "clip": "Jump_Land_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Jump_Land_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "dash": {
+   "clip": "Fly_F_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_F_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_L": {
+   "clip": "Fly_L_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_L_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_R": {
+   "clip": "Fly_R_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_R_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_F": {
+   "clip": "Fly_FU_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_FU_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_B": {
+   "clip": "Fly_BU_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_BU_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "bloqueo": {
+   "clip": "103741_Shield",
+   "tipo": "nativo",
+   "fuente": "magneto:103741_Shield",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "contraataque": {
+   "clip": "103771_MeleeAttack",
+   "tipo": "nativo",
+   "fuente": "magneto:103771_MeleeAttack",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeLigero": {
+   "clip": "Repulse_End",
+   "tipo": "nativo",
+   "fuente": "magneto:Repulse_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeFuerte": {
+   "clip": "Repulse_End",
+   "tipo": "nativo",
+   "fuente": "magneto:Repulse_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzado": {
+   "clip": "Knockout",
+   "tipo": "nativo",
+   "fuente": "magneto:Knockout",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "derribo": {
+   "clip": "SmashLieDown",
+   "tipo": "nativo",
+   "fuente": "magneto:SmashLieDown",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "recuperacion": {
+   "clip": "SmashRecover",
+   "tipo": "nativo",
+   "fuente": "magneto:SmashRecover",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "ko": {
+   "clip": "Dead_B",
+   "tipo": "nativo",
+   "fuente": "magneto:Dead_B",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "victoria": {
+   "clip": "Emote_10370012010",
+   "tipo": "nativo",
+   "fuente": "magneto:Emote_10370012010",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "entrada": {
+   "clip": "103791_Activate",
+   "tipo": "nativo",
+   "fuente": "magneto:103791_Activate",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "asistencia": {
+   "clip": "Fly_U_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_U_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "levitacion": {
+   "clip": "Idle_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Idle_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "vueloMultidireccional": {
+   "clip": "Fly_F_C",
+   "tipo": "nativo",
+   "fuente": "magneto:Fly_F_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "manipulacion": {
+   "clip": "103731_Manipulation_Loop",
+   "tipo": "nativo",
+   "fuente": "magneto:103731_Manipulation_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "atraccion": {
+   "clip": "103751_Small_Absorb_Loop",
+   "tipo": "nativo",
+   "fuente": "magneto:103751_Small_Absorb_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "repulsion": {
+   "clip": "103711_Control_One",
+   "tipo": "nativo",
+   "fuente": "magneto:103711_Control_One",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "escudo": {
+   "clip": "103741_Shield",
+   "tipo": "nativo",
+   "fuente": "magneto:103741_Shield",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzarEstructura": {
+   "clip": "103761_Meteorite_Release",
+   "tipo": "nativo",
+   "fuente": "magneto:103761_Meteorite_Release",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "derrota": {
+   "clip": "MMC_derrota",
+   "tipo": "original",
+   "fuente": "original:derrotaRodilla (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 49
+  },
+  "relevo": {
+   "clip": "MMC_relevo",
+   "tipo": "original",
+   "fuente": "original:relevoSalida (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  }
+ },
+ "generado": "2026-12-21T04:58:52.506Z",
+ "faltantes": [],
+ "errores": [],
+ "clipsTotales": 90
+}

@@ -1,0 +1,357 @@
+{
+ "id": "hulk",
+ "archivo": "public/modelos/hulk-completo.glb",
+ "alto": 2.376,
+ "ranuras": {
+  "idle": {
+   "clip": "Idle_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Idle_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "idleCombate": {
+   "clip": "101197_Idle",
+   "tipo": "nativo",
+   "fuente": "hulk:101197_Idle",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_F": {
+   "clip": "Walk_Fwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_Fwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_B": {
+   "clip": "Walk_Bwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_Bwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FL": {
+   "clip": "Walk_LF_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_LF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_FR": {
+   "clip": "Walk_RF_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_RF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BL": {
+   "clip": "Walk_LB_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_LB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_BR": {
+   "clip": "Walk_RB_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Walk_RB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_F": {
+   "clip": "Run_Fwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_Fwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_B": {
+   "clip": "Run_Bwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_Bwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FL": {
+   "clip": "Run_LF_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_LF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_FR": {
+   "clip": "Run_RF_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_RF_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BL": {
+   "clip": "Run_LB_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_LB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "correr_BR": {
+   "clip": "Run_RB_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Run_RB_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_L": {
+   "clip": "Turn_L90_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Turn_L90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giro_R": {
+   "clip": "Turn_R90_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Turn_R90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoInicio": {
+   "clip": "Jump_Start_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Jump_Start_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAire": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caida": {
+   "clip": "Jump_Falling_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Jump_Falling_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "aterrizaje": {
+   "clip": "Jump_Land_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Jump_Land_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "dash": {
+   "clip": "101197_Run",
+   "tipo": "nativo",
+   "fuente": "hulk:101197_Run",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "esquiva_L": {
+   "clip": "MMC_esquiva_L",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Dash_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 7,
+   "huesos": 55
+  },
+  "esquiva_R": {
+   "clip": "MMC_esquiva_R",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Dash_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 7,
+   "huesos": 55
+  },
+  "bloqueo": {
+   "clip": "Repulse_Loop",
+   "tipo": "nativo",
+   "fuente": "hulk:Repulse_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "contraataque": {
+   "clip": "101211_Punch_03",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_03",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeLigero": {
+   "clip": "MMC_golpeLigero",
+   "tipo": "retarget",
+   "fuente": "U1:Hit_Chest",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 11,
+   "huesos": 55
+  },
+  "golpeFuerte": {
+   "clip": "Repulse_End",
+   "tipo": "nativo",
+   "fuente": "hulk:Repulse_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzado": {
+   "clip": "Knockout",
+   "tipo": "nativo",
+   "fuente": "hulk:Knockout",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "derribo": {
+   "clip": "SmashLieDown",
+   "tipo": "nativo",
+   "fuente": "hulk:SmashLieDown",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "recuperacion": {
+   "clip": "SmashRecover",
+   "tipo": "nativo",
+   "fuente": "hulk:SmashRecover",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "ko": {
+   "clip": "Dead_B",
+   "tipo": "nativo",
+   "fuente": "hulk:Dead_B",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "victoria": {
+   "clip": "Emote_10115012021",
+   "tipo": "nativo",
+   "fuente": "hulk:Emote_10115012021",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "entrada": {
+   "clip": "101291_Jump_Attack_Recovery",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_Recovery",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "asistencia": {
+   "clip": "101291_Jump_Attack_Start",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "punetazos": {
+   "clip": "101211_Punch_01",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_01",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "agarre": {
+   "clip": "101281_Pickup_Large",
+   "tipo": "nativo",
+   "fuente": "hulk:101281_Pickup_Large",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzamiento": {
+   "clip": "101282_Throw_Large",
+   "tipo": "nativo",
+   "fuente": "hulk:101282_Throw_Large",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "aplausoSonico": {
+   "clip": "101221_GammaLightning",
+   "tipo": "nativo",
+   "fuente": "hulk:101221_GammaLightning",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoGigante": {
+   "clip": "101291_Jump_Attack_Start",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeSuelo": {
+   "clip": "101241_GammaCage_Release",
+   "tipo": "nativo",
+   "fuente": "hulk:101241_GammaCage_Release",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "furiaGamma": {
+   "clip": "101231_GammaShield_T",
+   "tipo": "nativo",
+   "fuente": "hulk:101231_GammaShield_T",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "caminar_L": {
+   "clip": "MMC_caminar_L",
+   "tipo": "derivado",
+   "fuente": "Walk_Fwd_C → L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 52
+  },
+  "caminar_R": {
+   "clip": "MMC_caminar_R",
+   "tipo": "derivado",
+   "fuente": "Walk_Fwd_C → R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 52
+  },
+  "correr_L": {
+   "clip": "MMC_correr_L",
+   "tipo": "derivado",
+   "fuente": "Run_Fwd_C → L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 30
+  },
+  "correr_R": {
+   "clip": "MMC_correr_R",
+   "tipo": "derivado",
+   "fuente": "Run_Fwd_C → R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 30
+  },
+  "esquiva_F": {
+   "clip": "MMC_esquiva_F",
+   "tipo": "original",
+   "fuente": "original:embestidaCorta (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "esquiva_B": {
+   "clip": "MMC_esquiva_B",
+   "tipo": "original",
+   "fuente": "original:saltoAtras (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "derrota": {
+   "clip": "MMC_derrota",
+   "tipo": "original",
+   "fuente": "original:derrotaRodilla (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 49
+  },
+  "relevo": {
+   "clip": "MMC_relevo",
+   "tipo": "original",
+   "fuente": "original:relevoSalida (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  }
+ },
+ "generado": "2026-12-21T04:54:51.418Z",
+ "faltantes": [],
+ "errores": [],
+ "clipsTotales": 184
+}

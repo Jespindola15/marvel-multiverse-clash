@@ -1,0 +1,402 @@
+{
+ "id": "spider_man",
+ "archivo": "assets-fuente/spider_man__marvel_rivals.glb",
+ "alto": 178.245,
+ "ranuras": {
+  "idle": {
+   "clip": "MMC_idle",
+   "tipo": "retarget",
+   "fuente": "U1:Idle_Loop",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 76,
+   "huesos": 55
+  },
+  "caminar_F": {
+   "clip": "MMC_caminar_F",
+   "tipo": "retarget",
+   "fuente": "U1:Walk_Loop",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41,
+   "huesos": 55
+  },
+  "correr_F": {
+   "clip": "MMC_correr_F",
+   "tipo": "retarget",
+   "fuente": "U1:Jog_Fwd_Loop",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29,
+   "huesos": 55
+  },
+  "giro_L": {
+   "clip": "MMC_giro_L",
+   "tipo": "retarget",
+   "fuente": "HUL:Turn_L90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 29,
+   "huesos": 55
+  },
+  "giro_R": {
+   "clip": "MMC_giro_R",
+   "tipo": "retarget",
+   "fuente": "HUL:Turn_R90_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 30,
+   "huesos": 55
+  },
+  "saltoInicio": {
+   "clip": "MMC_saltoInicio",
+   "tipo": "retarget",
+   "fuente": "U1:Jump_Start",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41,
+   "huesos": 55
+  },
+  "saltoAire": {
+   "clip": "MMC_saltoAire",
+   "tipo": "retarget",
+   "fuente": "U1:Jump_Loop",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 76,
+   "huesos": 55
+  },
+  "caida": {
+   "clip": "MMC_caida",
+   "tipo": "retarget",
+   "fuente": "U1:Jump_Loop",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 40,
+   "huesos": 55
+  },
+  "aterrizaje": {
+   "clip": "MMC_aterrizaje",
+   "tipo": "retarget",
+   "fuente": "U1:Jump_Land",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 39,
+   "huesos": 55
+  },
+  "esquiva_L": {
+   "clip": "MMC_esquiva_L",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Dash_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 7,
+   "huesos": 55
+  },
+  "esquiva_R": {
+   "clip": "MMC_esquiva_R",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Dash_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 7,
+   "huesos": 55
+  },
+  "contraataque": {
+   "clip": "MMC_contraataque",
+   "tipo": "retarget",
+   "fuente": "U1:Punch_Cross",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 25,
+   "huesos": 55
+  },
+  "golpeLigero": {
+   "clip": "MMC_golpeLigero",
+   "tipo": "retarget",
+   "fuente": "U1:Hit_Chest",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 11,
+   "huesos": 55
+  },
+  "derribo": {
+   "clip": "MMC_derribo",
+   "tipo": "retarget",
+   "fuente": "U2:Hit_Knockback",
+   "licencia": "CC0 1.0 · Quaternius UAL2",
+   "frames": 26,
+   "huesos": 55
+  },
+  "recuperacion": {
+   "clip": "MMC_recuperacion",
+   "tipo": "retarget",
+   "fuente": "U2:LayToIdle",
+   "licencia": "CC0 1.0 · Quaternius UAL2",
+   "frames": 47,
+   "huesos": 55
+  },
+  "ko": {
+   "clip": "MMC_ko",
+   "tipo": "retarget",
+   "fuente": "U1:Death01",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 73,
+   "huesos": 55
+  },
+  "entrada": {
+   "clip": "MMC_entrada",
+   "tipo": "retarget",
+   "fuente": "U2:NinjaJump_Land",
+   "licencia": "CC0 1.0 · Quaternius UAL2",
+   "frames": 39,
+   "huesos": 55
+  },
+  "asistencia": {
+   "clip": "MMC_asistencia",
+   "tipo": "retarget",
+   "fuente": "U2:NinjaJump_Start",
+   "licencia": "CC0 1.0 · Quaternius UAL2",
+   "frames": 30,
+   "huesos": 55
+  },
+  "balanceo": {
+   "clip": "MMC_balanceo",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Swing_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 47,
+   "huesos": 55
+  },
+  "lanzarTelarana": {
+   "clip": "MMC_lanzarTelarana",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Fire_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 9,
+   "huesos": 55
+  },
+  "trepar": {
+   "clip": "MMC_trepar",
+   "tipo": "retarget",
+   "fuente": "VEN:Onwall_Idle",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 162,
+   "huesos": 55
+  },
+  "treparMovimiento": {
+   "clip": "MMC_treparMovimiento",
+   "tipo": "retarget",
+   "fuente": "VEN:103501_Wallrun_F",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 20,
+   "huesos": 55
+  },
+  "patadaAcrobatica": {
+   "clip": "MMC_patadaAcrobatica",
+   "tipo": "retarget",
+   "fuente": "CMU:90_05 [1.35–3.23 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 57,
+   "huesos": 25
+  },
+  "patadaFrontal": {
+   "clip": "MMC_patadaFrontal",
+   "tipo": "retarget",
+   "fuente": "CMU:144_05 [4.02–5.57 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 47,
+   "huesos": 25
+  },
+  "voltereta": {
+   "clip": "MMC_voltereta",
+   "tipo": "retarget",
+   "fuente": "CMU:90_08 [1.02–2.82 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 55,
+   "huesos": 25
+  },
+  "comboAereo": {
+   "clip": "MMC_comboAereo",
+   "tipo": "retarget",
+   "fuente": "CMU:90_06 [2.62–4.57 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 59,
+   "huesos": 25
+  },
+  "esquivaAracnida": {
+   "clip": "MMC_esquivaAracnida",
+   "tipo": "retarget",
+   "fuente": "CMU:90_19 [4.35–6.70 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 72,
+   "huesos": 25
+  },
+  "caminar_B": {
+   "clip": "MMC_caminar_B",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → B",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_L": {
+   "clip": "MMC_caminar_L",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → L",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_R": {
+   "clip": "MMC_caminar_R",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → R",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_FL": {
+   "clip": "MMC_caminar_FL",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → FL",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_FR": {
+   "clip": "MMC_caminar_FR",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → FR",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_BL": {
+   "clip": "MMC_caminar_BL",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → BL",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "caminar_BR": {
+   "clip": "MMC_caminar_BR",
+   "tipo": "derivado",
+   "fuente": "MMC_caminar_F → BR",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 41
+  },
+  "correr_B": {
+   "clip": "MMC_correr_B",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → B",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_L": {
+   "clip": "MMC_correr_L",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → L",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_R": {
+   "clip": "MMC_correr_R",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → R",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_FL": {
+   "clip": "MMC_correr_FL",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → FL",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_FR": {
+   "clip": "MMC_correr_FR",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → FR",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_BL": {
+   "clip": "MMC_correr_BL",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → BL",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "correr_BR": {
+   "clip": "MMC_correr_BR",
+   "tipo": "derivado",
+   "fuente": "MMC_correr_F → BR",
+   "licencia": "CC0 1.0 · Quaternius UAL1",
+   "frames": 29
+  },
+  "idleCombate": {
+   "clip": "MMC_idleCombate",
+   "tipo": "original",
+   "fuente": "original:guardiaArana (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 61
+  },
+  "dash": {
+   "clip": "MMC_dash",
+   "tipo": "original",
+   "fuente": "original:dash (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 15
+  },
+  "esquiva_F": {
+   "clip": "MMC_esquiva_F",
+   "tipo": "original",
+   "fuente": "original:embestidaCorta (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "esquiva_B": {
+   "clip": "MMC_esquiva_B",
+   "tipo": "original",
+   "fuente": "original:saltoAtras (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "bloqueo": {
+   "clip": "MMC_bloqueo",
+   "tipo": "original",
+   "fuente": "original:bloqueoBrazos (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 31
+  },
+  "golpeFuerte": {
+   "clip": "MMC_golpeFuerte",
+   "tipo": "original",
+   "fuente": "original:golpeTambaleo (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 24
+  },
+  "lanzado": {
+   "clip": "MMC_lanzado",
+   "tipo": "original",
+   "fuente": "original:lanzadoAire (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 31
+  },
+  "victoria": {
+   "clip": "MMC_victoria",
+   "tipo": "original",
+   "fuente": "original:victoriaPuno (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 67
+  },
+  "derrota": {
+   "clip": "MMC_derrota",
+   "tipo": "original",
+   "fuente": "original:derrotaRodilla (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 49
+  },
+  "relevo": {
+   "clip": "MMC_relevo",
+   "tipo": "original",
+   "fuente": "original:relevoSalida (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  },
+  "tironTelarana": {
+   "clip": "MMC_tironTelarana",
+   "tipo": "original",
+   "fuente": "original:tironTelarana (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 22
+  }
+ },
+ "generado": "2026-12-21T05:23:24.115Z",
+ "faltantes": [],
+ "errores": [],
+ "clipsTotales": 52
+}

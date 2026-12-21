@@ -12,6 +12,8 @@ import { AzoteaNY } from "../juego/escenarios/AzoteaNY.jsx";
 import { AzoteaBasica, RespaldoEscenario } from "../juego/escenarios/AzoteaBasica.jsx";
 import { VistaLuchador } from "../juego/personajes/VistaLuchador.jsx";
 import { Efectos } from "../juego/efectos/Efectos.jsx";
+import { EfectosPersonajes } from "../juego/efectos/EfectosPersonajes.jsx";
+import { ObjetosDinamicos } from "../juego/escenarios/ObjetosDinamicos.jsx";
 import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
 import { AZOTEA_NY } from "../datos/escenarios.js";
 import { useHud } from "../store/gameStore.js";
@@ -21,11 +23,11 @@ import { cargarConfiguracion } from "../juego/motor/configuracion.js";
 
 // Equipos de 4: el elegido entra primero; el resto de jugables queda de reserva
 // (relevo), y los pendientes de la Fase 3 ocupan las plazas restantes.
-const JUGABLES = ["venom", "spiderman", "ironman"];
+const JUGABLES = ["venom", "hulk", "magneto", "spiderman", "ironman"];
 export function equiposPara(jugador, rival) {
   const reservaA = JUGABLES.filter((id) => id !== jugador && id !== rival);
-  const a = [jugador, ...reservaA, "hulk", "thor", "capitan"].slice(0, 4);
-  const b = [rival, "wolverine", "strange", "thanos"];
+  const a = [jugador, ...reservaA, "thor", "wolverine", "deadpool"].slice(0, 4);
+  const b = [rival, ...JUGABLES.filter((id) => id !== rival && id !== jugador).slice(0, 1), "daredevil", "doctor_strange", "ultron"].slice(0, 4);
   return [{ nombre: "TEAM MULTIVERSE", miembros: a }, { nombre: "TEAM RIVAL", miembros: b }];
 }
 const COLOR_EQUIPO = ["#3fd6ff", "#ff9b3d"];
@@ -37,6 +39,7 @@ function crearContexto(dificultad, config) {
   return {
     sim,
     ia: new IACpu(sim.luchadores[1].id, { dificultad, semilla: (Math.random() * 1e9) | 0 }),
+    iaJugador: typeof location !== "undefined" && new URLSearchParams(location.search).has("cpu2") ? new IACpu(sim.luchadores[0].id, { dificultad, semilla: 4242 }) : null,
     cam: { yaw: 0, yawLibre: 0, offset: 0, pitch: 0.22, temblor: 0, zoom: config.distanciaCamara, hombro: 1, apunte: null },
     alpha: 0, acumulado: 0, escalaTiempo: 1, flash: 0, lineas: 0,
     tPublicar: 0, fps: 60, msSim: 0, pausa: false, depuracion: false,
@@ -104,7 +107,7 @@ export function Juego() {
   const reiniciar = () => {
     const J = juego.current;
     const nuevo = crearContexto(useHud.getState().dificultad, useHud.getState().config);
-    Object.assign(J, { sim: nuevo.sim, ia: nuevo.ia, acumulado: 0, escalaTiempo: 1 });
+    Object.assign(J, { sim: nuevo.sim, ia: nuevo.ia, iaJugador: nuevo.iaJugador, acumulado: 0, escalaTiempo: 1 });
     J.cam.offset = 0;
     useHud.getState().set({ pausa: false, combo: null, avisos: [] });
     J.entrada?.pedirBloqueo();
@@ -130,7 +133,9 @@ export function Juego() {
         {luchadores.map((l) => (
           <VistaLuchador key={l.id + l.def.id} juego={juego} id={l.id} def={l.def} color={COLOR_EQUIPO[l.equipo]} />
         ))}
+        <ObjetosDinamicos juego={juego} />
         <Efectos juego={juego} />
+        <EfectosPersonajes juego={juego} />
         <Reticula juego={juego} />
         <VisorHitboxes juego={juego} />
         <CamaraCombate juego={juego} colisionables={colisionables} />
