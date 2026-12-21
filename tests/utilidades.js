@@ -10,8 +10,8 @@ export function crearSim({ a = "spiderman", b = "ironman", distancia = 1.2, semi
   return new Simulacion({
     escenario, semilla, saltarIntro: !intro,
     equipos: [
-      { nombre: "A", miembros: [a, "hulk", "thor", "capitan"] },
-      { nombre: "B", miembros: [b, "wolverine", "strange", "thanos"] },
+      { nombre: "A", miembros: [a, "thor", "wolverine", "deadpool"] },
+      { nombre: "B", miembros: [b, "daredevil", "doctor_strange", "ultron"] },
     ],
   });
 }

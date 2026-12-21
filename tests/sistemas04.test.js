@@ -14,14 +14,14 @@ test("cooldown: una habilidad no se repite hasta que termina su enfriamiento", (
 
 test("asistencia: entra un miembro de la reserva, ataca de verdad y se retira", () => {
   const sim = crearSim({ distancia: 4 });
-  sim.configEquipos[0].miembros = ["spiderman", "venom", "hulk", "thor"];
+  sim.configEquipos[0].miembros = ["spiderman", "venom", "thor", "wolverine"];
   sim.reiniciar();
   avanzar(sim, 2);
   assert.equal(sim.llamarAsistencia(0, 0), true);
   assert.equal(sim.luchadores.filter((l) => l.equipo === 0).length, 2);
   assert.equal(sim.activo(0).def.id, "spiderman", "el activo sigue siendo el controlado");
   const ev = avanzar(sim, 200);
-  assert.ok(ev.some((e) => e.tipo === "proyectil" && e.luchador === "0:1"), "Venom asistencia lanza su grillete");
+  assert.ok(ev.some((e) => e.tipo === "ataque" && e.luchador === "0:1" && e.ataque === "A1"), "Venom asistencia lanza su red de tentáculos");
   assert.ok(ev.some((e) => e.tipo === "asistenciaFin"));
   assert.equal(sim.luchadores.filter((l) => l.equipo === 0).length, 1);
   assert.equal(sim.llamarAsistencia(0, 0), false, "en enfriamiento");

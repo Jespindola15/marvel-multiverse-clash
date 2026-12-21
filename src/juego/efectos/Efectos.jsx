@@ -9,7 +9,7 @@ const MAX_ANILLOS = 10;
 const MAX_POLVO = 40;
 const MAX_PROYECTILES = 16;
 
-const COLOR_PROYECTIL = { telaraña: "#f4f8ff", repulsor: "#8fe9ff", haz: "#ffd89a", simbionte: "#b9c4ff" };
+const COLOR_PROYECTIL = { telaraña: "#f4f8ff", repulsor: "#8fe9ff", haz: "#ffd89a", simbionte: "#b9c4ff", metal: "#cfd6e2", metalPesado: "#d6a8ff" };
 const CON_LINEA = new Set(["telaraña", "simbionte"]);
 
 function estrella(puntas = 10, rExt = 1, rInt = 0.48) {

@@ -60,8 +60,12 @@ for (const anim of root.listAnimations()) {
 // Texturas: WebP con tamaño máximo configurable (--max-tex=2048 por defecto; el original se conserva aparte).
 const maxTex = +(opts.find((o) => o.startsWith("--max-tex="))?.split("=")[1] ?? 2048);
 const paso = async (nombre, ...fns) => { const t = Date.now(); await doc.transform(...fns); console.error(`[${nombre}] ${((Date.now() - t) / 1000).toFixed(1)} s`); };
-await paso("dedup", dedup());
-await paso("resample", resample({ tolerance: 1e-4 }));
+// --rapido: omite dedup/resample (muy lentos con cientos de clips); las bibliotecas
+// generadas ya salen muestreadas a 30 fps.
+if (!opts.includes("--rapido")) {
+  await paso("dedup", dedup());
+  await paso("resample", resample({ tolerance: 1e-4 }));
+}
 await paso("prune", prune({ keepAttributes: false, keepLeaves: true }));
 await paso("texturas", textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88, effort: 4, resize: [maxTex, maxTex] }));
 await paso("meshopt", meshopt({ encoder: MeshoptEncoder, level: "medium" }));

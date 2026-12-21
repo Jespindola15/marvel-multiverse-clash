@@ -22,12 +22,12 @@ const FRAMES_REAPARICION = 600;     // un objeto destruido reaparece a los 10 s
 
 // Catálogo de tipos: forma de colisión (esfera de radio r), tamaño visual y propiedades.
 export const TIPOS_OBJETO = {
-  bidon: { nombre: "Bidón metálico", radio: 0.42, alto: 0.92, masa: 28, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 140, danoBase: 70 },
-  viga: { nombre: "Viga de acero", radio: 0.38, largo: 3.0, alto: 0.32, masa: 140, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 120 },
-  placa: { nombre: "Placa de chapa", radio: 0.5, largo: 1.6, alto: 0.08, masa: 35, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 110, danoBase: 60 },
-  tanqueGas: { nombre: "Tanque de gas", radio: 0.45, alto: 1.25, masa: 60, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 90, danoBase: 85, explota: true },
-  caja: { nombre: "Caja de madera", radio: 0.5, alto: 0.9, masa: 30, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 50 },
-  nucleo: { nombre: "Núcleo de metal forjado", radio: 0.55, alto: 1.1, masa: 90, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 110, temporal: 420 },
+  bidon: { nombre: "Bidón metálico", radio: 0.42, alto: 0.92, masa: 28, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 140, danoBase: 50 },
+  viga: { nombre: "Viga de acero", radio: 0.38, largo: 3.0, alto: 0.32, masa: 140, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 85 },
+  placa: { nombre: "Placa de chapa", radio: 0.5, largo: 1.6, alto: 0.08, masa: 35, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 110, danoBase: 45 },
+  tanqueGas: { nombre: "Tanque de gas", radio: 0.45, alto: 1.25, masa: 60, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 90, danoBase: 60, explota: true },
+  caja: { nombre: "Caja de madera", radio: 0.5, alto: 0.9, masa: 30, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 40 },
+  nucleo: { nombre: "Núcleo de metal forjado", radio: 0.55, alto: 1.1, masa: 90, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 70, temporal: 420 },
 };
 
 export function crearObjeto(def, id, extra = {}) {

@@ -170,7 +170,26 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     case "mover": this.locomover("caminar", dl, vh / m.caminar); break;
     case "correr": this.locomover("correr", dl, vh / m.correr, 0.15); break;
     case "salto": unaVez(`salto:${l.saltosUsados}`, elegir(P.saltoInicio, dir), { fundido: 0.08 }); break;
-    case "caida": case "vuelo": this.reproducir("caida", elegir(P.caida, dir), { fundido: 0.3 }); break;
+    case "caida": this.reproducir("caida", elegir(P.caida, dir), { fundido: 0.3 }); break;
+    case "vuelo":
+      // Vuelo continuo (Magneto y futuros voladores): direccional, hover y ascenso.
+      if (P.vuelo) {
+        const vMax = m.vuelo?.velHorizontal ?? m.correr;
+        if (l.vel.y > 2.5 && P.vueloSubir) this.reproducir("vueloSubir", P.vueloSubir, { fundido: 0.25 });
+        else if (vh > 1.2) this.locomover("vuelo", dl, Math.max(0.8, vh / vMax), 0.25);
+        else this.reproducir("vueloQuieto", P.vueloQuieto ?? P.idle, { fundido: 0.3 });
+      } else this.reproducir("caida", elegir(P.caida, dir), { fundido: 0.3 });
+      break;
+    case "balanceo": {
+      const segs = Array.isArray(P.balanceo) ? P.balanceo : [P.balanceo ?? P.caida];
+      if (segs.length > 1 && l.f <= 8) unaVez("balanceo0", segs[0], { fundido: 0.05, duracion: 8 / 60 });
+      else unaVez("balanceo1", segs.at(-1), { fundido: 0.1, duracion: (l.def.movilidad.balanceo?.frames ?? 48) / 60 });
+      break;
+    }
+    case "pared":
+      if (Math.abs(l.vel.y) > 1 && P.paredMover) this.reproducir("paredMover", P.paredMover, { fundido: 0.15 });
+      else this.reproducir("pared", P.pared ?? P.idle, { fundido: 0.15 });
+      break;
     case "recuperacionAerea": unaVez("recAerea", P.recuperacionAerea, { fundido: 0.05 }); break;
     case "aterrizaje": unaVez("aterrizaje", elegir(P.aterrizaje, dir), { fundido: 0.06, duracion: Math.max(0.15, l.framesAterrizaje / 60 * 2) }); break;
     case "esquiva": {
@@ -188,7 +207,8 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
       if (l.golpeFuerte && P.golpeFuerte) unaVez(`golpeF:${l.combo}`, P.golpeFuerte, { fundido: 0.05, reiniciar: l.f === 1, duracion: Math.max(0.25, (l.hitstun + l.f) / 60) });
       else this.reproducir("golpeLigero", P.golpeLigero ?? P.idle, { fundido: 0.08 });
       break;
-    case "agarrado": case "lanzado": this.reproducir("lanzado", P.lanzado, { fundido: 0.08 }); break;
+    case "agarrado": this.reproducir("agarrado", P.agarrado ?? P.lanzado, { fundido: 0.1 }); break;
+    case "lanzado": this.reproducir("lanzado", P.lanzado, { fundido: 0.08 }); break;
     case "derribado": unaVez("derribado", elegir(P.derribado, "F"), { fundido: 0.1 }); break;
     case "levantarse": unaVez("levantarse", P.levantarse, { fundido: 0.1, duracion: 16 / 60 + 0.15 }); break;
     case "aturdido": this.reproducir("aturdido", P.aturdido, { fundido: 0.15 }); break;

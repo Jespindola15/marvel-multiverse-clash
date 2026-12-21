@@ -78,7 +78,8 @@ export class Simulacion {
   drenarEventos() { const e = this.eventos; this.eventos = []; return e; }
 
   iniciarCinematica(l, ataque) {
-    this.cinematica = { luchador: l.id, congelar: ataque.startup, restante: ataque.duracion, ataque: ataque.id };
+    // Pausa de súper: congela al resto como mucho `congelar` frames (definitivos sin golpe propio, p. ej. Magneto).
+    this.cinematica = { luchador: l.id, congelar: Math.min(ataque.startup, ataque.congelar ?? 45), restante: ataque.duracion, ataque: ataque.id };
     this.emitir({ tipo: "definitivo", luchador: l.id, ataque: ataque.id, nombre: ataque.nombre, duracion: ataque.duracion });
   }
 
@@ -86,7 +87,7 @@ export class Simulacion {
   paso(entradas = {}) {
     this.frame++;
     this.tFase++;
-    for (const l of this.luchadores) { l.posPrevia = copiar(l.pos); l.yawPrevio = l.yaw; l.contraPared = false; l.paredId = null; }
+    for (const l of this.luchadores) { l.posPrevia = copiar(l.pos); l.yawPrevio = l.yaw; l.contraPared = false; }
     for (const p of this.proyectiles) p.posPrevia = copiar(p.pos);
 
     if (this.fase === "intro" && this.tFase >= COMBATE.framesIntro) {
@@ -173,8 +174,9 @@ export class Simulacion {
         for (const hb of hbs) {
           const clave = `${hb.indice}:obj:${o.id}`;
           if (a.golpesHechos.includes(clave)) continue;
-          const d = Math.hypot(hb.centro.x - o.pos.x, hb.centro.y - o.pos.y, hb.centro.z - o.pos.z);
-          if (d > hb.radio + o.radio) continue;
+          // Tolerancia vertical: los golpes alcanzan objetos bajos (cajas, bidones caídos).
+          const dh = Math.hypot(hb.centro.x - o.pos.x, hb.centro.z - o.pos.z), dv = Math.abs(hb.centro.y - o.pos.y);
+          if (dh > hb.radio + o.radio || dv > hb.radio + o.radio + 1.1) continue;
           a.golpesHechos.push(clave);
           const dx = o.pos.x - a.pos.x, dz = o.pos.z - a.pos.z, n = Math.hypot(dx, dz) || 1;
           const g = hb.golpe, f = (Math.abs(g.empuje.h) + 3) * (a.def.fuerzaObjetos ?? 1) * 2.4;

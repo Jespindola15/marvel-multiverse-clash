@@ -8,6 +8,7 @@ export default defineConfig({
   server: { host: "0.0.0.0" },
   build: {
     chunkSizeWarningLimit: 1600,
+    target: "es2022",
     rollupOptions: {
       input: { juego: resolve(__dirname, "index.html"), visor: resolve(__dirname, "visor.html"), contactos: resolve(__dirname, "contactos.html") },
       output: { manualChunks: { three: ["three"], r3f: ["@react-three/fiber", "@react-three/drei"] } },

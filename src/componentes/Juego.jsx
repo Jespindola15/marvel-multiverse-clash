@@ -12,6 +12,8 @@ import { AzoteaNY } from "../juego/escenarios/AzoteaNY.jsx";
 import { AzoteaBasica, RespaldoEscenario } from "../juego/escenarios/AzoteaBasica.jsx";
 import { VistaLuchador } from "../juego/personajes/VistaLuchador.jsx";
 import { Efectos } from "../juego/efectos/Efectos.jsx";
+import { EfectosPersonajes } from "../juego/efectos/EfectosPersonajes.jsx";
+import { ObjetosDinamicos } from "../juego/escenarios/ObjetosDinamicos.jsx";
 import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
 import { AZOTEA_NY } from "../datos/escenarios.js";
 import { useHud } from "../store/gameStore.js";
@@ -21,11 +23,11 @@ import { cargarConfiguracion } from "../juego/motor/configuracion.js";
 
 // Equipos de 4: el elegido entra primero; el resto de jugables queda de reserva
 // (relevo), y los pendientes de la Fase 3 ocupan las plazas restantes.
-const JUGABLES = ["venom", "spiderman", "ironman"];
+const JUGABLES = ["venom", "hulk", "magneto", "spiderman", "ironman"];
 export function equiposPara(jugador, rival) {
   const reservaA = JUGABLES.filter((id) => id !== jugador && id !== rival);
-  const a = [jugador, ...reservaA, "hulk", "thor", "capitan"].slice(0, 4);
-  const b = [rival, "wolverine", "strange", "thanos"];
+  const a = [jugador, ...reservaA, "thor", "wolverine", "deadpool"].slice(0, 4);
+  const b = [rival, ...JUGABLES.filter((id) => id !== rival && id !== jugador).slice(0, 1), "daredevil", "doctor_strange", "ultron"].slice(0, 4);
   return [{ nombre: "TEAM MULTIVERSE", miembros: a }, { nombre: "TEAM RIVAL", miembros: b }];
 }
 const COLOR_EQUIPO = ["#3fd6ff", "#ff9b3d"];
@@ -130,7 +132,9 @@ export function Juego() {
         {luchadores.map((l) => (
           <VistaLuchador key={l.id + l.def.id} juego={juego} id={l.id} def={l.def} color={COLOR_EQUIPO[l.equipo]} />
         ))}
+        <ObjetosDinamicos juego={juego} />
         <Efectos juego={juego} />
+        <EfectosPersonajes juego={juego} />
         <Reticula juego={juego} />
         <VisorHitboxes juego={juego} />
         <CamaraCombate juego={juego} colisionables={colisionables} />

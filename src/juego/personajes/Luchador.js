@@ -37,7 +37,7 @@ export function crearLuchador(def, { id, equipo, pos, yaw = 0 }) {
     efectos: efectosVacios(),
     volando: false, agarrando: null, agarradoPor: null,
     ancla: null, largoCuerda: 0, balanceos: 0, dirBalanceo: null,
-    normalPared: null, paredId: null, paredAlto: 0,
+    normalPared: null, paredId: null, paredAlto: 0, paredReciente: 0,
     polaridad: "atraer", zona: null, objetivoSalto: null, carga: 0,
     estadisticas: { golpes: 0, mejorCombo: 0, bloqueos: 0, esquivas: 0, parries: 0 },
   };
@@ -313,7 +313,7 @@ function moverEnAire(l, e, obj, sim) {
   }
 
   // --- Adherirse a una pared escalable (Venom).
-  if (m.pared && l.contraPared && l.paredId && l.normalPared && l.efectos.atrapado <= 0) {
+  if (m.pared && l.paredReciente > 0 && l.paredId && l.normalPared && l.efectos.atrapado <= 0) {
     const n = l.normalPared;
     const haciaPared = mag > 0.2 ? -(e.mx * n.x + e.mz * n.z) / Math.max(mag, 1e-3) : 0;
     if (haciaPared > 0.45 && l.pos.y < l.paredAlto - 0.4) {
@@ -428,7 +428,7 @@ function procesarPared(l, e, sim, obj) {
     return 1;
   }
   if (haciaPared < -0.6 && mag > 0.5 && l.f > 6) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
-  if (!l.contraPared && l.f > 2) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
+  if (!(l.paredReciente > 0) && l.f > 2) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
   if (l.f > 360) { l.normalPared = null; setEstado(l, E.CAIDA); return 1; }
   return 0;
 }

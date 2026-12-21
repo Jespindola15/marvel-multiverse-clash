@@ -74,3 +74,18 @@ export function golpeEn(anim, tImpacto, framesActivos, props) {
 
 // Duración total (frames) de una secuencia de segmentos de animación.
 export const duracionSecuencia = (segmentos) => segmentos.reduce((t, s) => t + s.frames, 0);
+
+// Lista de clips que usa el juego (para generar el GLB reducido de partida).
+export function clipsUsados(def) {
+  const out = new Set();
+  const visitar = (x) => {
+    if (!x) return;
+    if (typeof x === "string") out.add(x);
+    else if (Array.isArray(x)) x.forEach(visitar);
+    else if (x.clip) out.add(x.clip);
+    else Object.values(x).forEach(visitar);
+  };
+  visitar(def.modelo.animaciones);
+  Object.values(def.ataques).forEach((a) => visitar(a.anim));
+  return [...out];
+}
