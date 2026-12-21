@@ -10,7 +10,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1600,
     target: "es2022",
     rollupOptions: {
-      input: { juego: resolve(__dirname, "index.html"), visor: resolve(__dirname, "visor.html"), contactos: resolve(__dirname, "contactos.html") },
+      input: { juego: resolve(__dirname, "index.html"), visor: resolve(__dirname, "visor.html"), contactos: resolve(__dirname, "contactos.html"), studio: resolve(__dirname, "studio.html") },
       output: { manualChunks: { three: ["three"], r3f: ["@react-three/fiber", "@react-three/drei"] } },
     },
   },

@@ -1,0 +1,20 @@
+html,body,#root{margin:0;height:100%;background:#0e1219;color:#dde3ee;font:13px system-ui,sans-serif}
+.studio{display:grid;grid-template-columns:300px 1fr;height:100%}
+.studio-lista{overflow:auto;padding:10px;border-right:1px solid #232b3a;background:#11161f}
+.studio-lista h1{font-size:16px;letter-spacing:3px;margin:4px 0 8px}
+.studio-lista select,.studio-lista input{width:100%;margin:3px 0;background:#1a2130;color:#fff;border:1px solid #2c3648;padding:5px}
+.studio-lista details{margin:6px 0}.studio-lista summary{cursor:pointer;font-weight:700;letter-spacing:1px}.studio-lista summary span{color:#8b97ad;font-weight:400}
+.studio-lista button{display:flex;justify-content:space-between;width:100%;background:none;border:none;color:#cfd7e5;text-align:left;padding:3px 6px;cursor:pointer;border-left:3px solid transparent}
+.studio-lista button:hover{background:#1b2333}.studio-lista button.sel{background:#2a3550;color:#fff}
+.studio-lista button em{color:#8b97ad;font-style:normal;font-size:11px}
+.t-nativo{border-left-color:#4a8!important}.t-retarget{border-left-color:#59f!important}.t-original{border-left-color:#f9a23c!important}.t-derivado{border-left-color:#b78bff!important}
+.resumen{font-size:12px;color:#9aa6bd;margin:6px 0}.falta{color:#ff9b8a;font-size:12px}.ok{color:#8fe3a1;font-size:12px}
+.studio-escena{position:relative}
+.studio-cargando{position:absolute;inset:0;display:grid;place-items:center;color:#9aa6bd}
+.studio-panel{position:absolute;left:12px;right:12px;bottom:12px;background:#0d1118e6;border:1px solid #263044;border-radius:6px;padding:8px 10px}
+.studio-panel input[type=range]{width:100%}
+.studio-panel .titulo span{color:#8b97ad;margin-left:8px}
+.studio-panel .meta{font-size:12px;color:#aab6cc;margin:2px 0}
+.studio-panel .botones{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.studio-panel button,.studio-panel select{background:#1f2838;color:#e8edf6;border:1px solid #33405a;padding:3px 8px;border-radius:3px;cursor:pointer}
+.studio-panel input[type=number]{width:52px;background:#1a2130;color:#fff;border:1px solid #2c3648}

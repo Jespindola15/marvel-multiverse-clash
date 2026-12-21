@@ -39,6 +39,7 @@ function crearContexto(dificultad, config) {
   return {
     sim,
     ia: new IACpu(sim.luchadores[1].id, { dificultad, semilla: (Math.random() * 1e9) | 0 }),
+    iaJugador: typeof location !== "undefined" && new URLSearchParams(location.search).has("cpu2") ? new IACpu(sim.luchadores[0].id, { dificultad, semilla: 4242 }) : null,
     cam: { yaw: 0, yawLibre: 0, offset: 0, pitch: 0.22, temblor: 0, zoom: config.distanciaCamara, hombro: 1, apunte: null },
     alpha: 0, acumulado: 0, escalaTiempo: 1, flash: 0, lineas: 0,
     tPublicar: 0, fps: 60, msSim: 0, pausa: false, depuracion: false,
@@ -106,7 +107,7 @@ export function Juego() {
   const reiniciar = () => {
     const J = juego.current;
     const nuevo = crearContexto(useHud.getState().dificultad, useHud.getState().config);
-    Object.assign(J, { sim: nuevo.sim, ia: nuevo.ia, acumulado: 0, escalaTiempo: 1 });
+    Object.assign(J, { sim: nuevo.sim, ia: nuevo.ia, iaJugador: nuevo.iaJugador, acumulado: 0, escalaTiempo: 1 });
     J.cam.offset = 0;
     useHud.getState().set({ pausa: false, combo: null, avisos: [] });
     J.entrada?.pedirBloqueo();

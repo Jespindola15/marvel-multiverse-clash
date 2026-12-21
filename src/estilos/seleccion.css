@@ -8,12 +8,12 @@
 .ficha header em{font-style:normal;font-size:13px;color:#b7c2d6;letter-spacing:1px}
 .vitrina{flex:1;min-height:200px;margin:6px 0;border-radius:4px;background:linear-gradient(#0f1219,#191e29)}
 .nota{font-size:12px;color:#ffcf8a;margin:2px 0 6px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin:2px 0 8px}
-.stats div{display:flex;justify-content:space-between;align-items:center}
-.stats dt{font-size:11px;letter-spacing:2px;color:#9aa6bd}
-.stats dd{margin:0;display:flex;gap:3px}
-.stats i{width:14px;height:6px;background:#2a3142;transform:skewX(-20deg)}
-.stats i.on{background:var(--acento)}
+.seleccion .stats{display:grid;grid-template-columns:1fr;gap:3px 14px;margin:2px 0 8px}
+.seleccion .stats div{display:flex;justify-content:space-between;align-items:center}
+.seleccion .stats dt{font-size:11px;letter-spacing:2px;color:#9aa6bd}
+.seleccion .stats dd{margin:0;display:flex;gap:3px}
+.seleccion .stats i{width:14px;height:6px;background:#2a3142;transform:skewX(-20deg)}
+.seleccion .stats i.on{background:var(--acento)}
 .kit{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.25;overflow:auto}
 .kit li{display:flex;gap:8px;margin:3px 0;align-items:flex-start}
 .kit kbd{min-width:30px;text-align:center;background:#232a39;border:1px solid #3a4459;border-radius:3px;font-size:11px;padding:1px 3px;color:#fff}

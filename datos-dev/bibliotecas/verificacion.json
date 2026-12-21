@@ -1,0 +1,13 @@
+{
+  "spider_man": { "resumen": "revisada (hoja + 5 clips CMU a tamaño grande)", "notas": "Todas las ranuras se reproducen. Clips CMU (patadas, voltereta, combo aéreo, esquiva arácnida) corregidos: pose de referencia = frame 0 de la toma (pose T) y ventana automática que ignora ese primer tramo; ya no flotan ni se salen de cuadro." },
+  "iron_man": { "resumen": "revisada", "notas": "Locomoción, vuelo direccional, repulsores, unibeam y misiles se reproducen sin deformaciones." },
+  "daredevil": { "resumen": "revisada", "notas": "Boxeo, patadas y artes marciales (CMU) apoyados en el suelo tras la corrección; bastón, cable, parry y contraparry correctos." },
+  "deadpool": { "resumen": "revisada (pistolas y rodada a tamaño grande)", "notas": "Katanas, pistolas (apuntado a dos manos, disparo con retroceso leve, recarga), rodada y acrobacia CMU correctas. El retroceso del disparo es sutil; se refuerza con VFX en su etapa." },
+  "doctor_strange": { "resumen": "revisada (con material de doble cara)", "notas": "La 'varilla' que aparecía en las hojas era la capa vista de canto con material de una sola cara en la herramienta de revisión (el modelo usa doble cara); corregido en la herramienta. La capa no tiene física: en golpes y derribos se abre de forma rígida. Pendiente: simulación secundaria de capa (resorte) en la etapa de Strange." },
+  "ultron": { "resumen": "revisada", "notas": "Todas las ranuras correctas." },
+  "thor": { "resumen": "revisada", "notas": "Corregido: el martillo quedaba en su posición de bind en clips nuevos; ahora los huesos secundarios toman su reposo del primer frame del Idle nativo y el martillo queda en la mano. Esquiva lateral (Dash de Venom) tiene un brazo extendido en los primeros frames; aceptable, a revisar en su etapa." },
+  "human_torch": { "resumen": "revisada", "notas": "Correcta. El modelo mira hacia −X: en juego necesitará rotacionY +90°." },
+  "black_panther": { "resumen": "revisada", "notas": "parkour1, parkour2 y embestidaAcrobatica (CMU) corregidos: antes flotaban 2 m sobre el suelo; ahora se apoyan y se encuadran." },
+  "wolverine": { "resumen": "revisada", "notas": "Cortes, salto ofensivo, regeneración y berserker correctos." },
+  "_general": { "notas": "Cambios en la plantilla universal tras la revisión: golpeFuerte pasa a ser un tambaleo original sin caída (antes era Hit_Knockback, que termina en el suelo), derribo usa Hit_Knockback (antes Fight_Start, que no es una caída) y esquiva_F usa un impulso corto original (Roll atravesaba el suelo en modelos voluminosos)." }
+}

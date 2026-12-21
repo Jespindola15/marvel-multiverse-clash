@@ -44,7 +44,9 @@ export function BucleJuego({ juego, onRelevo }) {
       const jugador = sim.activo(0);
       const cpu = sim.activo(1);
       J.ia.id = cpu.id;
-      const entradas = { [jugador.id]: entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
+      // `J.iaJugador` (modo demostración / pruebas: ?cpu2): la CPU controla también al jugador.
+      if (J.iaJugador) J.iaJugador.id = jugador.id;
+      const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
       sim.paso(entradas);
       procesarEventos(J, sim.drenarEventos(), onRelevo);
       J.acumulado -= DT;

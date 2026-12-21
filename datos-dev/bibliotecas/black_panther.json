@@ -88,14 +88,6 @@
    "frames": 7,
    "huesos": 55
   },
-  "esquiva_F": {
-   "clip": "MMC_esquiva_F",
-   "tipo": "retarget",
-   "fuente": "U1:Roll",
-   "licencia": "CC0 1.0 · Quaternius UAL1",
-   "frames": 45,
-   "huesos": 55
-  },
   "contraataque": {
    "clip": "MMC_contraataque",
    "tipo": "retarget",
@@ -112,20 +104,12 @@
    "frames": 11,
    "huesos": 55
   },
-  "golpeFuerte": {
-   "clip": "MMC_golpeFuerte",
+  "derribo": {
+   "clip": "MMC_derribo",
    "tipo": "retarget",
    "fuente": "U2:Hit_Knockback",
    "licencia": "CC0 1.0 · Quaternius UAL2",
    "frames": 26,
-   "huesos": 55
-  },
-  "derribo": {
-   "clip": "MMC_derribo",
-   "tipo": "retarget",
-   "fuente": "HUL:Fight_Start",
-   "licencia": "Marvel Rivals · solo uso interno",
-   "frames": 17,
    "huesos": 55
   },
   "recuperacion": {
@@ -185,9 +169,9 @@
   "parkour2": {
    "clip": "MMC_parkour2",
    "tipo": "retarget",
-   "fuente": "CMU:127_23 [0.00–2.17 s]",
+   "fuente": "CMU:127_23 [0.42–2.77 s]",
    "licencia": "CMU mocap · uso libre (también comercial)",
-   "frames": 89,
+   "frames": 72,
    "huesos": 25
   },
   "embestidaAcrobatica": {
@@ -195,7 +179,7 @@
    "tipo": "retarget",
    "fuente": "CMU:90_14 [3.35–5.50 s]",
    "licencia": "CMU mocap · uso libre (también comercial)",
-   "frames": 110,
+   "frames": 66,
    "huesos": 25
   },
   "caminar_B": {
@@ -310,6 +294,13 @@
    "licencia": "Original del proyecto",
    "frames": 15
   },
+  "esquiva_F": {
+   "clip": "MMC_esquiva_F",
+   "tipo": "original",
+   "fuente": "original:embestidaCorta (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
   "esquiva_B": {
    "clip": "MMC_esquiva_B",
    "tipo": "original",
@@ -323,6 +314,13 @@
    "fuente": "original:bloqueoBrazos (base Idle_C)",
    "licencia": "Original del proyecto",
    "frames": 31
+  },
+  "golpeFuerte": {
+   "clip": "MMC_golpeFuerte",
+   "tipo": "original",
+   "fuente": "original:golpeTambaleo (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 24
   },
   "lanzado": {
    "clip": "MMC_lanzado",
@@ -381,7 +379,7 @@
    "frames": 31
   }
  },
- "generado": "2026-12-21T04:51:34.788Z",
+ "generado": "2026-12-21T05:29:41.875Z",
  "faltantes": [],
  "errores": [],
  "clipsTotales": 53

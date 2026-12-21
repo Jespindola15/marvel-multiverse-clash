@@ -35,6 +35,13 @@ export const ORIGINALES = {
     k(0, { raiz: { inclina: -24 }, torso: { inclina: -22 }, cabeza: { inclina: -20 }, manoD: { pos: [-0.36, 0.95, -0.02], polo: "abajo" }, manoI: { pos: [0.34, 0.9, 0.04], polo: "abajo" }, pieD: { pos: [-0.12, 0.2, 0.22], cuerpo: true }, pieI: { pos: [0.1, 0.08, 0.1], cuerpo: true } }),
     k(0.5, { raiz: { inclina: -28 }, manoD: { pos: [-0.32, 0.88, 0.06] }, manoI: { pos: [0.38, 0.96, -0.02] }, pieD: { pos: [-0.1, 0.1, 0.12] }, pieI: { pos: [0.12, 0.2, 0.2] } }),
     k(1.0, { raiz: { inclina: -24 }, manoD: { pos: [-0.36, 0.95, -0.02] }, manoI: { pos: [0.34, 0.9, 0.04] }, pieD: { pos: [-0.12, 0.2, 0.22] }, pieI: { pos: [0.1, 0.08, 0.1] } })] },
+  // Reacción a golpe fuerte: tambaleo hacia atrás sin caer (el derribo es otra ranura).
+  golpeTambaleo: { base: "idle", dur: 0.75, claves: [
+    k(0, { raiz: { y: 0 } }),
+    k(0.08, { raiz: { y: -0.06, inclina: -16 }, torso: { inclina: -24, giro: 10 }, cabeza: { inclina: -22 }, manoD: { pos: [-0.34, 0.86, -0.06], polo: "abajo" }, manoI: { pos: [0.3, 0.98, 0.02], polo: "abajo" } }),
+    k(0.22, { raiz: { y: -0.1, inclina: -12 }, torso: { inclina: -16, giro: 6 }, cabeza: { inclina: -10 }, pieD: { pos: [-0.13, 0.0, -0.16], cuerpo: true } }),
+    k(0.45, { raiz: { y: -0.12, inclina: 4 }, torso: { inclina: 14, giro: 0 }, cabeza: { inclina: 6 }, manoD: { pos: [-0.2, 0.6, 0.12] }, manoI: { pos: [0.2, 0.62, 0.1] }, pieD: { pos: [-0.13, 0.0, -0.1] } }),
+    k(0.75, { raiz: { y: -0.03, inclina: 0 }, torso: { inclina: 6 }, cabeza: { inclina: 0 }, manoD: { pos: [-0.14, 0.7, 0.1] }, manoI: { pos: [0.14, 0.7, 0.1] }, pieD: { pos: [-0.12, 0.0, -0.02] } })] },
   guardia: { base: "idle", dur: 2, claves: [k(0, { raiz: { y: -0.025 }, torso: { inclina: 6 }, ...guardiaManos }), k(1, { raiz: { y: -0.035 } }), k(2, { raiz: { y: -0.025 } })] },
   guardiaBoxeo: { base: "idle", dur: 1, claves: [
     k(0, { raiz: { y: -0.03 }, torso: { inclina: 8, giro: -12 }, manoD: { pos: [-0.06, 0.84, 0.12], polo: "abajo" }, manoI: { pos: [0.07, 0.83, 0.2], polo: "abajo" } }),

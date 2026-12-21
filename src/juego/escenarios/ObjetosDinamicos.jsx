@@ -72,7 +72,8 @@ export function ObjetosDinamicos({ juego }) {
         caja: base("#8a6438", 0.85, 0.0),
         nucleo: base("#3c3f47", 0.25, 1.0),
       };
-      m.bidon.color = new THREE.Color("#c8b49a");
+      // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
+      m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");
       for (const k in m) { m[k].emissive = new THREE.Color("#8a3cff"); m[k].emissiveIntensity = 0; }
       setMats(m);
     });
@@ -99,7 +100,10 @@ export function ObjetosDinamicos({ juego }) {
       const controlado = o.estado === "controlado";
       mat.emissiveIntensity = controlado ? 0.55 + Math.sin(t * 9 + o.ranura) * 0.25 : o.estado === "lanzado" && o.metalico ? 0.25 : 0;
       // Daño visible: se oscurece con la pérdida de resistencia.
-      if (o.destructible && o.hpMax < 900) mat.color.setScalar(0.55 + 0.45 * Math.max(0, o.hp / o.hpMax));
+      if (o.destructible && o.hpMax < 900) {
+        mat.userData.base ??= mat.color.clone();
+        mat.color.copy(mat.userData.base).multiplyScalar(0.55 + 0.45 * Math.max(0, o.hp / o.hpMax));
+      }
       if (o.tipo === "nucleo") m.scale.setScalar(0.6 + 0.4 * Math.min(1, (sim.frame - (o.formado ?? 0)) / 20) * (1 + (sim.luchador(o.controlador)?.carga ?? 0) * 0.5));
     }
   });

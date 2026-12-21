@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.4 (correcciones + escenario real + HUD)
+# Marvel Multiverse Clash — Build 0.5 (Power Awakening)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -6,19 +6,20 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ## Ejecutar
 ```bash
 npm install
-npm run dev          # juego: http://localhost:5173  ·  visor de animaciones: /visor.html
-npm test             # 42 tests de simulación (frame data, IA, rollback, Venom, cámara, equipos)
+npm run dev          # juego: http://localhost:5173 · Animation Studio: /studio.html · visor: /visor.html
+npm test             # 62 tests (frame data, IA, rollback, recursos, agarres, objetos, 9 combinaciones)
 npm run build
 ```
 Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y pausa el juego.
 
-## Controles (v0.4 · remapeables en Pausa → Controles y cámara)
-WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+## Controles (v0.5 · remapeables en Pausa → Controles y cámara)
+WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
 
 ## Personajes
-- **Venom** — modelo definitivo GLB con 263 huesos y animaciones originales. Ver `docs/VENOM.md`.
-- **Spider-Man** e **Iron Man** — frame data completa sobre un maniquí procedural temporal (greybox).
-- Hulk, Thor, Captain America, Wolverine, Doctor Strange y Thanos ocupan plazas de equipo (Fase 3).
+- **Jugables 0.5:** Venom (biomasa, tentáculos, balanceo, paredes), Hulk (furia gamma, saltos sísmicos, agarres) y Magneto (magnetismo, levitación, objetos metálicos reales). Kits en `docs/HABILIDADES-0.5.md`.
+- **Spider-Man** e **Iron Man**: prototipos con frame data.
+- **Thor, Human Torch, Black Panther, Wolverine, Doctor Strange, Deadpool, Daredevil, Ultron**: biblioteca de animaciones lista (Animation Studio), kit en etapas siguientes.
+- La pantalla de selección elige jugador y CPU por separado (se permiten espejos). `?combate&jugador=hulk&rival=magneto` salta la selección.
 
 ## Arquitectura
 ```
@@ -32,16 +33,19 @@ src/juego/equipos/      Equipos 4v4: activos, reservas, relevo (manual y automá
 src/juego/inteligencia-artificial/  CPU con percepción retardada y estilos por personaje
 src/datos/              Personajes (frame data), escenarios, controles
 src/online/ · src/escritorio/  Preparación para red y Electron
-herramientas/           Pipeline de importación de personajes GLB
+herramientas/           Importación GLB, optimización, retargeting (herramientas/retarget) y Blender (BVH→GLB)
+src/herramientas-dev/   Animation Studio y hojas de contactos
 ```
 Jugador, CPU y (en el futuro) red controlan a los luchadores con el mismo comando serializable
 (`motor/comandos.js`). La simulación tiene `guardar()/restaurar()/hash()` para rollback o servidor autoritativo.
 
 ## Licencias
-`assets-fuente/venom__marvel_rivals.glb` es un recurso de Marvel Rivals (NetEase / Marvel) y solo sirve para pruebas internas.
+Los GLB de `assets-fuente/` y los modelos de personajes son recursos de Marvel Rivals (NetEase / Marvel) y solo sirven para pruebas internas.
+Animaciones de terceros usadas: Quaternius UAL1/UAL2 (CC0) y CMU Graphics Lab Motion Capture (uso libre, también comercial). El sonido es procedural y original.
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- `docs/CAMBIOS-0.5.md`, `docs/HABILIDADES-0.5.md`, `docs/PIPELINE-ANIMACION.md`, `docs/ANIMACIONES-ROSTER.md`, `docs/ANIMACIONES-USADAS.md`.
 - `docs/CAMBIOS-0.4.md`: qué se corrigió en la 0.4 y cómo se verificó.
 - `docs/ESCENARIO.md`: recursos CC0, pipeline KTX2/meshopt y composición de la azotea.
 - `docs/VENOM.md`: integración del primer personaje con modelo definitivo.

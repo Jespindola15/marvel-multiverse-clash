@@ -91,14 +91,6 @@
    "frames": 7,
    "huesos": 55
   },
-  "esquiva_F": {
-   "clip": "MMC_esquiva_F",
-   "tipo": "retarget",
-   "fuente": "U1:Roll",
-   "licencia": "CC0 1.0 · Quaternius UAL1",
-   "frames": 45,
-   "huesos": 55
-  },
   "contraataque": {
    "clip": "MMC_contraataque",
    "tipo": "retarget",
@@ -115,20 +107,12 @@
    "frames": 11,
    "huesos": 55
   },
-  "golpeFuerte": {
-   "clip": "MMC_golpeFuerte",
+  "derribo": {
+   "clip": "MMC_derribo",
    "tipo": "retarget",
    "fuente": "U2:Hit_Knockback",
    "licencia": "CC0 1.0 · Quaternius UAL2",
    "frames": 26,
-   "huesos": 55
-  },
-  "derribo": {
-   "clip": "MMC_derribo",
-   "tipo": "retarget",
-   "fuente": "HUL:Fight_Start",
-   "licencia": "Marvel Rivals · solo uso interno",
-   "frames": 17,
    "huesos": 55
   },
   "recuperacion": {
@@ -371,6 +355,13 @@
    "licencia": "Original del proyecto",
    "frames": 15
   },
+  "esquiva_F": {
+   "clip": "MMC_esquiva_F",
+   "tipo": "original",
+   "fuente": "original:embestidaCorta (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
   "esquiva_B": {
    "clip": "MMC_esquiva_B",
    "tipo": "original",
@@ -384,6 +375,13 @@
    "fuente": "original:bloqueoBrazos (base MMC_idle)",
    "licencia": "Original del proyecto",
    "frames": 31
+  },
+  "golpeFuerte": {
+   "clip": "MMC_golpeFuerte",
+   "tipo": "original",
+   "fuente": "original:golpeTambaleo (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 24
   },
   "lanzado": {
    "clip": "MMC_lanzado",
@@ -456,7 +454,7 @@
    "frames": 37
   }
  },
- "generado": "2026-12-21T04:48:09.151Z",
+ "generado": "2026-12-21T05:23:39.009Z",
  "faltantes": [],
  "errores": [],
  "clipsTotales": 60

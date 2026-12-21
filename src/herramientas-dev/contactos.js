@@ -28,7 +28,7 @@ escena.add(new THREE.HemisphereLight("#ffffff", "#445", 2.2));
 const sol = new THREE.DirectionalLight("#ffffff", 2.5); sol.position.set(3, 6, 4); escena.add(sol);
 
 const pj = clonarEsqueleto(gltf.scene);
-const matNormal = new THREE.MeshNormalMaterial();
+const matNormal = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 pj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (material === "normal") o.material = matNormal; } });
 escena.add(pj);
 let pelvis = null; pj.traverse((o) => { if (!pelvis && o.isBone && /^pelvis/i.test(o.name)) pelvis = o; });

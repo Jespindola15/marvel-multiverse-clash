@@ -26,6 +26,30 @@ const salida = salidaArg ?? `/home/claude/trabajo/${id}-biblioteca.glb`;
 const t0 = Date.now();
 const doc = await io.read(bib.archivo);
 const tieneClips = doc.getRoot().listAnimations().length > 0;
+// Huesos secundarios (arma, capa, faldón) de modelos con clips propios: su reposo pasa a ser
+// el primer frame del idle nativo. Así, en los clips nuevos (que solo animan rotaciones y la
+// pelvis) el martillo de Thor y similares quedan en la mano en lugar de en su posición de bind.
+function reposoDesdeIdle(d, nombreIdle) {
+  const anim = d.getRoot().listAnimations().find((a) => a.getName() === nombreIdle);
+  if (!anim) return 0;
+  const e0 = analizarEsqueleto(d);
+  const canonicos = new Set(e0.canon.values());
+  let n = 0;
+  for (const ch of anim.listChannels()) {
+    const nodo = ch.getTargetNode(), ruta = ch.getTargetPath();
+    if (!nodo || canonicos.has(nodo) || !e0.setJ.has(nodo)) continue;
+    const salidaS = ch.getSampler().getOutput();
+    const v = salidaS.getElement(0, []);
+    if (ruta === "translation") nodo.setTranslation(v);
+    else if (ruta === "rotation") nodo.setRotation(v);
+    else if (ruta === "scale") nodo.setScale(v);
+    else continue;
+    n++;
+  }
+  return n;
+}
+const ajustados = tieneClips && bib.ranuras.idle?.nativo ? reposoDesdeIdle(doc, bib.ranuras.idle.nativo) : 0;
+if (ajustados) console.log(`[${id}] reposo de huesos secundarios tomado de ${bib.ranuras.idle.nativo}: ${ajustados} canales`);
 const dest = analizarEsqueleto(doc);
 const desv = desviacionReposo(dest);
 if (!tieneClips) normalizarReposo(dest);
@@ -42,7 +66,8 @@ function buscarVentana(esq, anim, dur) {
   for (let t = 0; t <= total; t += 1 / fps) {
     const m = ev(t);
     const q = huesos.map((h) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(m.get(h))));
-    energia.push(prev ? q.reduce((a, x, i) => a + (1 - Math.abs(x.dot(prev[i]))), 0) : 0);
+    // Se ignora el primer medio segundo: la pose T añadida al inicio de cada toma CMU produce un salto falso.
+    energia.push(prev && t > 0.6 ? q.reduce((a, x, i) => a + (1 - Math.abs(x.dot(prev[i]))), 0) : 0);
     prev = q;
   }
   const n = Math.round(dur * fps);
@@ -92,7 +117,8 @@ for (const lista of fases) for (const [ranura, e] of lista) {
       if (!anim) throw new Error(`clip fuente inexistente: ${e.r}`);
       let ventana = { desde: e.desde, hasta: e.hasta };
       if (e.auto) ventana = buscarVentana(src.esq, anim, e.auto);
-      const s = retargetClip(dest, src.esq, anim, { ...ventana, hasta: e.hasta, velocidad: e.vel, enSitio: e.enSitio, fijarPies: e.pies, apoyo: e.apoyo });
+      // CMU: el frame 0 es la pose T añadida por la conversión (mismo marco vertical que la toma).
+      const s = retargetClip(dest, src.esq, anim, { referenciaFuente: clave === "CMU" ? "frame0" : undefined, ...ventana, velocidad: e.vel, enSitio: e.enSitio, fijarPies: e.pies, apoyo: e.apoyo });
       escribirClip(doc, dest, s, nombre, { ranura, tipo: "retarget", fuente: e.r });
       manifiesto.ranuras[ranura] = { clip: nombre, tipo: "retarget", fuente: e.r + (e.auto ? ` [${ventana.desde.toFixed(2)}–${ventana.hasta.toFixed(2)} s]` : ""), licencia: src.licencia, frames: s.tiempos.length, huesos: s.animados.length };
     } else if (e.d) {
@@ -127,5 +153,7 @@ manifiesto.clipsTotales = doc.getRoot().listAnimations().length;
 await io.write(salida, doc);
 fs.mkdirSync("datos-dev/bibliotecas", { recursive: true });
 fs.writeFileSync(`datos-dev/bibliotecas/${id}.json`, JSON.stringify(manifiesto, null, 1));
+fs.mkdirSync("public/animaciones", { recursive: true });
+fs.writeFileSync(`public/animaciones/${id}.json`, JSON.stringify(manifiesto)); // lo lee el Animation Studio
 const cuenta = (t) => Object.values(manifiesto.ranuras).filter((x) => x.tipo === t).length;
 console.log(`[${id}] ${Object.keys(manifiesto.ranuras).length} ranuras · nativas ${cuenta("nativo")} · retarget ${cuenta("retarget")} · derivadas ${cuenta("derivado")} · originales ${cuenta("original")} · faltan ${manifiesto.faltantes.length} · errores ${errores.length} · ${((Date.now() - t0) / 1000).toFixed(1)} s → ${salida}`);
