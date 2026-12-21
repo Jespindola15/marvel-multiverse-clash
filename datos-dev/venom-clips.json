@@ -1,0 +1,1902 @@
+[
+ {
+  "nombre": "Idle_C",
+  "duracion": 5.375,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Emote_10350012010",
+  "duracion": 3.958,
+  "categoria": "Emotes",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Emote_10355012020",
+  "duracion": 6.708,
+  "categoria": "Emotes",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Emote_10350012010_Lobby",
+  "duracion": 3.958,
+  "categoria": "Emotes",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Emote_10353002040",
+  "duracion": 6.375,
+  "categoria": "Emotes",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_RF_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_RB_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_LF_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_LB_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_Fwd_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Walk_Bwd_C",
+  "duracion": 1.708,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Turn_R90_C",
+  "duracion": 0.958,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Turn_L90_C",
+  "duracion": 0.958,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "SwingingStart_To_LowCrawl",
+  "duracion": 0.75,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   0.2,
+   0
+  ]
+ },
+ {
+  "nombre": "Swingingloop_To_LowCrawl",
+  "duracion": 0.917,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   -0.2,
+   -0.8,
+   1
+  ]
+ },
+ {
+  "nombre": "Stop_RF_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.2
+  ]
+ },
+ {
+  "nombre": "Stop_RB_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0.2,
+   0.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Stop_LF_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Stop_LB_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Stop_Fwd_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Stop_Bwd_C",
+  "duracion": 1,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   0
+  ]
+ },
+ {
+  "nombre": "SmashRecover",
+  "duracion": 1.708,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "SmashLieDown",
+  "duracion": 1.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Smashing",
+  "duracion": 5,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -1,
+   0
+  ]
+ },
+ {
+  "nombre": "Sleep",
+  "duracion": 2.042,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_RF_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_RB_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_LF_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_LB_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_Fwd_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Run_Bwd_C",
+  "duracion": 0.833,
+  "categoria": "Locomoción",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Repulse_Start",
+  "duracion": 0.125,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.2,
+   -0.7
+  ]
+ },
+ {
+  "nombre": "Repulse_Loop",
+  "duracion": 0.708,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Repulse_End",
+  "duracion": 0.542,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "nombre": "Onwall_To_Spawn_Web_Loop",
+  "duracion": 2.042,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Onwall_To_Spawn_Web_False",
+  "duracion": 0.708,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Onwall_To_Spawn_Web",
+  "duracion": 0.5,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Onwall_To_LowCrawl",
+  "duracion": 0.708,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   -0.4
+  ]
+ },
+ {
+  "nombre": "Onwall_To_Jump",
+  "duracion": 0.708,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.5,
+   -0.7
+  ]
+ },
+ {
+  "nombre": "Onwall_Idle",
+  "duracion": 5.375,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Move_To_LowCrawl_F",
+  "duracion": 0.417,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.3,
+   0.1
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Onwall_01",
+  "duracion": 1.375,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.4,
+   0.4
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Onwall",
+  "duracion": 1.042,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0.4
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Jump_01",
+  "duracion": 0.708,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.3
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Jump",
+  "duracion": 0.542,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.5,
+   -0.3
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Idle_Up",
+  "duracion": 0.583,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.7,
+   0
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Idle_Down_01",
+  "duracion": 1.417,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.2,
+   -0.6,
+   -0.2
+  ]
+ },
+ {
+  "nombre": "LowCrawl_To_Idle_Down",
+  "duracion": 1.292,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.6,
+   -0.4
+  ]
+ },
+ {
+  "nombre": "LieDownStart",
+  "duracion": 1.708,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -1.6,
+   -1.4
+  ]
+ },
+ {
+  "nombre": "KnockOut_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "KnockOut_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "KnockOut_Float",
+  "duracion": 0.708,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "KnockOut_F",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "KnockOut_B",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Knockout",
+  "duracion": 0.708,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_To_LowCrawl_F",
+  "duracion": 0.417,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.5,
+   0.3
+  ]
+ },
+ {
+  "nombre": "Jump_Start_RF_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   1.1,
+   0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Start_RB_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   1.2,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Start_LF_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   1.1,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Start_LB_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   1.1,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Start_F_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   1,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Start_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Start_B_C",
+  "duracion": 0.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   1.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Land_RF_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0.2,
+   -0.8,
+   0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Land_RB_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.8,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Land_LF_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.8,
+   0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Land_LB_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.8,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Land_F_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.8,
+   0.2
+  ]
+ },
+ {
+  "nombre": "Jump_Land_C",
+  "duracion": 1.333,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.6,
+   0.1
+  ]
+ },
+ {
+  "nombre": "Jump_Land_B_C",
+  "duracion": 0.292,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.8,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_RF_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_RB_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_LF_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_LB_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_F_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Jump_Falling_B_C",
+  "duracion": 1.708,
+  "categoria": "Salto",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Giddiness",
+  "duracion": 1.833,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "GammaCage_ParticleStatus",
+  "duracion": 0.5,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Fight_Start",
+  "duracion": 0.542,
+  "categoria": "Intro",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -1,
+   -3.6
+  ]
+ },
+ {
+  "nombre": "Fight_Liedown",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "EyeOfAgamotto_Start",
+  "duracion": 0.417,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   0.3,
+   -0.3
+  ]
+ },
+ {
+  "nombre": "EyeOfAgamotto_Loop",
+  "duracion": 2.042,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "EyeOfAgamotto_End",
+  "duracion": 0.875,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.3,
+   0.3
+  ]
+ },
+ {
+  "nombre": "DeathPose_R_Medium",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_R_Heavy",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_L_Medium",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_L_Heavy",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_F_Medium",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_F_Heavy",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_B_Medium",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "DeathPose_B_Heavy",
+  "duracion": 0.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "Dead_R",
+  "duracion": 1.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0.9,
+   -1,
+   0
+  ]
+ },
+ {
+  "nombre": "Dead_L",
+  "duracion": 1.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   -1,
+   -0.9,
+   0
+  ]
+ },
+ {
+  "nombre": "Dead_F",
+  "duracion": 1.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -1,
+   -1.1
+  ]
+ },
+ {
+  "nombre": "Dead_B",
+  "duracion": 1.042,
+  "categoria": "Muerte",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.9,
+   1.3
+  ]
+ },
+ {
+  "nombre": "Cobweb_Pose",
+  "duracion": 0.042,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "ChainSawed",
+  "duracion": 2.542,
+  "categoria": "Estados externos",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   -0.8,
+   -1.1
+  ]
+ },
+ {
+  "nombre": "A5_9_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_8_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_7_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_6_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_5_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_4_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_3_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_2_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_1_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_13_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_12_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_11_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A5_10_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_9_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_8_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_7_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_6_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_5_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_4_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_3_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_2_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_1_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_13_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_12_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_11_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A4_10_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_8_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_7_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_6_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_5_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_4_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_3_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_2_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A3_1_L",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_8_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_7_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_6_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_5_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_4_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_3_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_2_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A2_1_R",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_9",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_8",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_7",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_6",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_5",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_4",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_3",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_2",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "A1_1",
+  "duracion": 0.042,
+  "categoria": "Reacciones",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103581_Symbiote",
+  "duracion": 1.458,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0.1,
+   0
+  ]
+ },
+ {
+  "nombre": "103571_Devouring_Start",
+  "duracion": 0.5,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   1,
+   0
+  ]
+ },
+ {
+  "nombre": "103571_Devouring_Loop",
+  "duracion": 0.542,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103571_Devouring_Appear",
+  "duracion": 1.458,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   1.9,
+   -0.3
+  ]
+ },
+ {
+  "nombre": "103551_Swing_Start_02",
+  "duracion": 1.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.2,
+   0,
+   -1.4
+  ]
+ },
+ {
+  "nombre": "103551_Swing_Start",
+  "duracion": 1.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.6,
+   0.4,
+   -1
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_RF",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.2,
+   0.4
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_RB",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.3,
+   -0.2,
+   0.2
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_LF",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.2,
+   -0.2,
+   0.3
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_LB",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.2,
+   0.3
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_F",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.2,
+   0.3
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_To_Run_B",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.2,
+   0.2
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_Start_D",
+  "duracion": 0.708,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.7,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_Start_C",
+  "duracion": 0.708,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.7,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_Loop_D",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_Loop_C",
+  "duracion": 0.542,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_End_D",
+  "duracion": 1.958,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.6,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "103551_Ground_Flight_End_C",
+  "duracion": 1.958,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.6,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "103551_Fire_R_Loop",
+  "duracion": 2.042,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Fire_R",
+  "duracion": 0.25,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.1,
+   0.2
+  ]
+ },
+ {
+  "nombre": "103551_Fire_L_Loop",
+  "duracion": 2.042,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103551_Fire_L",
+  "duracion": 0.25,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   -0.1,
+   0.2
+  ]
+ },
+ {
+  "nombre": "103551_Fire_False_R",
+  "duracion": 1.125,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "103551_Fire_False_L",
+  "duracion": 1.125,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.1,
+   -0.2
+  ]
+ },
+ {
+  "nombre": "103551_Dash_R_End",
+  "duracion": 0.417,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.5,
+   0.7,
+   -1.4
+  ]
+ },
+ {
+  "nombre": "103551_Dash_R",
+  "duracion": 0.208,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   0.3,
+   0.3,
+   -0.1
+  ]
+ },
+ {
+  "nombre": "103551_Dash_L_End",
+  "duracion": 0.417,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.5,
+   0.5,
+   -1.7
+  ]
+ },
+ {
+  "nombre": "103551_Dash_L",
+  "duracion": 0.208,
+  "categoria": "Movilidad",
+  "desplazamientoPelvisOriginal": [
+   -0.1,
+   0.4,
+   0.1
+  ]
+ },
+ {
+  "nombre": "103541_Shackle",
+  "duracion": 1.375,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0.1,
+   0.2,
+   0
+  ]
+ },
+ {
+  "nombre": "103531_Descent_Start",
+  "duracion": 0.417,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0.2
+  ]
+ },
+ {
+  "nombre": "103531_Descent_Loop",
+  "duracion": 0.542,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103531_Descent_End",
+  "duracion": 1.042,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   -0.8,
+   0
+  ]
+ },
+ {
+  "nombre": "103521_Tentacles_02",
+  "duracion": 1.375,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0.1,
+   0
+  ]
+ },
+ {
+  "nombre": "103521_Tentacles_01",
+  "duracion": 1.375,
+  "categoria": "Habilidades",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0.1,
+   0
+  ]
+ },
+ {
+  "nombre": "103511_Attack03",
+  "duracion": 2.25,
+  "categoria": "Ataques básicos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   -0.2
+  ]
+ },
+ {
+  "nombre": "103511_Attack02",
+  "duracion": 1.542,
+  "categoria": "Ataques básicos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   -0.2
+  ]
+ },
+ {
+  "nombre": "103511_Attack01",
+  "duracion": 1.708,
+  "categoria": "Ataques básicos",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103501_Wallrun_F",
+  "duracion": 0.625,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103501_LowCrawl_Move",
+  "duracion": 0.833,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103501_LowCrawl_Idle_R",
+  "duracion": 5.375,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "nombre": "103501_LowCrawl_Idle_L",
+  "duracion": 5.375,
+  "categoria": "Pared y gateo",
+  "desplazamientoPelvisOriginal": [
+   0,
+   0,
+   0
+  ]
+ }
+]
