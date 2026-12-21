@@ -1,30 +1,35 @@
+import { aplicarRitmo, ajustarImpactos } from "./utilidades.js";
+import { socketEnTiempo, socketLocal } from "../../juego/poderes/sockets.js";
 import spiderman from "./spiderman.js";
 import ironman from "./ironman.js";
 import venom from "./venom.js";
 import hulk from "./hulk.js";
 import magneto from "./magneto.js";
+import thor from "./thor.js";
+import human_torch from "./humantorch.js";
+import black_panther from "./blackpanther.js";
+import wolverine from "./wolverine.js";
+import doctor_strange from "./doctorstrange.js";
+import deadpool from "./deadpool.js";
+import daredevil from "./daredevil.js";
+import ultron from "./ultron.js";
+// Prototipos 0.3 (rig procedural): solo para las pruebas de mecánicas del motor.
+import spiderman_proto from "./pruebas/spidermanProto.js";
+import ironman_proto from "./pruebas/ironmanProto.js";
+import relleno from "./pruebas/relleno.js";
 
-// Roster completo. Solo los personajes con `jugable: true` tienen frame data;
-// el resto ocupa su lugar en equipos/HUD hasta la Fase 3.
-const pendiente = (id, nombre, arquetipo) => ({ id, nombre, arquetipo, jugable: false, biblioteca: `./modelos/roster/${id}.glb` });
-
+// Roster completo 0.6: los 13 personajes son jugables, cada uno con su kit de poderes.
 export const ROSTER = {
-  spiderman,
-  ironman,
-  venom,
-  hulk,
-  magneto,
-  // Los diez restantes ya tienen biblioteca de animación preparada (pipeline 0.5);
-  // su kit jugable llega en las etapas siguientes.
-  thor: pendiente("thor", "THOR", "Vuelo · rayo"),
-  human_torch: pendiente("human_torch", "HUMAN TORCH", "Vuelo · fuego"),
-  black_panther: pendiente("black_panther", "BLACK PANTHER", "Acrobacia · garras"),
-  wolverine: pendiente("wolverine", "WOLVERINE", "Rushdown · regeneración"),
-  doctor_strange: pendiente("doctor_strange", "DOCTOR STRANGE", "Portales · control"),
-  deadpool: pendiente("deadpool", "DEADPOOL", "Armas · caos"),
-  daredevil: pendiente("daredevil", "DAREDEVIL", "Artes marciales · bastones"),
-  ultron: pendiente("ultron", "ULTRON", "Vuelo · drones"),
+  venom, hulk, magneto,
+  spiderman, ironman, thor, human_torch, black_panther,
+  wolverine, doctor_strange, deadpool, daredevil, ultron,
+  spiderman_proto, ironman_proto, relleno,
 };
+
+// Ritmo artístico de los golpes (anticipación / impacto / retención / recuperación).
+// Antes, el impacto de cada golpe anclado a un hueso se mueve a su máxima extensión.
+export const AVISOS_IMPACTO = [];
+for (const def of Object.values(ROSTER)) if (def.ataques && def.modelo?.url) { AVISOS_IMPACTO.push(...ajustarImpactos(def, socketEnTiempo, socketLocal)); aplicarRitmo(def); }
 
 export const personaje = (id) => {
   const p = ROSTER[id];

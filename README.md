@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.5 (Power Awakening)
+# Marvel Multiverse Clash — Build 0.6 (Signature Powers, Full Roster & World Expansion)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -6,20 +6,18 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ## Ejecutar
 ```bash
 npm install
-npm run dev          # juego: http://localhost:5173 · Animation Studio: /studio.html · visor: /visor.html
-npm test             # 62 tests (frame data, IA, rollback, recursos, agarres, objetos, 9 combinaciones)
+npm run dev          # juego: http://localhost:5173 · Power Lab: /?lab · Animation Studio: /studio.html · visor: /visor.html
+npm test             # 86 tests (motor 0.5, poderes 0.6, VFX y recursos externos)
 npm run build
 ```
 Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y pausa el juego.
 
-## Controles (v0.5 · remapeables en Pausa → Controles y cámara)
+## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
 
 ## Personajes
-- **Jugables 0.5:** Venom (biomasa, tentáculos, balanceo, paredes), Hulk (furia gamma, saltos sísmicos, agarres) y Magneto (magnetismo, levitación, objetos metálicos reales). Kits en `docs/HABILIDADES-0.5.md`.
-- **Spider-Man** e **Iron Man**: prototipos con frame data.
-- **Thor, Human Torch, Black Panther, Wolverine, Doctor Strange, Deadpool, Daredevil, Ultron**: biblioteca de animaciones lista (Animation Studio), kit en etapas siguientes.
-- La pantalla de selección elige jugador y CPU por separado (se permiten espejos). `?combate&jugador=hulk&rival=magneto` salta la selección.
+- **Los 13 son jugables:** Venom, Hulk, Magneto, Iron Man, Spider-Man, Thor, Human Torch, Black Panther, Wolverine, Doctor Strange, Deadpool, Daredevil y Ultron. Cada uno tiene un poder distintivo con entidades 3D reales (telarañas, tentáculos, Mjolnir, drones, portales, garras, katanas y pistolas, bastones, ondas cinéticas, fuego) y su propia paleta de impacto. Kits en `docs/HABILIDADES-0.6.md`.
+- La pantalla de selección elige jugador y CPU por separado (se permiten espejos). `?combate&jugador=thor&rival=hulk` salta la selección; `&lab` abre el Power Lab.
 
 ## Arquitectura
 ```
@@ -31,6 +29,8 @@ src/juego/camara/       Cámara sobre el hombro + lock-on + cinemática + colisi
 src/juego/fisicas/      Gravedad, plataformas, colisión con obstáculos y arena
 src/juego/equipos/      Equipos 4v4: activos, reservas, relevo (manual y automático)
 src/juego/inteligencia-artificial/  CPU con percepción retardada y estilos por personaje
+src/juego/poderes/      Motor de poderes 0.6: sockets en huesos, entidades (cuerdas, armas, drones, portales, áreas, haces), render
+src/juego/vfx/          Biblioteca VFX (three.quarks), postproceso, LightningStrike y THREE.Fire portados
 src/datos/              Personajes (frame data), escenarios, controles
 src/online/ · src/escritorio/  Preparación para red y Electron
 herramientas/           Importación GLB, optimización, retargeting (herramientas/retarget) y Blender (BVH→GLB)
@@ -42,9 +42,11 @@ Jugador, CPU y (en el futuro) red controlan a los luchadores con el mismo comand
 ## Licencias
 Los GLB de `assets-fuente/` y los modelos de personajes son recursos de Marvel Rivals (NetEase / Marvel) y solo sirven para pruebas internas.
 Animaciones de terceros usadas: Quaternius UAL1/UAL2 (CC0) y CMU Graphics Lab Motion Capture (uso libre, también comercial). El sonido es procedural y original.
+Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o Zlib; registro completo en `docs/LICENCIAS-RECURSOS.md`.
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.6:** `docs/CAMBIOS-0.6.md`, `docs/HABILIDADES-0.6.md`, `docs/VFX-0.6.md`, `docs/ESCENARIO-0.6.md`, `docs/POWER-LAB.md`, `docs/LICENCIAS-RECURSOS.md`, `docs/PENDIENTES-0.6.md`.
 - `docs/CAMBIOS-0.5.md`, `docs/HABILIDADES-0.5.md`, `docs/PIPELINE-ANIMACION.md`, `docs/ANIMACIONES-ROSTER.md`, `docs/ANIMACIONES-USADAS.md`.
 - `docs/CAMBIOS-0.4.md`: qué se corrigió en la 0.4 y cómo se verificó.
 - `docs/ESCENARIO.md`: recursos CC0, pipeline KTX2/meshopt y composición de la azotea.

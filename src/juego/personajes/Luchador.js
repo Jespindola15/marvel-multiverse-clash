@@ -1,7 +1,7 @@
 import { COMBATE, DT, ESTADOS as E, ESTADOS_LIBRES } from "../motor/constantes.js";
 import { adelante, anguloHacia, copiar, difAngulo, distXZ, girarHacia, puntoLocal } from "../motor/vec.js";
 import { acelerarHacia, friccion } from "../fisicas/fisica.js";
-import { actualizarRecurso, recursoInicial } from "../mecanicas/recursos.js";
+import { actualizarRecurso, actualizarRegeneracion, recursoInicial } from "../mecanicas/recursos.js";
 import { actualizarEfectos, efectosVacios, ejecutarAccion } from "../mecanicas/acciones.js";
 import { controladosPor } from "../mecanicas/objetos.js";
 
@@ -39,6 +39,8 @@ export function crearLuchador(def, { id, equipo, pos, yaw = 0 }) {
     ancla: null, largoCuerda: 0, balanceos: 0, dirBalanceo: null,
     normalPared: null, paredId: null, paredAlto: 0, paredReciente: 0,
     polaridad: "atraer", zona: null, objetivoSalto: null, carga: 0,
+    // 0.6: armas lanzadas, escudo, munición y modo de arma.
+    armaFuera: {}, escudoHp: 0, escudoClase: null, municion: def.municion ?? 0, armaActiva: def.armaInicial ?? null,
     estadisticas: { golpes: 0, mejorCombo: 0, bloqueos: 0, esquivas: 0, parries: 0 },
   };
 }
@@ -67,6 +69,7 @@ export function actualizarLuchador(l, e, sim) {
   if (l.cancelLibre > 0) l.cancelLibre--;
   actualizarEfectos(l);
   actualizarRecurso(l, sim);
+  actualizarRegeneracion(l, sim);
   const obj = sim.objetivoDe(l);
   l.objetivoId = obj?.id ?? null;
   const m = l.def.movilidad;
@@ -304,7 +307,7 @@ function moverEnAire(l, e, obj, sim) {
     if (mag > 0.15) acelerarHacia(l, (e.mx / Math.hypot(e.mx, e.mz)) * vmax, (e.mz / Math.hypot(e.mx, e.mz)) * vmax, vuelo.aceleracion);
     else friccion(l, vuelo.aceleracion * 0.6);
     l.combustible = Math.max(0, l.combustible - 1);
-    if (l.combustible <= 0 || l.efectos.sinVuelo > 0) { l.volando = false; setEstado(l, E.CAIDA); sim.emitir({ tipo: "finVuelo", luchador: l.id, punto: copiar(l.pos) }); }
+    if (l.combustible <= 0 || l.efectos.sinVuelo > 0 || (vuelo.requiereArma && l.armaFuera?.[vuelo.requiereArma] != null)) { l.volando = false; setEstado(l, E.CAIDA); sim.emitir({ tipo: "finVuelo", luchador: l.id, punto: copiar(l.pos) }); }
     if (l.lockOn && obj) l.yaw = girarHacia(l.yaw, anguloHacia(l.pos, obj.pos), 0.2);
     else if (l.apunte) l.yaw = girarHacia(l.yaw, Math.atan2(l.apunte.x, l.apunte.z), 0.2);
     // Altura máxima de vuelo (techo del escenario).
@@ -451,16 +454,36 @@ function intentarAccion(l, e, sim, obj, { soloAtaques = false } = {}) {
 }
 
 // Condiciones de las variantes de un ataque (`alternativa`).
+// El arma está fuera solo si su entidad sigue existiendo (si no, se limpia la marca).
+function armaFueraValida(l, sim, clase) {
+  const id = l.armaFuera?.[clase];
+  if (id == null) return false;
+  if (sim.entidades.some((e) => e.id === id)) return true;
+  delete l.armaFuera[clase];
+  return false;
+}
+
 const CONDICIONES = {
   tieneObjetos: (l, sim) => controladosPor(sim, l).length > 0,
   sinObjetos: (l, sim) => controladosPor(sim, l).length === 0,
   volando: (l) => l.volando,
+  // 0.6: armas que dejan la mano (Mjolnir, bastón), modo de arma (Deadpool), munición.
+  sinMartillo: (l, sim) => armaFueraValida(l, sim, "mjolnir"),
+  sinBaston: (l, sim) => armaFueraValida(l, sim, "baston"),
+  pistolas: (l) => l.armaActiva === "pistolas",
+  sinMunicion: (l) => l.def.recurso === "municion" && l.recurso < 1,
+  conDrones: (l, sim) => sim.entidades.some((e) => e.tipo === "dron" && e.duenio === l.id),
+  sinDrones: (l, sim) => !sim.entidades.some((e) => e.tipo === "dron" && e.duenio === l.id),
+  enCombustion: (l) => l.efectos.combustion > 0,
+  cargaLlena: (l) => l.recurso >= 60,
 };
 
 export function iniciarAtaque(l, id, sim, obj, boton = null) {
   let a = l.def.ataques[id];
   if (!a) return false;
-  if (a.alternativa && CONDICIONES[a.alternativa.si]?.(l, sim)) a = l.def.ataques[a.alternativa.ataque] ?? a;
+  // Alternativas encadenadas (p. ej. Deadpool: pistolas → sin munición → recarga).
+  for (let i = 0; i < 3 && a.alternativa && CONDICIONES[a.alternativa.si]?.(l, sim); i++) a = l.def.ataques[a.alternativa.ataque] ?? a;
+
   const cd = boton && boton in l.enfriamiento && a.cooldown ? boton : null;
   if (cd && l.enfriamiento[cd] > 0) {
     sim.emitir({ tipo: "enEnfriamiento", luchador: l.id, boton: cd, restante: l.enfriamiento[cd] });
@@ -476,6 +499,7 @@ export function iniciarAtaque(l, id, sim, obj, boton = null) {
   }
   l.energia -= a.costo;
   if (a.costoRecurso) l.recurso -= a.costoRecurso;
+
   if (cd && a.cooldown) l.enfriamiento[cd] = a.cooldown;
   l.ataque = a;
   l.golpesHechos = [];
@@ -495,6 +519,13 @@ export function iniciarAtaque(l, id, sim, obj, boton = null) {
     sim.iniciarCinematica(l, a);
   }
   sim.emitir({ tipo: "ataque", luchador: l.id, ataque: a.id });
+  // Sentido arácnido: los rivales con ese sentido perciben el inicio de un ataque cercano.
+  if (a.startup > 0) for (const v of sim.luchadores) {
+    if (v.equipo === l.equipo || !v.def.sentidoAracnido || v.hp <= 0) continue;
+    if (distXZ(v.pos, l.pos) > (a.alcance > 4 ? 18 : 7)) continue;
+    v.efectos.sentido = Math.max(v.efectos.sentido, Math.min(30, a.startup + 6));
+    sim.emitir({ tipo: "sentidoAracnido", luchador: v.id, amenaza: l.id });
+  }
   procesarAtaque(l, entradaNeutra, sim, obj); // procesa el frame 1 ahora: frame data exacta
   return true;
 }
@@ -662,6 +693,11 @@ function iniciarEsquiva(l, e, sim, obj) {
     l.estado = E.ESQUIVA; l.f = 0;
     l.estadisticas.esquivas++;
     sim.emitir({ tipo: "esquiva", luchador: l.id, punto: copiar(l.pos) });
+    // Esquiva perfecta con el sentido arácnido activo: intangible toda la esquiva.
+    if (l.efectos.sentido > 0 && l.def.sentidoAracnido) {
+      l.efectos.intangible = m.esquiva.frames + 6; l.efectos.sentido = 0;
+      sim.emitir({ tipo: "esquivaPerfecta", luchador: l.id, punto: copiar(l.pos) });
+    }
     return true;
   }
   // En vuelo continuo los dashes se recargan con el tiempo (reposicionamiento aéreo).
@@ -697,7 +733,7 @@ function saltar(l, e, sim, obj, persecucion = null) {
   if (l.efectos.atrapado > 0) return false;
   if (!enSuelo && l.saltosUsados >= m.saltos) {
     // Recursos aéreos propios cuando se agotan los saltos.
-    if (m.vuelo?.modo === "levitacion" && !l.volando && l.efectos.sinVuelo <= 0 && l.combustible > 30) {
+    if (m.vuelo?.modo === "levitacion" && !l.volando && l.efectos.sinVuelo <= 0 && l.combustible > 30 && !(m.vuelo.requiereArma && l.armaFuera?.[m.vuelo.requiereArma] != null)) {
       l.volando = true;
       l.vel.y = Math.max(l.vel.y, 3.5);
       l.estado = E.VUELO; l.f = 0;

@@ -5,8 +5,12 @@
 export const AZOTEA_NY = {
   id: "azotea-ny",
   nombre: "AZOTEA · NUEVA YORK",
-  radioArena: 15,
-  ladoAzotea: 36,
+  // 0.6: superficie útil ×1,78 (radio 15 → 20) con azoteas conectadas a distintas
+  // alturas (terraza este, torre oeste, pasarela norte) y coberturas. El tamaño se fijó
+  // con combates CPU contra CPU (ver docs/ESCENARIO-0.6.md): con radio 22 los zoners
+  // aéreos alargaban demasiado las rondas; con 18 los voladores no tenían espacio.
+  radioArena: 20,
+  ladoAzotea: 48,
   aparicion: [
     { x: 0, y: 0, z: -4.5 },
     { x: 0, y: 0, z: 4.5 },
@@ -19,6 +23,17 @@ export const AZOTEA_NY = {
     { id: "chimenea", escalable: true, forma: "caja", x: -4.0, z: 10.8, ancho: 1.5, prof: 1.5, h: 4.4 },
     { id: "claraboya", forma: "caja", x: 4.2, z: 10.2, ancho: 2.8, prof: 1.9, h: 0.8 },
     { id: "caja-electrica", forma: "caja", x: -6.3, z: -10.3, ancho: 0.95, prof: 0.5, h: 1.15 },
+    // --- 0.6: azoteas conectadas
+    { id: "terraza-este", escalable: true, forma: "caja", x: 16.2, z: 0, ancho: 6.4, prof: 13, h: 2.6 },
+    { id: "escalon-este-n", forma: "caja", x: 12.3, z: -4.6, ancho: 1.4, prof: 2.6, h: 1.25 },
+    { id: "escalon-este-s", forma: "caja", x: 12.3, z: 4.8, ancho: 1.4, prof: 2.6, h: 1.25 },
+    { id: "torre-oeste", escalable: true, forma: "caja", x: -16.0, z: 5.5, ancho: 5.0, prof: 6.0, h: 5.4 },
+    { id: "plataforma-oeste", escalable: true, forma: "caja", x: -14.6, z: -3.2, ancho: 4.0, prof: 4.6, h: 2.7 },
+    { id: "escalon-oeste", forma: "caja", x: -11.9, z: -3.4, ancho: 1.4, prof: 2.4, h: 1.3 },
+    { id: "pasarela-norte", escalable: true, forma: "caja", x: 4.6, z: 16.8, ancho: 11.5, prof: 2.2, h: 3.2 },
+    { id: "escalon-norte", forma: "caja", x: 11.4, z: 16.6, ancho: 2.2, prof: 2.0, h: 1.6 },
+    { id: "deposito-sur", escalable: true, x: 3.5, z: -16.4, r: 2.1, h: 4.2 },
+    { id: "muro-sur", forma: "caja", x: -6.0, z: -16.4, ancho: 5.0, prof: 0.7, h: 1.4 },
   ],
   // Objetos dinámicos (0.5): metálicos/magnéticos, destructibles y lanzables.
   // Propiedades por tipo en src/juego/mecanicas/objetos.js (TIPOS_OBJETO).
@@ -28,5 +43,12 @@ export const AZOTEA_NY = {
     { tipo: "placa", x: 3.0, z: 6.8, rotY: 0.8 }, { tipo: "placa", x: -11.4, z: -2.6, rotY: 1.9 },
     { tipo: "tanqueGas", x: 8.2, z: 7.6 },
     { tipo: "caja", x: -6.2, z: -6.0 }, { tipo: "caja", x: -5.4, z: -6.8 }, { tipo: "caja", x: 1.8, z: -9.8 },
+    // 0.6: coberturas destructibles y más metal en la zona ampliada.
+    { tipo: "barrera", x: 0.0, z: -12.6, rotY: 0 }, { tipo: "barrera", x: -12.8, z: -10.6, rotY: 0.8 }, { tipo: "barrera", x: 7.4, z: 12.6, rotY: -0.3 },
+    { tipo: "barrera", x: 13.6, z: 10.8, rotY: 1.2 },
+    { tipo: "tubo", x: -3.0, z: 13.6, rotY: 0.2 }, { tipo: "tubo", x: 14.0, z: -10.6, rotY: 1.1 },
+    { tipo: "bidon", x: 15.4, z: -10.4 }, { tipo: "bidon", x: -15.6, z: -9.0 }, { tipo: "tanqueGas", x: -13.2, z: 11.2 },
+    { tipo: "viga", x: 9.6, z: -14.2, rotY: 0.6 }, { tipo: "placa", x: -9.0, z: 14.4, rotY: 0.4 },
+    { tipo: "caja", x: 10.4, z: 14.4 }, { tipo: "caja", x: -17.0, z: -1.4 },
   ],
 };

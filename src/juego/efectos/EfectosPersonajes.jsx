@@ -17,6 +17,8 @@ const MAX_ONDAS = 8, MAX_GRIETAS = 8, MAX_ZONAS = 3, MAX_LINEAS = 8;
 
 const COLOR_ONDA = {
   sismica: "#e6d3b0", sismicaGamma: "#7dff6a", sonica: "#dff6ff", simbionte: "#1a1d26", magnetica: "#c792ff", explosion: "#ffb25a",
+  // 0.6
+  electrica: "#a8dcff", fuego: "#ff7a1a", supernova: "#ffd36b", cinetica: "#a66bff", disruptiva: "#ff3b3b", polvo: "#cbbfae", rugido: "#ffcf4a",
 };
 
 // Textura procedural de grieta (dibujada en un canvas: recurso propio).
@@ -103,35 +105,9 @@ export function EfectosPersonajes({ juego }) {
         return { x: p.x + Math.sin(t * 14 + i + fase) * k * 0.3, y: p.y + Math.cos(t * 11 + i * 1.3 + fase) * k * 0.3, z: p.z + Math.sin(t * 9 + i * 0.7 + fase) * k * 0.3 };
       });
     };
-    for (const l of sim.luchadores) {
-      const a = l.ataque;
-      if (l.estado === "ataque" && a) a.golpes.forEach((g, gi) => {
-        if (!g.segmento) return;
-        const inicio = g.desde - (g.segmento.crecer ?? 4);
-        if (l.f < inicio || l.f > g.hasta + (g.segmento.retraer ?? 6)) return;
-        const seg = segmentoTentaculo(l, g);
-        if (seg.largo < 0.05) return;
-        const pts = puntosSegmento({ ...seg, radio: Math.max(seg.radio, seg.largo / SEG) });
-        dibujar(conOndulacion(seg.origen, pts, gi * 2.1), g.radio * 0.55);
-      });
-      // Presa: tentáculo hasta la víctima sujeta.
-      if (l.agarrando && l.def.id === "venom") {
-        const vct = sim.luchador(l.agarrando);
-        if (vct) {
-          const o = { x: l.pos.x + Math.sin(l.yaw) * 0.4, y: l.pos.y + l.def.hurtbox.alto * 0.62, z: l.pos.z + Math.cos(l.yaw) * 0.4 };
-          const d = { x: vct.pos.x, y: vct.pos.y + vct.def.hurtbox.alto * 0.5, z: vct.pos.z };
-          const pts = Array.from({ length: 8 }, (_, i) => ({ x: o.x + (d.x - o.x) * (i + 1) / 8, y: o.y + (d.y - o.y) * (i + 1) / 8 + Math.sin(((i + 1) / 8) * Math.PI) * 0.4, z: o.z + (d.z - o.z) * (i + 1) / 8 }));
-          dibujar(conOndulacion(o, pts, 5), 0.2);
-        }
-      }
-      // Balanceo: tentáculo desde la mano hasta el ancla.
-      if (l.estado === "balanceo" && l.ancla) {
-        const p = interpolarPos(l, J.alpha);
-        const o = { x: p.x, y: p.y + l.def.hurtbox.alto * 0.85, z: p.z };
-        const pts = Array.from({ length: 9 }, (_, i) => ({ x: o.x + (l.ancla.x - o.x) * (i + 1) / 9, y: o.y + (l.ancla.y - o.y) * (i + 1) / 9, z: o.z + (l.ancla.z - o.z) * (i + 1) / 9 }));
-        dibujar(conOndulacion(o, pts, 9), 0.13);
-      }
-    }
+    // 0.6: los tentáculos, la presa y las cuerdas de balanceo se dibujan como tubos
+    // deformables en la etapa de poderes (src/juego/poderes/render/RenderPoderes.jsx).
+    void dibujar; void conOndulacion;
     for (let i = n; i < MAX_TENT * SEG; i++) { m4.makeScale(0, 0, 0); tent.current.setMatrixAt(i, m4); }
     tent.current.instanceMatrix.needsUpdate = true;
     tent.current.count = MAX_TENT * SEG;

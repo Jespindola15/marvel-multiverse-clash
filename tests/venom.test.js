@@ -43,7 +43,7 @@ test("Venom: todas las animaciones declaradas existen en el modelo", async () =>
 
 test("Venom vs Iron Man (CPU vs CPU) termina sin errores", () => {
   for (const s of [3, 9]) {
-    const sim = crearSim({ a: "venom", b: "ironman", distancia: 9, semilla: s });
+    const sim = crearSim({ a: "venom", b: "ironman_proto", distancia: 9, semilla: s });
     const ias = [new IACpu(A, { semilla: s }), new IACpu(B, { semilla: s + 1 })];
     for (let f = 0; f < 60 * 240 && sim.fase !== "fin"; f++) {
       const e = {}; for (const ia of ias) e[ia.id] = ia.decidir(sim);

@@ -27,6 +27,9 @@ export const TIPOS_OBJETO = {
   placa: { nombre: "Placa de chapa", radio: 0.5, largo: 1.6, alto: 0.08, masa: 35, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 110, danoBase: 45 },
   tanqueGas: { nombre: "Tanque de gas", radio: 0.45, alto: 1.25, masa: 60, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 90, danoBase: 60, explota: true },
   caja: { nombre: "Caja de madera", radio: 0.5, alto: 0.9, masa: 30, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 40 },
+  // 0.6: barrera de hormigón (cobertura destructible, pesada, no magnética) y tubo de acero.
+  barrera: { nombre: "Barrera de hormigón", radio: 0.62, largo: 2.0, alto: 0.85, masa: 240, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 230, danoBase: 90 },
+  tubo: { nombre: "Tubo de acero", radio: 0.3, largo: 2.4, alto: 0.3, masa: 45, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 55 },
   nucleo: { nombre: "Núcleo de metal forjado", radio: 0.55, alto: 1.1, masa: 90, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 70, temporal: 420 },
 };
 

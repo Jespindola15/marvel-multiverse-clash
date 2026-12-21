@@ -139,6 +139,7 @@ export default {
     url: "./modelos/hulk.glb",
     urlCompleto: "./modelos/hulk-completo.glb",
     escala: 1.18, rotacionY: 0,
+    altura: 2.804,
     animaciones: {
       idle: "Idle_C",
       caminar: { F: "Walk_Fwd_C", B: "Walk_Bwd_C", LF: "Walk_LF_C", RF: "Walk_RF_C", LB: "Walk_LB_C", RB: "Walk_RB_C" },
@@ -164,6 +165,7 @@ export default {
     },
   },
   camara: { altura: 2.25, escalaDistancia: 1.32, distCinematica: 5.2 },
+  estilo: { anticipacion: 2.0, retencion: 3, inclinacionCarrera: 0.15, alabeo: 0.2, aterrizaje: 0.25 },
   apariencia: { cuerpo: "#3f8a3a", detalle: "#5b3d8a", brillo: "#8dff7a", altura: 2.6, hombros: 1.5, masa: 1.7 },
   hurtbox: { radio: 0.72, alto: 2.6 },
   movilidad: {

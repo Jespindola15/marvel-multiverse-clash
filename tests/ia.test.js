@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { A, B, crearSim } from "./utilidades.js";
 import { IACpu } from "../src/juego/inteligencia-artificial/IACpu.js";
 
-export function partida(semilla, { a = "spiderman", b = "ironman", max = 60 * 240 } = {}) {
+export function partida(semilla, { a = "spiderman_proto", b = "ironman_proto", max = 60 * 240 } = {}) {
   const sim = crearSim({ a, b, distancia: 9, semilla });
   const ias = [new IACpu(A, { semilla: semilla * 3 + 1 }), new IACpu(B, { semilla: semilla * 7 + 2 })];
   const conteo = { impacto: 0, bloqueo: 0, parry: 0, esquiva: 0, proyectil: 0, definitivo: 0, salto: 0, dashAereo: 0, guardBreak: 0 };
