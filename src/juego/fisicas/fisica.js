@@ -18,7 +18,7 @@ export function distanciaBorde(o, x, z) {
 }
 
 // Vector unitario hacia fuera del colisionador desde (x, z).
-function normalFuera(o, x, z) {
+export function normalFuera(o, x, z) {
   if (esCaja(o)) {
     const dx = x - o.x, dz = z - o.z;
     const px = Math.abs(dx) - o.ancho / 2, pz = Math.abs(dz) - o.prof / 2;
@@ -58,7 +58,7 @@ export function integrar(l, escenario, factorGravedad = 1) {
   const suelo = alturaSuelo(escenario, l.pos, l.def.hurtbox.radio);
   l.aterrizo = false;
   if (l.pos.y <= suelo && l.vel.y <= 0) {
-    if (!l.enSuelo) l.aterrizo = true;
+    if (!l.enSuelo) { l.aterrizo = true; l.velImpacto = l.vel.y; }
     l.pos.y = suelo;
     l.vel.y = 0;
     l.enSuelo = true;
@@ -80,6 +80,8 @@ export function resolverObstaculos(l, escenario) {
       const vn = l.vel.x * n.x + l.vel.z * n.z;
       if (vn < 0) { l.vel.x -= vn * n.x; l.vel.z -= vn * n.z; }
       l.contraPared = true;
+      // Datos de la pared tocada (para adherirse a paredes escalables).
+      l.normalPared = n; l.paredId = o.escalable ? o.id : null; l.paredAlto = o.h;
     }
   }
 }

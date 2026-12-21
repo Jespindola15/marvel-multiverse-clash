@@ -151,7 +151,7 @@ export class Entrada {
     this.camara.dy += eje(JOYSTICK.ejes.cy) * 0.035 * this.config.sensibilidadY * (this.config.invertirY ? -1 : 1);
     return {
       x: eje(JOYSTICK.ejes.mx), y: -eje(JOYSTICK.ejes.my),
-      bloqueo: actual[b.bloqueo], salto: actual[b.salto], descender: actual[b.descender],
+      bloqueo: actual[b.bloqueo], salto: actual[b.salto], descender: actual[b.descender], pesado: actual[b.H],
       correr: actual[b.esquiva] && this.padEsquivaDesde && performance.now() - this.padEsquivaDesde >= UMBRAL_CORRER,
     };
   }
@@ -182,6 +182,7 @@ export class Entrada {
     e.bloqueo = this.pulsada("bloqueo") || !!pad?.bloqueo;
     e.saltoMantener = this.pulsada("salto") || !!pad?.salto;
     e.descender = this.pulsada("descender") || !!pad?.descender;
+    e.pesadoMantener = this.pulsada("H") || !!pad?.pesado;
     e.correr = (this.esquivaDesde && performance.now() - this.esquivaDesde >= UMBRAL_CORRER) || !!pad?.correr;
     return e;
   }
