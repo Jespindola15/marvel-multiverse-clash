@@ -112,7 +112,7 @@ export function SeleccionPersonajes() {
   const vistaDer = preview ? ROSTER[preview] : rival;
   return (
     <div className="seleccion">
-      <h1>MARVEL MULTIVERSE CLASH <small>0.5 · SELECCIÓN DE PERSONAJES</small></h1>
+      <h1>MARVEL MULTIVERSE CLASH <small>0.6 · SELECCIÓN DE PERSONAJES</small></h1>
       <div className="seleccion-cuerpo">
         <Ficha def={jugador} titulo="JUGADOR" lado={0} />
         <div className="rejilla-centro">
