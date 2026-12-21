@@ -31,6 +31,7 @@ export function Horizonte({ mats, calidad, modelos, acimutSol = 0 }) {
     const e = pieza(modelos.modular_fire_escape, "modular_fire_escape_platform_middle");
     const s = pieza(modelos.modular_fire_escape, "modular_fire_escape_stairs");
     const g = new THREE.Group();
+    if (!e || !s) return g;
     for (let k = 0; k < 3; k++) {
       const p = e.clone(); p.position.y = -k * 3.2; g.add(p);
       const q = s.clone(); q.position.y = -k * 3.2 - 3.2; g.add(q);

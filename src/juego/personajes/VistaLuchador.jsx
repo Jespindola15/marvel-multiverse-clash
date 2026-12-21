@@ -35,7 +35,7 @@ export function VistaLuchador({ juego, id, def, color }) {
   const procedural = <RigProcedural def={def} obtener={obtener} color={color} />;
   return (
     <group ref={grupo}>
-      {def.modelo?.url ? (
+      {def.modelo?.url && import.meta.env?.VITE_FORMATO_RECURSOS !== "web" ? (
         <RespaldoModelo respaldo={procedural}><Suspense fallback={procedural}><PersonajeGLB def={def} obtener={obtener} /></Suspense></RespaldoModelo>
       ) : procedural}
     </group>

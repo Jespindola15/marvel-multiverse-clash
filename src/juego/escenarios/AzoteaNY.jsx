@@ -7,7 +7,7 @@ import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { crearRng } from "../motor/vec.js";
 import { esCaja } from "../fisicas/fisica.js";
-import { cajaMetrica, cargadorKTX2, cilindroMetrico, materialPBR, pieza } from "./recursos.js";
+import { FORMATO, cajaMetrica, cargadorKTX2, cilindroMetrico, materialPBR, pieza } from "./recursos.js";
 import { Horizonte } from "./Horizonte.jsx";
 
 // Azotea de Nueva York al atardecer, construida con recursos CC0 reales
@@ -17,13 +17,17 @@ import { Horizonte } from "./Horizonte.jsx";
 // `datos/escenarios.js`, igual que la simulación.
 
 const MODELOS = ["exterior_aircon_unit", "modular_airduct_rectangular_01", "rollershutter_door", "utility_box_02", "flood_lights", "modular_fire_escape", "security_light", "metal_trash_can"];
-const HDRI = "./escenario/cielo_atardecer_2k.hdr";
+const HDRI = FORMATO === "web" ? "./escenario/cielo_atardecer.webp" : "./escenario/cielo_atardecer_2k.hdr";
 
 let recursos = null;
 function cargarRecursos(gl) {
   if (recursos) return recursos;
   const gltf = new GLTFLoader().setKTX2Loader(cargadorKTX2(gl)).setMeshoptDecoder(MeshoptDecoder);
-  const modelo = (id) => gltf.loadAsync(`./escenario/modelos/${id}.glb`).then((g) => [id, g.scene]);
+  // Un modelo que falte no rompe la escena: la pieza se sustituye por geometría con material PBR.
+  const modelo = (id) => (FORMATO === "web" ? Promise.resolve([id, null]) : gltf.loadAsync(`./escenario/modelos/${id}.glb`).then((g) => [id, g.scene]).catch(() => [id, null]));
+  const cielo = FORMATO === "web"
+    ? new THREE.TextureLoader().loadAsync(HDRI).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })
+    : new RGBELoader().loadAsync(HDRI);
   recursos = Promise.all([
     Promise.all(MODELOS.map(modelo)).then(Object.fromEntries),
     Promise.all([
@@ -39,7 +43,7 @@ function cargarRecursos(gl) {
       materialPBR(gl, "Facade025B", { tamano: 14, emision: true }),
       materialPBR(gl, "Facade019A", { tamano: 12, emision: true }),
     ]).then(([suelo, grava, ladrillo, hormigon, oxido, chapa, ...fachadas]) => ({ suelo, grava, ladrillo, hormigon, oxido, chapa, fachadas })),
-    new RGBELoader().loadAsync(HDRI),
+    cielo,
   ]).then(([modelos, mats, hdri]) => ({ modelos, mats, hdri, sol: analizarSol(hdri) }));
   return recursos;
 }
@@ -47,7 +51,15 @@ function cargarRecursos(gl) {
 // Busca el píxel más brillante del HDRI para orientar la luz direccional (sol) y
 // el color medio del horizonte para la niebla: luz, sombras y cielo coinciden.
 function analizarSol(tex) {
-  const { data, width: w, height: h } = tex.image;
+  let { data, width: w, height: h } = tex.image;
+  if (!data) {
+    // Cielo LDR (imagen): se leen los píxeles a través de un canvas reducido.
+    const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+    const g = c.getContext("2d"); g.drawImage(tex.image, 0, 0, 512, 256);
+    const rgba = g.getImageData(0, 0, 512, 256).data;
+    data = new Float32Array(rgba.length); for (let i = 0; i < rgba.length; i++) data[i] = (rgba[i] / 255) ** 2.2;
+    w = 512; h = 256;
+  }
   const leer = (i) => (data instanceof Uint16Array ? THREE.DataUtils.fromHalfFloat(data[i]) : data[i]);
   const canales = data.length / (w * h);
   let mejor = -1, bx = 0, by = 0;
@@ -178,12 +190,11 @@ function Obstaculo({ o, mats, modelos, calidad }) {
       case "caseta-escalera": {
         add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.ladrillo), 0, o.h / 2, 0);
         add(new THREE.Mesh(cajaMetrica(o.ancho + 0.3, 0.14, o.prof + 0.3), mats.chapa), 0, o.h + 0.07, 0);
-        const puerta = pieza(modelos.rollershutter_door, "rollershutter_door_graffiti");
+        const puerta = pieza(modelos.rollershutter_door, "rollershutter_door_graffiti") ?? new THREE.Mesh(cajaMetrica(1.1, 2.4, 0.12).translate(0, 1.2, 0), mats.chapa);
         puerta.position.set(-0.6, 0, o.prof / 2 + 0.01);
         g.add(puerta);
         const luz = pieza(modelos.security_light, "security_light");
-        luz.position.set(-0.6, 2.55, o.prof / 2 + 0.02);
-        g.add(luz);
+        if (luz) { luz.position.set(-0.6, 2.55, o.prof / 2 + 0.02); g.add(luz); }
         break;
       }
       case "tanque-agua": {
@@ -199,6 +210,7 @@ function Obstaculo({ o, mats, modelos, calidad }) {
         add(new THREE.Mesh(cajaMetrica(o.ancho, 0.18, o.prof), mats.hormigon), 0, 0.09, 0);
         ["exterior_aircon_unit", "exterior_aircon_unit_rusted"].forEach((n, i) => {
           const u = pieza(modelos.exterior_aircon_unit, n);
+          if (!u) { add(new THREE.Mesh(cajaMetrica(o.ancho * 0.8, o.h - 0.2, o.prof / 2 - 0.15), mats.chapa), 0, 0.18 + (o.h - 0.2) / 2, (i - 0.5) * o.prof / 2); return; }
           const t = u.userData.tamano;
           const esc = Math.min((o.h - 0.18) / t.y, (o.prof / 2 - 0.1) / t.x);
           u.scale.setScalar(esc);
@@ -211,7 +223,7 @@ function Obstaculo({ o, mats, modelos, calidad }) {
       case "conductos": {
         const tramos = Math.floor(o.prof / 0.6);
         for (let i = 0; i < tramos; i++) {
-          const t = pieza(modelos.modular_airduct_rectangular_01, "modular_airduct_rectangular_01_single_01");
+          const t = pieza(modelos.modular_airduct_rectangular_01, "modular_airduct_rectangular_01_single_01") ?? new THREE.Mesh(cajaMetrica(0.66, 0.52, 0.6).translate(0, 0.26, 0), mats.chapa);
           t.position.set(0, 0.38, -o.prof / 2 + 0.3 + i * 0.6 + (o.prof - tramos * 0.6) / 2);
           g.add(t);
           if (i % 3 === 0) add(new THREE.Mesh(cajaMetrica(0.75, 0.38, 0.08), mats.oxido), 0, 0.19, t.position.z);
@@ -231,6 +243,7 @@ function Obstaculo({ o, mats, modelos, calidad }) {
       }
       case "caja-electrica": {
         const c = pieza(modelos.utility_box_02, "utility_box_02");
+        if (!c) { add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.chapa), 0, o.h / 2, 0); break; }
         const t = c.userData.tamano;
         c.scale.setScalar(Math.min(o.ancho / t.x, o.h / t.y));
         c.rotation.y = Math.PI;
@@ -253,6 +266,7 @@ function Decoracion({ L, modelos, mats, calidad }) {
     // Reflectores en tres esquinas, apuntando al centro.
     [[-1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => {
       const f = pieza(modelos.flood_lights, i % 2 ? "flood_lights_floor_double_b_light_01" : "flood_lights_floor_single_a_light");
+      if (!f) return;
       f.scale.setScalar(2.2);
       f.position.set(sx * (L / 2 - 1.4), 0, sz * (L / 2 - 1.4));
       f.lookAt(0, 0, 0);
@@ -260,6 +274,7 @@ function Decoracion({ L, modelos, mats, calidad }) {
     });
     for (let i = 0; i < 3; i++) {
       const t = pieza(modelos.metal_trash_can, i % 2 ? "metal_trash_can_rust" : "metal_trash_can");
+      if (!t) continue;
       t.position.set(L / 2 - 1.2, 0, -6 + i * 1.1 + r() * 0.3);
       t.rotation.y = r() * 6;
       g.add(t);

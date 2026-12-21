@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 
+// Formato de recursos: "ktx2" (por defecto: KTX2 + GLB + HDR) o "web" (WebP y sin
+// GLB/HDR, para hostings que solo sirven formatos web). Se elige al compilar.
+export const FORMATO = import.meta.env?.VITE_FORMATO_RECURSOS === "web" ? "web" : "ktx2";
+
 // Cargadores compartidos del escenario: un único KTX2Loader (transcoder Basis
 // servido localmente en ./basis/, funciona offline y en Electron) y una caché
 // de texturas para no subir dos veces la misma imagen a la GPU.
@@ -19,10 +23,13 @@ export function cargadorKTX2(gl) {
 }
 
 const cache = new Map();
+const cargadorWeb = new THREE.TextureLoader();
 export function texturaKTX2(gl, url, { srgb = false, repetir = 1, anisotropia = 8 } = {}) {
   const clave = `${url}|${repetir}`;
   if (cache.has(clave)) return cache.get(clave);
-  const promesa = new Promise((ok, mal) => cargadorKTX2(gl).load(url, (t) => {
+  const cargador = FORMATO === "web" ? cargadorWeb : cargadorKTX2(gl);
+  if (FORMATO === "web") url = url.replace(/\.ktx2$/, ".webp");
+  const promesa = new Promise((ok, mal) => cargador.load(url, (t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = Math.min(anisotropia, gl.capabilities.getMaxAnisotropy());
@@ -76,6 +83,7 @@ export const cilindroMetrico = (r1, r2, h, seg = 32) => uvMetricas(new THREE.Cyl
 
 // Clona una pieza (nodo con nombre) de un kit modular y la recentra en su base.
 export function pieza(escena, nombre) {
+  if (!escena) return null;
   let nodo = null;
   escena.traverse((o) => { if (!nodo && o.name === nombre) nodo = o; });
   if (!nodo) { console.warn(`[escenario] pieza no encontrada: ${nombre}`); return new THREE.Group(); }
