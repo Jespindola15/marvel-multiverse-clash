@@ -47,7 +47,9 @@ export function crearPostproceso(gl, scene, camera, calidad) {
   });
   const tono = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   const calor = new EfectoCalor();
-  const efectos = [calor, bloom, tono];
+  // La distorsión transforma UV: va en su propio pase (no puede compartir shader con SMAA).
+  composer.addPass(new EffectPass(camera, calor));
+  const efectos = [bloom, tono];
   if (calidad === "alta") efectos.push(new SMAAEffect({ preset: SMAAPreset.MEDIUM }));
   composer.addPass(new EffectPass(camera, ...efectos));
   const tam = new THREE.Vector2();

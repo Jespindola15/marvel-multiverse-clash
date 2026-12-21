@@ -103,3 +103,22 @@ Todos los recursos usados son CC0, MIT o Zlib. El registro completo está en
   - Power Lab cuadro a cuadro con captura de impactos de los 13;
   - partida en tiempo real CPU contra CPU (Thor contra Torch) sin errores de consola;
   - vistas del escenario con cámara libre.
+
+## Precarga completa (0.6.1)
+
+- **Pantalla de precarga.** Antes de la selección, `src/componentes/Precarga.jsx` descarga todo
+  el juego: los 13 personajes, el escenario, la ciudad y los VFX. Muestra una barra con MB y
+  cantidad de archivos.
+  - La lista sale de un manifiesto que se genera en el build (plugin `mmc-precarga` en
+    `vite.config.js`), más los modelos de los 13 personajes del roster.
+  - Los archivos quedan en la caché HTTP del navegador, así que la selección y el combate ya no
+    esperan descargas.
+- **Archivos faltantes.** Si falta alguno (por ejemplo, en un despliegue web sin
+  `public/modelos/roster/`, que está en `.gitignore`), se lista con su ruta en lugar de mostrar
+  cápsulas grises sin explicación.
+- **Pantalla de carga del combate.** Ahora lee el gestor de carga una vez por cuadro. Con los
+  archivos ya en caché terminaban decenas de cargas a la vez y el estado de drei causaba el error
+  de React «Maximum update depth exceeded».
+- **Calidad alta.** La distorsión por calor ahora va en su propio pase: en un mismo shader con
+  SMAA, postprocessing la rechazaba y el combate no arrancaba.
+- **Selección.** La etiqueta de versión dice 0.6.

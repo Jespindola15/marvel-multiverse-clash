@@ -1,0 +1,12 @@
+.precarga { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 40%, #1c2030, #0b0d13); color: #e8ecf5; font-family: "Rajdhani", "Oswald", system-ui, sans-serif; letter-spacing: 0.08em; z-index: 50; }
+.precarga h1 { font-size: 34px; margin: 0; letter-spacing: 0.14em; }
+.precarga h1 small { font-size: 14px; color: #8a93a8; margin-left: 10px; }
+.precarga .barra { width: min(620px, 80vw); height: 10px; background: #1a1e29; border: 1px solid #2c3242; }
+.precarga .barra b { display: block; height: 100%; background: linear-gradient(90deg, #e63946, #ff8a3a); transition: width 0.15s; }
+.precarga p { margin: 0; font-size: 14px; color: #c9cfdc; }
+.precarga > small { color: #6f7890; font-size: 12px; min-height: 1em; }
+.precarga .faltan { max-width: min(760px, 90vw); background: #141823; border: 1px solid #3a2730; padding: 18px 22px; letter-spacing: 0.02em; }
+.precarga .faltan ul { margin: 10px 0; padding-left: 18px; font-size: 13px; color: #ffb3b8; max-height: 40vh; overflow: auto; }
+.precarga .faltan code { color: #ffd27a; }
+.precarga .faltan .nota { color: #9aa3b8; font-size: 13px; margin: 8px 0 14px; }
+.precarga .faltan button { background: #e63946; color: #fff; border: 0; padding: 10px 22px; font: inherit; letter-spacing: 0.12em; cursor: pointer; }
