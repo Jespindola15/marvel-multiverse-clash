@@ -69,7 +69,7 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   S1: ataque("S1", {
-    nombre: "Grillete corrosivo", anim: SHACK, duracion: SHACK.frames, costo: 20, ganancia: 0, movil: 0.3,
+    nombre: "Grillete corrosivo", cooldown: 360, anim: SHACK, duracion: SHACK.frames, costo: 20, ganancia: 0, movil: 0.3,
     proyectil: {
       frame: segundosAFrames(0.4 - SHACK.desde), velocidad: 26, vida: 22, radio: 0.45, alto: 1.5, adelante: 0.9, tipo: "simbionte",
       golpe: golpe(0, 0, { dano: 35, hitstun: 34, blockstun: 12, empuje: { h: -11, v: 2.5 }, hitstop: 6 }),
@@ -77,12 +77,12 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   A1: ataque("A1", {
-    nombre: "Rugido simbiótico", anim: SIMB, duracion: SIMB.frames, costo: 25, ganancia: 0, rastreo: 0,
+    nombre: "Rugido simbiótico", cooldown: 600, anim: SIMB, duracion: SIMB.frames, costo: 25, ganancia: 0, rastreo: 0,
     golpes: [golpeEn(SIMB, 0.25, 8, { adelante: 0, alto: 1.1, radio: 3.0, dano: 65, hitstun: 30, blockstun: 18, empuje: { h: 8, v: 4 }, hitstop: 9, desgasteGuardia: 30 })],
     cancelaEn: ["S", "U"],
   }),
   M1: ataque("M1", {
-    nombre: "Columpio simbionte", anim: VUELO, duracion: VUELO.frames, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
+    nombre: "Columpio simbionte", cooldown: 420, anim: VUELO, duracion: VUELO.frames, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
     avance: [{ desde: 3, hasta: 20, vel: 22 }],
     golpes: [golpe(5, 20, { adelante: 0.9, alto: 1.3, radio: 0.8, dano: 55, hitstun: 26, blockstun: 12, empuje: { h: 6, v: 4 }, hitstop: 6 })],
     cancelaEn: ["L", "H", "S", "A", "U", "salto"],
@@ -121,12 +121,15 @@ export default {
       esquivaFin: { L: "103551_Dash_L_End", R: "103551_Dash_R_End" },
       dashAereo: { clip: "103551_Ground_Flight_Loop_C", bucle: true },
       bloqueo: { clip: "Repulse_Loop", bucle: true },
-      golpeado: { F: "KnockOut_F", B: "KnockOut_B", L: "KnockOut_L", R: "KnockOut_R" },
-      lanzado: { clip: "KnockOut_Float", bucle: true },
-      derribado: { F: { clip: "Dead_B", hasta: 1.0 }, B: { clip: "Dead_F", hasta: 1.0 } },
+      // Reacciones verificadas en el visor. KnockOut_* NO se usan: son poses de un frame
+      // con el cuerpo colapsado en el suelo (0,6–1,3 m de alto) y lo hacían "desaparecer".
+      golpeLigero: "Idle_C",                                  // + capa procedural de reacción
+      golpeFuerte: { clip: "Repulse_End" },                   // retroceso agachado y recuperación
+      lanzado: { clip: "Knockout", bucle: true },
+      derribado: { clip: "SmashLieDown" },
       levantarse: { clip: "SmashRecover", desde: 0.6, hasta: 1.6 },
       aturdido: { clip: "Giddiness", bucle: true },
-      ko: { F: "Dead_B", B: "Dead_F" },
+      ko: { clip: "Dead_B", enSitio: true },
       victoria: { clip: "Emote_10350012010", bucle: true },
       recuperacionAerea: "Jump_Start_C",
     },
@@ -142,6 +145,8 @@ export default {
     dashAereo: { vel: 17, frames: 14, maxPorSalto: 1 },
     vuelo: null,
   },
+  // Asistencia (botones laterales): lo que hace este personaje al entrar desde la reserva.
+  asistencia: { boton: "S", nombre: "Grillete de tentáculos" },
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "AGARRE", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "S1", A: "A1", M: "M1", U: "DEF" },

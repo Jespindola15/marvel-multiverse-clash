@@ -1,0 +1,1053 @@
+{
+ "id": "magneto",
+ "archivo": "magneto__marvel_rivals.glb",
+ "bytes": 79364624,
+ "sha256": "4d2de38085aab66b579f16069ab8aab660f9bd4216b2c35d0fcdd0810f9190d0",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 12,
+ "triangulos": 100549,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 317,
+  "principales": {
+   "raiz": {
+    "hueso": "root_315",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_304",
+    "reposo": [
+     0,
+     1.319,
+     0.025
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_245",
+    "reposo": [
+     0,
+     1.398,
+     0.041
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_168",
+    "reposo": [
+     0,
+     2.118,
+     0.013
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_86",
+    "reposo": [
+     -0.596,
+     1.261,
+     0.037
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_25",
+    "reposo": [
+     0.596,
+     1.261,
+     0.037
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_283",
+    "reposo": [
+     -0.303,
+     0.191,
+     -0.094
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_258",
+    "reposo": [
+     0.303,
+     0.191,
+     -0.094
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_80",
+    "reposo": [
+     -0.52,
+     1.171,
+     0.045
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_19",
+    "reposo": [
+     0.52,
+     1.171,
+     0.045
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_r",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_r",
+   "ik_spine"
+  ],
+  "dedos": 39
+ },
+ "escala": {
+  "altoReposo": 2.322,
+  "suelo": 0.001
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "MI_1037001_Body.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Equip_01.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Equip_04.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Equip_02.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Head.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Tooth.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Eyes_02.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1037001_Eyes_01.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1037001_Hair_03.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1037001_Hair_01.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1037001_Hair_02.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1037001_Equip_03.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 260
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 133
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 546
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 943
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 714
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1166
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 977
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 704
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1217
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 884
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 704
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1362
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 344
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 151
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 627
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 447
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 367
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 706
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 6
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 0
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 257
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 295
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 0
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 257
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 26
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 0
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 257
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 345
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 154
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 486
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 92
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 0
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 4
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 345
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 406
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1679
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "weapon_r",
+  "ik_hand_gun_l",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 88,
+  "porCategoria": {
+   "Emotes": 4,
+   "Muerte": 15,
+   "Reacciones": 6,
+   "Estados externos": 9,
+   "Salto": 3,
+   "Locomoción": 9,
+   "Ataques básicos": 4,
+   "Habilidades": 23,
+   "Intro": 1,
+   "Otros": 14
+  },
+  "clips": [
+   {
+    "nombre": "Idle_C",
+    "duracion": 6.208,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Emote_10375012030",
+    "duracion": 6.292,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Emote_10375002020",
+    "duracion": 6.208,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Emote_10371012040",
+    "duracion": 6.042,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Emote_10370012010",
+    "duracion": 4.042,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Turn_R_Float_C",
+    "duracion": 1.208,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Turn_R_C",
+    "duracion": 1.042,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Turn_L_Float_C",
+    "duracion": 1.208,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Turn_L_C",
+    "duracion": 1.042,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Stop_R_C",
+    "duracion": 1,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Stop_L_C",
+    "duracion": 1,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Stop_F_C",
+    "duracion": 1,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Stop_B_C",
+    "duracion": 1,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "SmashRecover",
+    "duracion": 1.708,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "SmashLieDown",
+    "duracion": 1.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Smashing",
+    "duracion": 5,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "Sleep",
+    "duracion": 2.042,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "Repulse_Start",
+    "duracion": 0.125,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "Repulse_Loop",
+    "duracion": 0.708,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "Repulse_End",
+    "duracion": 0.542,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "LieDownStart",
+    "duracion": 1.708,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "KnockOut_Float",
+    "duracion": 0.708,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "Knockout",
+    "duracion": 0.708,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "Jump_Start_C",
+    "duracion": 0.708,
+    "categoria": "Salto"
+   },
+   {
+    "nombre": "Jump_Land_C",
+    "duracion": 1.292,
+    "categoria": "Salto"
+   },
+   {
+    "nombre": "Jump_Falling_C",
+    "duracion": 1.375,
+    "categoria": "Salto"
+   },
+   {
+    "nombre": "Hit_BasePose",
+    "duracion": 0.042,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Giddiness",
+    "duracion": 1.833,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "GammaCage_ParticleStatus",
+    "duracion": 0.5,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "Fly_U_C",
+    "duracion": 0.958,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_RU_C",
+    "duracion": 0.958,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_R_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_LU_C",
+    "duracion": 0.958,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_L_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_FU_C",
+    "duracion": 0.958,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_FR_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_FL_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_F_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_BU_C",
+    "duracion": 0.958,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_BR_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_BL_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fly_B_C",
+    "duracion": 1.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Fight_Start",
+    "duracion": 0.542,
+    "categoria": "Intro"
+   },
+   {
+    "nombre": "Fight_Liedown",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "EyeOfAgamotto_Start",
+    "duracion": 0.417,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "EyeOfAgamotto_Loop",
+    "duracion": 2.042,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "EyeOfAgamotto_End",
+    "duracion": 0.875,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "DeathPose_R_Medium",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_R_Heavy",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_L_Medium",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_L_Heavy",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_F_Medium",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_F_Heavy",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_B_Medium",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "DeathPose_B_Heavy",
+    "duracion": 0.042,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Dead_R",
+    "duracion": 0.875,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Dead_L",
+    "duracion": 0.875,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Dead_F",
+    "duracion": 0.833,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Dead_B",
+    "duracion": 1.208,
+    "categoria": "Muerte"
+   },
+   {
+    "nombre": "Cobweb_Pose",
+    "duracion": 0.042,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "ChainSawed",
+    "duracion": 2.542,
+    "categoria": "Estados externos"
+   },
+   {
+    "nombre": "103791_Activate",
+    "duracion": 1.208,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103773_Attack03",
+    "duracion": 1.958,
+    "categoria": "Ataques básicos"
+   },
+   {
+    "nombre": "103773_Attack02_Loop",
+    "duracion": 0.042,
+    "categoria": "Ataques básicos"
+   },
+   {
+    "nombre": "103773_Attack02",
+    "duracion": 1.708,
+    "categoria": "Ataques básicos"
+   },
+   {
+    "nombre": "103773_Attack01",
+    "duracion": 1.375,
+    "categoria": "Ataques básicos"
+   },
+   {
+    "nombre": "103771_MeleeAttack",
+    "duracion": 1.375,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103761_Meteorite_Start",
+    "duracion": 2.042,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103761_Meteorite_ReleaseCancel",
+    "duracion": 1.542,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103761_Meteorite_Release",
+    "duracion": 1.542,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103761_Meteorite_Loop",
+    "duracion": 1.042,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103751_Small_Absorb_Loop",
+    "duracion": 0.875,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103751_Small_Absorb_End",
+    "duracion": 0.833,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103741_Shield",
+    "duracion": 1.208,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103731_Manipulation_Start",
+    "duracion": 0.375,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103731_Manipulation_Loop",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103731_Manipulation_End",
+    "duracion": 0.875,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103721_Projectile",
+    "duracion": 1.208,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103719_Reload",
+    "duracion": 1.875,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103711_Control_Two",
+    "duracion": 1.542,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103711_Control_Three",
+    "duracion": 1.542,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103711_Control_One",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103711_Control_Four",
+    "duracion": 1.25,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103702_Field_R",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103702_Field_L",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103702_Field_F",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103702_Field_C",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "103702_Field_B",
+    "duracion": 1.708,
+    "categoria": "Habilidades"
+   }
+  ]
+ },
+ "animacionesFaltantes": [
+  "caminar",
+  "correr",
+  "esquiva"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

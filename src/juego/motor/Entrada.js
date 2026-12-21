@@ -51,7 +51,7 @@ export class Entrada {
       if (e.target !== this.lienzo && !this.capturando) return;
       e.preventDefault();
       // El primer clic sobre el lienzo solo captura el puntero (no dispara).
-      if (!this.capturando && !this.bloqueado) { this.pedirBloqueo(); return; }
+      if (!this.capturando && !this.bloqueado && !this.sinBloqueo) { this.pedirBloqueo(); return; }
       pulsar(`Mouse${e.button}`, e);
     };
     this.onMouseUp = (e) => {
@@ -59,11 +59,14 @@ export class Entrada {
       soltar(`Mouse${e.button}`);
     };
     this.onMouseMove = (e) => {
-      if (!this.bloqueado) return;
-      this.camara.dx += e.movementX * RAD_POR_PIXEL * this.config.sensibilidadX;
+      if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // pico espurio al capturar el puntero
+      // Sin pointer lock (p. ej. dentro de un iframe que no lo permite) el ratón
+      // sobre el lienzo sigue moviendo la cámara.
+      if (!this.bloqueado && !(this.sinBloqueo && e.target === this.lienzo)) return;
+      this.camara.dx += e.movementX * RAD_POR_PIXEL * this.config.sensibilidadX * (this.config.invertirX ? -1 : 1);
       this.camara.dy += e.movementY * RAD_POR_PIXEL * this.config.sensibilidadY * (this.config.invertirY ? -1 : 1);
     };
-    this.onWheel = (e) => { if (this.bloqueado) this.camara.zoom += Math.sign(e.deltaY) * 0.5; };
+    this.onWheel = (e) => { if (this.bloqueado || this.sinBloqueo) this.camara.zoom += Math.sign(e.deltaY) * 0.5; };
     this.onContext = (e) => e.preventDefault();
     this.onCambioBloqueo = () => {
       this.bloqueado = !!this.lienzo && document.pointerLockElement === this.lienzo;
@@ -108,11 +111,15 @@ export class Entrada {
 
   pedirBloqueo() {
     const l = this.lienzo;
-    if (!l?.requestPointerLock) return;
+    const sinSoporte = () => { this.sinBloqueo = true; this.onBloqueoPuntero?.(false, true); };
+    if (!l?.requestPointerLock) return sinSoporte();
+    const plan = () => { try { const r = l.requestPointerLock(); r?.catch?.(sinSoporte); } catch { sinSoporte(); } };
     try {
       const r = l.requestPointerLock({ unadjustedMovement: true });
-      if (r?.catch) r.catch(() => { try { l.requestPointerLock(); } catch { /* sin soporte */ } });
-    } catch { try { l.requestPointerLock(); } catch { /* sin soporte */ } }
+      r?.catch?.(plan);
+    } catch { plan(); }
+    // Algunos iframes ignoran la petición sin error: si no se bloqueó en 600 ms, modo libre.
+    setTimeout(() => { if (!this.bloqueado) sinSoporte(); }, 600);
   }
   liberarBloqueo() { if (document.pointerLockElement) document.exitPointerLock(); }
 
@@ -128,7 +135,8 @@ export class Entrada {
       if (p && !this.padPrevio[i]) {
         this.ultimoDispositivo = "joystick";
         const accion = Object.keys(b).find((k) => b[k] === i);
-        if (accion === "pausa") this.acciones.add("pausa");
+        if (accion === "pausa" || accion?.startsWith("asistencia")) this.acciones.add(accion);
+        else if (accion === "descender") { /* mantenido */ }
         else if (accion) {
           if (accion === "esquiva") this.padEsquivaDesde = performance.now();
           this.flancos.add(accion);
@@ -139,11 +147,11 @@ export class Entrada {
     this.padPrevio = actual;
     const zm = JOYSTICK.zonaMuerta;
     const eje = (i) => { const v = pad.axes[i] ?? 0; return Math.abs(v) < zm ? 0 : v; };
-    this.camara.dx += eje(JOYSTICK.ejes.cx) * 0.05 * this.config.sensibilidadX;
+    this.camara.dx += eje(JOYSTICK.ejes.cx) * 0.05 * this.config.sensibilidadX * (this.config.invertirX ? -1 : 1);
     this.camara.dy += eje(JOYSTICK.ejes.cy) * 0.035 * this.config.sensibilidadY * (this.config.invertirY ? -1 : 1);
     return {
       x: eje(JOYSTICK.ejes.mx), y: -eje(JOYSTICK.ejes.my),
-      bloqueo: actual[b.bloqueo], salto: actual[b.salto],
+      bloqueo: actual[b.bloqueo], salto: actual[b.salto], descender: actual[b.descender],
       correr: actual[b.esquiva] && this.padEsquivaDesde && performance.now() - this.padEsquivaDesde >= UMBRAL_CORRER,
     };
   }
@@ -173,6 +181,7 @@ export class Entrada {
     this.flancos.clear();
     e.bloqueo = this.pulsada("bloqueo") || !!pad?.bloqueo;
     e.saltoMantener = this.pulsada("salto") || !!pad?.salto;
+    e.descender = this.pulsada("descender") || !!pad?.descender;
     e.correr = (this.esquivaDesde && performance.now() - this.esquivaDesde >= UMBRAL_CORRER) || !!pad?.correr;
     return e;
   }

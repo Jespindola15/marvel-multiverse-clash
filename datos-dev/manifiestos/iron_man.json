@@ -1,0 +1,440 @@
+{
+ "id": "iron_man",
+ "archivo": "marvel_rivals_endgame_iron_man.glb",
+ "bytes": 28719736,
+ "sha256": "277ffffa49c07c5e0701b7259d0e1265e2713f86cf6e38718c78ecb070c678f5",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 10,
+ "triangulos": 146982,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 376,
+  "principales": {
+   "raiz": {
+    "hueso": "root_04",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_05",
+    "reposo": [
+     0,
+     1.143,
+     0.043
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_06",
+    "reposo": [
+     0,
+     1.22,
+     0.046
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_0129",
+    "reposo": [
+     0.002,
+     1.801,
+     0.017
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_072",
+    "reposo": [
+     -0.433,
+     1.075,
+     0.021
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_014",
+    "reposo": [
+     0.433,
+     1.075,
+     0.021
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_0194",
+    "reposo": [
+     -0.251,
+     0.179,
+     -0.092
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_0155",
+    "reposo": [
+     0.251,
+     0.179,
+     -0.092
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_092",
+    "reposo": [
+     -0.352,
+     1.016,
+     0.02
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_034",
+    "reposo": [
+     0.352,
+     1.016,
+     0.02
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_l_end",
+   "ik_foot_r",
+   "ik_foot_r_end",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_l_end",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_l_end",
+   "ik_hand_r",
+   "ik_hand_r_end",
+   "ik_spine",
+   "ik_spine_end"
+  ],
+  "dedos": 48
+ },
+ "escala": {
+  "altoReposo": 0.804,
+  "suelo": -0.514
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "MI_1034800_Head",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_Equip_03",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_Equip_02",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_Equip_01",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_Body",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_Equip_04",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_EnergyBeamEmitter",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1034800_FloatingGun_Weapon_02",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1753
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 108
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 751
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1669
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 162
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 847
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1945
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 894
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1795
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 20
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 837
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1294
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 167
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 880
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    256,
+    256
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1102
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 155
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 687
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1246
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 343
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 842
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "weapon_l_end",
+  "weapon_r",
+  "weapon_r_end",
+  "FloatingGun_l_4",
+  "FloatingGun1",
+  "FloatingGun1_end",
+  "FloatingGun2",
+  "FloatingGun2_end",
+  "FloatingGun3",
+  "FloatingGun3_end",
+  "FloatingGun_r_4",
+  "FroatingGun5",
+  "FroatingGun5_end",
+  "FroatingGun6",
+  "FroatingGun6_end",
+  "FroatingGun4",
+  "FroatingGun4_end",
+  "ik_hand_gun_l",
+  "ik_hand_gun_l_end",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 0,
+  "porCategoria": {},
+  "clips": []
+ },
+ "animacionesFaltantes": [
+  "idle",
+  "caminar",
+  "correr",
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko",
+  "victoria"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

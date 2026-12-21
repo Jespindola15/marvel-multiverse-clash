@@ -41,6 +41,7 @@ export class ControladorAnimacion {
       const ini = Math.round((s.desde ?? 0) * FPS_CLIP), fin = Math.round((s.hasta ?? base.duration) * FPS_CLIP);
       c = THREE.AnimationUtils.subclip(base, clave, ini, Math.max(ini + 1, fin), FPS_CLIP);
     }
+    if (s.enSitio) c = enSitio(c === base ? base.clone() : c);
     this.cache.set(clave, c);
     return c;
   }
@@ -117,6 +118,20 @@ export class ControladorAnimacion {
   detener() { this.mixer.stopAllAction(); }
 }
 
+// Convierte un clip a "in place": resta la deriva horizontal lineal de la pelvis
+// (la simulación decide la posición; evita desplazamientos inesperados).
+export function enSitio(clip) {
+  for (const t of clip.tracks) {
+    if (!/^pelvis(_\d+)?\.position$/i.test(t.name)) continue;
+    const v = t.values, n = t.times.length;
+    if (n < 2) continue;
+    const t0 = t.times[0], t1 = t.times[n - 1];
+    const dx = v[(n - 1) * 3] - v[0], dz = v[(n - 1) * 3 + 2] - v[2];
+    for (let i = 0; i < n; i++) { const a = (t.times[i] - t0) / (t1 - t0 || 1); v[i * 3] -= dx * a; v[i * 3 + 2] -= dz * a; }
+  }
+  return clip;
+}
+
 // Dirección local de un vector mundo respecto a la orientación del personaje.
 export function aLocal(vx, vz, yaw) {
   const s = Math.sin(yaw), c = Math.cos(yaw);
@@ -168,7 +183,11 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     }
     case "dashAereo": this.reproducir("dashAereo", P.dashAereo, { fundido: 0.06 }); break;
     case "bloqueo": case "bloqueoStun": this.reproducir("bloqueo", P.bloqueo, { fundido: 0.08 }); break;
-    case "golpeado": unaVez(`golpe:${l.combo}`, elegir(P.golpeado, "F"), { fundido: 0.04, reiniciar: l.f === 1 }); break;
+    case "golpeado":
+      // Golpe fuerte: clip de retroceso. Golpe ligero: pose de guardia + reacción procedural (capa aditiva).
+      if (l.golpeFuerte && P.golpeFuerte) unaVez(`golpeF:${l.combo}`, P.golpeFuerte, { fundido: 0.05, reiniciar: l.f === 1, duracion: Math.max(0.25, (l.hitstun + l.f) / 60) });
+      else this.reproducir("golpeLigero", P.golpeLigero ?? P.idle, { fundido: 0.08 });
+      break;
     case "agarrado": case "lanzado": this.reproducir("lanzado", P.lanzado, { fundido: 0.08 }); break;
     case "derribado": unaVez("derribado", elegir(P.derribado, "F"), { fundido: 0.1 }); break;
     case "levantarse": unaVez("levantarse", P.levantarse, { fundido: 0.1, duracion: 16 / 60 + 0.15 }); break;
@@ -192,4 +211,64 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     }
     default: this.reproducir("idle", P.idle);
   }
+};
+
+// ------------------------------------------------------------------------------
+// Capa procedural de reacción a golpes ligeros (sobre el clip que esté sonando).
+// Se aplica después de mixer.update: inclina columna, cuello y cabeza alejándolas
+// del lado del impacto y decae en ~0,25 s. No mueve la raíz ni escala nada.
+const RE_COLUMNA = /^spine_0[2-4](_\d+)?$/i, RE_CUELLO = /^neck_01(_\d+)?$/i, RE_CABEZA = /^head(_\d+)?$/i, RE_PELVIS = /^pelvis(_\d+)?$/i;
+const qTmp = new THREE.Quaternion(), eTmp = new THREE.Euler(), vTmp = new THREE.Vector3();
+
+ControladorAnimacion.prototype.prepararHuesos = function prepararHuesos(raiz) {
+  this.huesos = { columna: [], cuello: null, cabeza: null, pelvis: null };
+  raiz.traverse((o) => {
+    if (!o.isBone) return;
+    if (RE_COLUMNA.test(o.name)) this.huesos.columna.push(o);
+    else if (RE_CUELLO.test(o.name)) this.huesos.cuello = o;
+    else if (RE_CABEZA.test(o.name) && !this.huesos.cabeza) this.huesos.cabeza = o;
+    else if (RE_PELVIS.test(o.name) && !this.huesos.pelvis) this.huesos.pelvis = o;
+  });
+  this.raiz = raiz;
+};
+
+ControladorAnimacion.prototype.capaReaccion = function capaReaccion(l) {
+  const H = this.huesos;
+  if (!H) return;
+  const ligero = l.estado === "golpeado" && !l.golpeFuerte;
+  const bloqueo = l.estado === "bloqueoStun";
+  if (!ligero && !bloqueo) return;
+  const t = l.f / 60;
+  const fuerza = (bloqueo ? 0.12 : 0.32) * Math.exp(-t * 9) * Math.sin(Math.min(1, t * 30) * Math.PI * 0.5 + 0.5);
+  const lado = l.ladoGolpe ?? { x: 0, y: 1 };
+  // El golpe empuja hacia atrás (alejándose de su origen) y gira hacia el lado contrario.
+  const pitch = -lado.y * fuerza, roll = lado.x * fuerza * 0.8;
+  const aplicar = (hueso, k) => {
+    if (!hueso) return;
+    eTmp.set(pitch * k, 0, roll * k);
+    hueso.quaternion.multiply(qTmp.setFromEuler(eTmp));
+  };
+  H.columna.forEach((b) => aplicar(b, 0.6));
+  aplicar(H.cuello, 0.8);
+  aplicar(H.cabeza, 1.0);
+};
+
+// Protección: si un clip dejara el esqueleto fuera de los límites razonables
+// (NaN, pelvis bajo el suelo o lejos del origen del personaje), se vuelve a idle.
+ControladorAnimacion.prototype.validar = function validar(l) {
+  const p = this.huesos?.pelvis;
+  if (!p || !this.raiz) return true;
+  this.raiz.updateMatrixWorld(true);
+  p.getWorldPosition(vTmp);
+  const rp = this.raiz.getWorldPosition(new THREE.Vector3());
+  const dy = vTmp.y - rp.y, dxz = Math.hypot(vTmp.x - rp.x, vTmp.z - rp.z);
+  const ok = Number.isFinite(dy + dxz) && dy > -0.4 && dxz < 2.5;
+  if (!ok) {
+    this.incidencias = (this.incidencias ?? 0) + 1;
+    if (this.incidencias < 5) console.warn(`[animación] pose inválida en "${this.actual?.clave}" (estado ${l.estado}); se restablece idle`);
+    this.actual = null;
+    this.mixer.stopAllAction();
+    this.reproducir("idle", this.perfil.idle, { fundido: 0 });
+  }
+  return ok;
 };

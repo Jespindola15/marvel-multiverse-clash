@@ -1,7 +1,7 @@
 import { COMBATE, DT, ESTADOS as E } from "./constantes.js";
 import { copiar, crearRng, distXZ, puntoLocal } from "./vec.js";
 import { entradaVacia } from "./comandos.js";
-import { integrar, separar } from "../fisicas/fisica.js";
+import { integrar, puntoDentroObstaculo, separar } from "../fisicas/fisica.js";
 import { actualizarLuchador, crearLuchador, despuesDeFisica, esLibre } from "../personajes/Luchador.js";
 import { esferaContraCapsula, hitboxesActivas, hurtbox } from "../combate/colisiones.js";
 import { resolverContacto } from "../combate/impactos.js";
@@ -31,7 +31,10 @@ export class Simulacion {
     this.proyectiles = [];
     this.sigIdProyectil = 1;
     this.cinematica = null;
+    this.relevoPendiente = null;
     this.equipos = this.configEquipos.map((cfg, i) => crearEquipo(i, cfg.miembros, cfg.nombre));
+    this.reloj = COMBATE.framesRonda;
+    this.ronda = 1;
     this.luchadores = this.equipos.map((eq, i) => this.instanciar(eq, eq.activos[0], this.escenario.aparicion[i]));
   }
 
@@ -49,6 +52,8 @@ export class Simulacion {
   }
 
   luchador(id) { return this.luchadores.find((l) => l.id === id) ?? null; }
+  // Luchador principal (controlado) de un equipo: excluye asistencias en pantalla.
+  activo(equipo) { return this.luchadores.find((l) => l.equipo === equipo && !l.esAsistencia) ?? null; }
 
   objetivoDe(l) {
     let mejor = null, dMin = Infinity;
@@ -83,7 +88,7 @@ export class Simulacion {
     const cin = this.cinematica;
     for (const l of this.luchadores) {
       if (cin && cin.congelar > 0 && l.id !== cin.luchador) continue; // pausa de súper
-      const e = this.fase === "combate" ? (entradas[l.id] ?? VACIA) : VACIA;
+      const e = this.fase !== "combate" ? VACIA : l.esAsistencia ? this.guionAsistencia(l) : (entradas[l.id] ?? VACIA);
       const g = actualizarLuchador(l, e, this);
       if (g !== null) {
         integrar(l, this.escenario, g);
@@ -100,7 +105,13 @@ export class Simulacion {
 
     this.detectarImpactos();
     this.actualizarProyectiles();
+    this.actualizarAsistencias();
+    if (this.relevoPendiente) {
+      const r = this.relevoPendiente;
+      if (this.relevar(r.equipo, r.slot) || this.frame > r.hasta) this.relevoPendiente = null;
+    }
     this.sincronizarEquipos();
+    if (this.fase === "combate" && !this.cinematica && this.reloj > 0) this.reloj--;
     this.comprobarFinal();
   }
 
@@ -157,9 +168,7 @@ export class Simulacion {
       p.pos.x += p.vel.x * DT; p.pos.y += p.vel.y * DT; p.pos.z += p.vel.z * DT;
       p.vida--;
       let destruir = p.vida <= 0 || p.pos.y < 0.05 || Math.hypot(p.pos.x, p.pos.z) > this.escenario.radioArena;
-      for (const o of this.escenario.obstaculos) {
-        if (p.pos.y < o.h && Math.hypot(p.pos.x - o.x, p.pos.z - o.z) < o.r + p.radio * 0.5) destruir = true;
-      }
+      if (puntoDentroObstaculo(this.escenario, p.pos, p.radio * 0.5)) destruir = true;
       if (!destruir) {
         for (const v of this.luchadores) {
           if (v.equipo === p.equipo) continue;
@@ -198,7 +207,7 @@ export class Simulacion {
         if (l.equipo !== eq.indice) continue;
         const slot = Number(l.id.split(":")[1]);
         eq.miembros[slot].hp = l.hp;
-        energia = Math.max(energia, l.energia);
+        if (!l.esAsistencia) energia = Math.max(energia, l.energia);
       }
       eq.energiaEquipo = energia;
     }
@@ -207,8 +216,9 @@ export class Simulacion {
   // Relevo: el miembro en reserva entra cayendo desde arriba en la posición del activo.
   relevar(indiceEquipo, slot, { forzado = false } = {}) {
     const eq = this.equipos[indiceEquipo];
-    const actual = this.luchadores.find((l) => l.equipo === indiceEquipo);
+    const actual = this.activo(indiceEquipo);
     if (!actual || (!forzado && !esLibre(actual)) || !puedeRelevar(eq, slot) || this.fase !== "combate") return false;
+    if (this.luchadores.some((l) => l.esAsistencia && l.id === `${indiceEquipo}:${slot}`)) return false;
     const slotActual = Number(actual.id.split(":")[1]);
     eq.miembros[slotActual].enArena = false;
     eq.activos = [slot];
@@ -221,17 +231,99 @@ export class Simulacion {
     return true;
   }
 
+  // Relevo con buffer: si el activo no puede salir ahora (aterrizando, atacando),
+  // la orden se guarda unos frames y se ejecuta en cuanto sea posible.
+  solicitarRelevo(indiceEquipo, slot, ventana = 40) {
+    if (this.relevar(indiceEquipo, slot)) return true;
+    const eq = this.equipos[indiceEquipo];
+    if (!puedeRelevar(eq, slot)) return false;
+    this.relevoPendiente = { equipo: indiceEquipo, slot, hasta: this.frame + ventana };
+    return true;
+  }
+
+  // ------------------------------------------------------------ asistencias
+  // Un miembro en reserva entra junto al activo, ejecuta su ataque de asistencia
+  // y se retira. Es un luchador real: puede golpear y ser golpeado (su vida se
+  // conserva en el equipo). `n` = 0 primera reserva, 1 segunda reserva.
+  reservasDisponibles(indiceEquipo) {
+    const eq = this.equipos[indiceEquipo];
+    return eq.miembros.map((m, i) => i).filter((i) => eq.miembros[i].jugable && eq.miembros[i].hp > 0 && !eq.activos.includes(i));
+  }
+
+  llamarAsistencia(indiceEquipo, n) {
+    if (this.fase !== "combate") return false;
+    const eq = this.equipos[indiceEquipo];
+    const slot = this.reservasDisponibles(indiceEquipo)[n];
+    const ancla = this.activo(indiceEquipo);
+    if (slot == null || !ancla) return false;
+    if (eq.miembros[slot].cooldownAsistencia > 0 || this.luchadores.some((l) => l.id === `${indiceEquipo}:${slot}`)) return false;
+    const def = personaje(eq.miembros[slot].personaje);
+    const cfg = def.asistencia ?? { boton: "S" };
+    const lado = n === 0 ? 1 : -1;
+    const pos = { x: ancla.pos.x + Math.cos(ancla.yaw) * 1.6 * lado - Math.sin(ancla.yaw) * 1.2, y: ancla.pos.y + (cfg.aereo ? 3.5 : 0), z: ancla.pos.z - Math.sin(ancla.yaw) * 1.6 * lado - Math.cos(ancla.yaw) * 1.2 };
+    const l = this.instanciar(eq, slot, pos);
+    l.esAsistencia = true;
+    l.tiempoAsistencia = COMBATE.framesAsistencia;
+    l.guion = { boton: cfg.boton, pulsado: false };
+    l.energia = 100; // la asistencia no consume la energía del equipo
+    l.yaw = ancla.yaw;
+    if (cfg.aereo) { l.enSuelo = false; l.estado = E.CAIDA; }
+    this.luchadores.push(l);
+    eq.miembros[slot].cooldownAsistencia = COMBATE.cooldownAsistencia;
+    this.emitir({ tipo: "asistencia", equipo: indiceEquipo, luchador: l.id, nombre: def.nombre, ataque: cfg.nombre ?? null });
+    return true;
+  }
+
+  guionAsistencia(l) {
+    const e = { ...VACIA };
+    const obj = this.objetivoDe(l);
+    if (obj) {
+      const dx = obj.pos.x - l.pos.x, dy = obj.pos.y + 1 - (l.pos.y + 1.2), dz = obj.pos.z - l.pos.z;
+      const d = Math.hypot(dx, dy, dz) || 1;
+      e.ax = dx / d; e.ay = dy / d; e.az = dz / d;
+    }
+    if (!l.guion.pulsado && esLibre(l) && l.f > 3) { e[l.guion.boton] = true; l.guion.pulsado = true; }
+    return e;
+  }
+
+  actualizarAsistencias() {
+    for (const eq of this.equipos) for (const m of eq.miembros) if (m.cooldownAsistencia > 0) m.cooldownAsistencia--;
+    const salen = [];
+    for (const l of this.luchadores) {
+      if (!l.esAsistencia) continue;
+      l.tiempoAsistencia--;
+      const termino = l.guion.pulsado && esLibre(l) && l.f > 8;
+      if (l.tiempoAsistencia <= 0 || termino || l.estado === E.KO) salen.push(l);
+    }
+    for (const l of salen) {
+      // Si fue golpeada, no desaparece en pleno castigo: espera a recuperarse (o al K.O.).
+      if (l.estado !== E.KO && !esLibre(l) && l.tiempoAsistencia > -90) continue;
+      this.sincronizarEquipos();
+      this.equipos[l.equipo].miembros[Number(l.id.split(":")[1])].enArena = false;
+      this.luchadores = this.luchadores.filter((x) => x !== l);
+      this.emitir({ tipo: "asistenciaFin", luchador: l.id, equipo: l.equipo });
+    }
+  }
+
   comprobarFinal() {
     if (this.fase === "combate") {
       // Relevo automático: si el activo cae y quedan miembros, entra el siguiente.
       for (const l of [...this.luchadores]) {
-        if (l.estado !== E.KO) continue;
+        if (l.estado !== E.KO || l.esAsistencia) continue;
         const eq = this.equipos[l.equipo];
         const slot = eq.miembros.findIndex((m, i) => m.jugable && m.hp > 0 && !eq.activos.includes(i));
         if (slot >= 0) this.relevar(l.equipo, slot, { forzado: true });
       }
+      if (this.reloj <= 0) {
+        // Tiempo: gana el equipo con más vida total (en proporción).
+        const vida = this.equipos.map((eq) => eq.miembros.filter((m) => m.jugable).reduce((t, m) => t + m.hp / m.vidaMax, 0));
+        this.fase = "fin"; this.tFase = 0;
+        this.ganador = vida[0] === vida[1] ? 0 : vida[0] > vida[1] ? 0 : 1;
+        this.emitir({ tipo: "fin", ganador: this.ganador, porTiempo: true });
+        return;
+      }
       for (const eq of this.equipos) {
-        const activos = this.luchadores.filter((l) => l.equipo === eq.indice);
+        const activos = this.luchadores.filter((l) => l.equipo === eq.indice && !l.esAsistencia);
         const caidos = activos.every((l) => l.hp <= 0);
         if (caidos && !quedanMiembros(eq)) {
           this.fase = "fin"; this.tFase = 0;
@@ -249,7 +341,7 @@ export class Simulacion {
   // ------------------------------------------------------- rollback / red
   guardar() {
     return JSON.parse(JSON.stringify({
-      frame: this.frame, fase: this.fase, tFase: this.tFase, ganador: this.ganador,
+      frame: this.frame, fase: this.fase, tFase: this.tFase, ganador: this.ganador, reloj: this.reloj, ronda: this.ronda,
       rng: this.rng.estado(), sigIdProyectil: this.sigIdProyectil, cinematica: this.cinematica,
       equipos: this.equipos, proyectiles: this.proyectiles,
       luchadores: this.luchadores.map((l) => ({ ...l, def: l.def.id, ataque: l.ataque?.id ?? null })),
@@ -258,7 +350,7 @@ export class Simulacion {
 
   restaurar(s) {
     const c = JSON.parse(JSON.stringify(s));
-    Object.assign(this, { frame: c.frame, fase: c.fase, tFase: c.tFase, ganador: c.ganador, sigIdProyectil: c.sigIdProyectil, cinematica: c.cinematica, equipos: c.equipos, proyectiles: c.proyectiles });
+    Object.assign(this, { frame: c.frame, fase: c.fase, tFase: c.tFase, ganador: c.ganador, reloj: c.reloj, ronda: c.ronda, sigIdProyectil: c.sigIdProyectil, cinematica: c.cinematica, equipos: c.equipos, proyectiles: c.proyectiles });
     this.rng.fijar(c.rng);
     this.luchadores = c.luchadores.map((l) => {
       const def = personaje(l.def);

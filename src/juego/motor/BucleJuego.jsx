@@ -21,13 +21,11 @@ export function BucleJuego({ juego, onRelevo }) {
       if (accion === "ayuda") hud.alternar("ayuda");
       if (accion === "depuracion") hud.alternar("depuracion");
       if (accion === "hombro") J.cam.hombro *= -1;
-      if (accion === "relevo" && sim.fase === "combate") {
-        const eq = sim.equipos[0];
-        const actual = eq.activos[0];
-        for (let k = 1; k < 4; k++) {
-          const slot = (actual + k) % 4;
-          if (sim.relevar(0, slot)) { sim.luchadores.find((l) => l.equipo === 0).lockOn = useHud.getState().config.lockInicial; break; }
-        }
+      if (accion.startsWith("relevo") && sim.fase === "combate") {
+        if (!sim.solicitarRelevo(0, Number(accion.slice(6)) - 1)) hud.avisar("RELEVO NO DISPONIBLE", "aviso", 0);
+      }
+      if (accion.startsWith("asistencia") && sim.fase === "combate") {
+        if (!sim.llamarAsistencia(0, Number(accion.slice(10)) - 1)) hud.avisar("ASISTENCIA NO DISPONIBLE", "aviso", 0);
       }
     }
     J.pausa = useHud.getState().pausa;
@@ -42,8 +40,8 @@ export function BucleJuego({ juego, onRelevo }) {
     let pasos = 0;
     const t0 = performance.now();
     while (J.acumulado >= DT && pasos < MAX_PASOS) {
-      const jugador = sim.luchadores.find((l) => l.equipo === 0);
-      const cpu = sim.luchadores.find((l) => l.equipo === 1);
+      const jugador = sim.activo(0);
+      const cpu = sim.activo(1);
       J.ia.id = cpu.id;
       const entradas = { [jugador.id]: entrada.leer(J.cam, pad), [cpu.id]: J.ia.decidir(sim) };
       sim.paso(entradas);
@@ -57,42 +55,83 @@ export function BucleJuego({ juego, onRelevo }) {
 
     // Capa de cómic (DOM): flash de impact frame y líneas de velocidad.
     J.flash = Math.max(0, J.flash - delta * 9);
-    const yo = sim.luchadores.find((l) => l.equipo === 0);
+    const yo = sim.activo(0);
     const veloz = ["correr", "esquiva", "dashAereo", "vuelo"].includes(yo?.estado) ? 1 : 0;
     J.lineas += (veloz - J.lineas) * Math.min(1, delta * 10);
     if (J.dom.flash) J.dom.flash.style.opacity = J.flash > 0.5 ? 1 : 0;
     if (J.dom.lineas) J.dom.lineas.style.opacity = (J.lineas * 0.55).toFixed(3);
+
+    // Benchmark (Pausa → Medir rendimiento): 10 s de juego real con la escena completa.
+    if (J.benchmark) {
+      const B = J.benchmark;
+      B.muestras.push(delta * 1000);
+      B.llamadas = Math.max(B.llamadas, gl.info.render.calls);
+      B.triangulos = Math.max(B.triangulos, gl.info.render.triangles);
+      if (performance.now() - B.inicio > 10000) {
+        const m = [...B.muestras].sort((a, b) => a - b);
+        const prom = m.reduce((t, x) => t + x, 0) / m.length;
+        const p99 = m[Math.floor(m.length * 0.99)];
+        const res = {
+          fps: +(1000 / prom).toFixed(1), fpsBajo1: +(1000 / p99).toFixed(1), msPromedio: +prom.toFixed(2), msP99: +p99.toFixed(2),
+          cuadros: m.length, llamadas: B.llamadas, triangulos: B.triangulos,
+          resolucion: `${gl.domElement.width}×${gl.domElement.height}`, pixelRatio: +gl.getPixelRatio().toFixed(2),
+          texturasGPU: gl.info.memory.textures, geometrias: gl.info.memory.geometries,
+          memoriaJS: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + " MB" : "n/d",
+          gpu: (() => { const c = gl.getContext(); const e = c.getExtension("WEBGL_debug_renderer_info"); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : "n/d"; })(),
+        };
+        J.benchmark = null;
+        useHud.getState().set({ benchmark: res });
+        console.info("[benchmark]", res);
+      }
+    }
 
     // Instantánea para el HUD a ~20 Hz.
     J.tPublicar += delta;
     if (J.tPublicar > 0.05) {
       J.tPublicar = 0;
       J.fps = J.fps * 0.8 + (1 / Math.max(delta, 1e-3)) * 0.2;
+      J.msFrame = delta * 1000;
       publicar(J, sim, gl);
     }
   }, -1);
   return null;
 }
 
+const BOTONES_HUD = ["L", "H", "S", "A", "M", "U"];
+function habilidades(def) {
+  return BOTONES_HUD.map((b) => {
+    const a = def.ataques[def.inicio.suelo[b]];
+    return a ? { boton: b, nombre: a.nombre, costo: a.costo, cooldown: a.cooldown } : null;
+  }).filter(Boolean);
+}
+
 function publicar(J, sim, gl) {
+  const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
   useHud.getState().publicar({
-    fase: sim.fase, tFase: sim.tFase, ganador: sim.ganador,
+    fase: sim.fase, tFase: sim.tFase, ganador: sim.ganador, reloj: sim.reloj, ronda: sim.ronda,
     cinematica: sim.cinematica ? sim.luchador(sim.cinematica.luchador)?.ataque?.nombre ?? null : null,
-    equipos: sim.equipos.map((eq) => ({
-      nombre: eq.nombre,
-      miembros: eq.miembros.map((m, i) => ({ nombre: m.nombre, hp: m.hp, vidaMax: m.vidaMax, jugable: m.jugable, activo: eq.activos.includes(i) })),
-    })),
-    luchadores: sim.luchadores.map((l) => ({
-      id: l.id, equipo: l.equipo, nombre: l.def.nombre, arquetipo: l.def.arquetipo,
+    equipos: sim.equipos.map((eq) => {
+      const reservas = sim.reservasDisponibles(eq.indice);
+      return {
+        nombre: eq.nombre,
+        miembros: eq.miembros.map((m, i) => ({
+          nombre: m.nombre, hp: m.hp, vidaMax: m.vidaMax, jugable: m.jugable, activo: eq.activos.includes(i),
+          enfriamientoAsistencia: m.cooldownAsistencia, asistencia: reservas.indexOf(i),
+        })),
+      };
+    }),
+    luchadores: sim.luchadores.filter((l) => !l.esAsistencia).map((l) => ({
+      id: l.id, equipo: l.equipo, defId: l.def.id, nombre: l.def.nombre, arquetipo: l.def.arquetipo,
       hp: l.hp, vidaMax: l.def.vida, energia: l.energia, guardia: l.guardia,
-      estado: l.estado, f: l.f, lockOn: l.lockOn,
+      estado: l.estado, f: l.f, lockOn: l.lockOn, enfriamiento: { ...l.enfriamiento },
       combustible: l.combustible, combustibleMax: l.def.movilidad.vuelo?.combustible ?? 0,
+      habilidades: habilidades(l.def),
       ataque: l.ataque ? { id: l.ataque.id, nombre: l.ataque.nombre, startup: l.ataque.startup, activo: l.ataque.finActivo - l.ataque.startup, recovery: l.ataque.recovery, duracion: l.ataque.duracion } : null,
       estadisticas: { ...l.estadisticas },
     })),
     intencionIA: J.ia.intencion,
-    punteroBloqueado: J.entrada.bloqueado,
-    rendimiento: { fps: Math.round(J.fps), msSim: J.msSim, llamadas: gl.info.render.calls, triangulos: gl.info.render.triangles },
+    punteroBloqueado: J.entrada.bloqueado || !!J.entrada.sinBloqueo,
+    rendimiento: { fps: Math.round(J.fps), msSim: J.msSim, msFrame: J.msFrame, llamadas: gl.info.render.calls, triangulos: gl.info.render.triangles, geometrias: gl.info.memory.geometries, texturas: gl.info.memory.textures, memoriaMB: mem },
   });
 }
 
@@ -138,6 +177,15 @@ function procesarEventos(J, eventos, onRelevo) {
         J.escalaTiempo = 0.25;
         J.cam.temblor = 0.5;
         hud.avisar("K.O.", "grande");
+        break;
+      case "asistencia":
+        hud.avisar(ev.nombre, "asistencia", ev.equipo);
+        onRelevo?.();
+        break;
+      case "asistenciaFin":
+        onRelevo?.();
+        break;
+      case "enEnfriamiento":
         break;
       case "inicio":
         hud.avisar("¡A PELEAR!", "grande");

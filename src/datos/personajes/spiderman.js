@@ -48,7 +48,7 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   S1: ataque("S1", {
-    nombre: "Tirón de telaraña", movil: 0.4, pose: "proyectil", duracion: 32, costo: 20, ganancia: 0,
+    nombre: "Tirón de telaraña", cooldown: 300, movil: 0.4, pose: "proyectil", duracion: 32, costo: 20, ganancia: 0,
     proyectil: {
       frame: 9, velocidad: 24, vida: 22, radio: 0.35, alto: 1.35, adelante: 0.6, tipo: "telaraña",
       golpe: golpe(0, 0, { dano: 30, hitstun: 32, blockstun: 12, empuje: { h: -10, v: 2.5 }, hitstop: 5 }),
@@ -56,7 +56,7 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   AS1: ataque("AS1", {
-    nombre: "Tirón de telaraña aéreo", movil: 0.4, pose: "proyectil", aereo: true, duracion: 30, costo: 20, ganancia: 0,
+    nombre: "Tirón de telaraña aéreo", cooldown: 300, movil: 0.4, pose: "proyectil", aereo: true, duracion: 30, costo: 20, ganancia: 0,
     proyectil: {
       frame: 8, velocidad: 24, vida: 22, radio: 0.35, alto: 1.2, adelante: 0.6, tipo: "telaraña",
       golpe: golpe(0, 0, { dano: 30, hitstun: 32, blockstun: 12, empuje: { h: -9, v: 4 }, hitstop: 5 }),
@@ -64,12 +64,12 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   A1: ataque("A1", {
-    nombre: "Onda de telaraña", pose: "area", duracion: 40, costo: 25, ganancia: 0, rastreo: 0,
+    nombre: "Onda de telaraña", cooldown: 540, pose: "area", duracion: 40, costo: 25, ganancia: 0, rastreo: 0,
     golpes: [golpe(14, 18, { adelante: 0, alto: 0.9, radio: 2.5, dano: 60, hitstun: 42, blockstun: 16, empuje: { h: 4, v: 7 }, lanza: true, hitstop: 8, desgasteGuardia: 25 })],
     cancelaEn: ["salto", "U"],
   }),
   M1: ataque("M1", {
-    nombre: "Impulso de telaraña", pose: "embestida", duracion: 30, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
+    nombre: "Impulso de telaraña", cooldown: 360, pose: "embestida", duracion: 30, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
     avance: [{ desde: 5, hasta: 16, vel: 21 }],
     golpes: [golpe(7, 16, { adelante: 0.7, alto: 1.1, radio: 0.65, dano: 50, hitstun: 26, blockstun: 12, empuje: { h: 5, v: 4 }, hitstop: 6 })],
     cancelaEn: ["L", "H", "S", "U", "salto"],
@@ -110,6 +110,8 @@ export default {
     dashAereo: { vel: 15, frames: 13, maxPorSalto: 1 },
     vuelo: null,
   },
+  // Asistencia (botones laterales): lo que hace este personaje al entrar desde la reserva.
+  asistencia: { boton: "S", nombre: "Telaraña inmovilizadora" },
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "AGARRE", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "AS1", A: "A1", M: "M1", U: "DEF" },

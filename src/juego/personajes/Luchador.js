@@ -3,6 +3,7 @@ import { adelante, anguloHacia, copiar, difAngulo, distXZ, girarHacia, puntoLoca
 import { acelerarHacia, friccion } from "../fisicas/fisica.js";
 
 const BOTONES_ATAQUE = ["U", "G", "M", "A", "S", "H", "L"];
+export const BOTONES_HABILIDAD = ["S", "A", "M", "G"];
 const CONO_MAGNETISMO = 0.5;   // rad: la mira "imanta" golpes cuerpo a cuerpo hacia un rival cercano
 const DIST_MAGNETISMO = 5;
 
@@ -21,6 +22,8 @@ export function crearLuchador(def, { id, equipo, pos, yaw = 0 }) {
     esquivaDir: { x: 0, y: 0, z: 0 },
     buffer: { L: 0, H: 0, S: 0, A: 0, M: 0, G: 0, U: 0, salto: 0, esquiva: 0 },
     apunte: null, dirAtaque: null, magnetizado: false,
+    golpeFuerte: false, ladoGolpe: { x: 0, y: 1 },
+    enfriamiento: { S: 0, A: 0, M: 0, G: 0 }, esAsistencia: false,
     framesDesdeBloqueo: 99, bloqueoPrev: false,
     lockOn: true, objetivoId: null,
     combo: 0, danoCombo: 0, ultimoAtacante: null, cancelLibre: 0,
@@ -49,6 +52,7 @@ export function actualizarLuchador(l, e, sim) {
   if (l.hitstop > 0) { l.hitstop--; return null; }
 
   l.framesDesdeBloqueo++;
+  for (const k in l.enfriamiento) if (l.enfriamiento[k] > 0) l.enfriamiento[k]--;
   if (l.cancelLibre > 0) l.cancelLibre--;
   const obj = sim.objetivoDe(l);
   l.objetivoId = obj?.id ?? null;
@@ -121,6 +125,8 @@ export function actualizarLuchador(l, e, sim) {
       break;
     case E.LANZADO:
       gravedad = COMBATE.gravedadLanzado;
+      // Salvaguarda: un "lanzado" que está apoyado en el suelo se resuelve como aterrizaje.
+      if (l.enSuelo && l.f > 2 && l.vel.y <= 0) { l.aterrizo = true; despuesDeFisica(l, sim); break; }
       l.hitstun--;
       if (l.hitstun <= 0 && !l.enSuelo && l.hp > 0 && !l.derribar) {
         l.combo = 0;
@@ -224,11 +230,17 @@ function moverEnAire(l, e, obj) {
     setEstado(l, E.VUELO);
     l.vel.y = Math.min(vuelo.velSubidaMax, l.vel.y + vuelo.empuje * DT);
     l.combustible--;
-  } else if (l.estado === E.VUELO) {
+  } else if (l.estado === E.VUELO && e.descender) {
+    // Descenso controlado en vuelo (Ctrl): baja sin perder el control horizontal.
+    if (l.vel.y > 0) l.vel.y *= 0.5;
+    l.vel.y = Math.max(-vuelo.velSubidaMax * 1.4, l.vel.y - vuelo.empuje * 1.5 * DT);
+    gravedad = 0;
+  } else if (l.estado === E.VUELO && !(vuelo && e.descender && l.combustible > 0)) {
     setEstado(l, E.CAIDA);
   } else if (l.estado === E.SALTO && l.vel.y < 0) {
     setEstado(l, E.CAIDA);
   }
+  if (e.descender && l.estado !== E.VUELO && l.vel.y < 2) gravedad = 2.2; // caída rápida
   if (mag > 0.15) {
     const ctrl = m.controlAereo + (l.estado === E.VUELO ? vuelo.controlAereoExtra : 0);
     const vmax = (l.estado === E.VUELO ? m.correr : m.caminar * 1.15) * mag;
@@ -247,7 +259,7 @@ function intentarAccion(l, e, sim, obj, { soloAtaques = false } = {}) {
       const id = l.def.inicio[ctx][b];
       if (!id) continue;
       l.buffer[b] = 0;
-      if (iniciarAtaque(l, id, sim, obj)) return true;
+      if (iniciarAtaque(l, id, sim, obj, b)) return true;
     }
   }
   if (soloAtaques) return false;
@@ -256,14 +268,20 @@ function intentarAccion(l, e, sim, obj, { soloAtaques = false } = {}) {
   return false;
 }
 
-export function iniciarAtaque(l, id, sim, obj) {
+export function iniciarAtaque(l, id, sim, obj, boton = null) {
   const a = l.def.ataques[id];
   if (!a) return false;
+  const cd = boton && boton in l.enfriamiento ? boton : null;
+  if (cd && l.enfriamiento[cd] > 0) {
+    sim.emitir({ tipo: "enEnfriamiento", luchador: l.id, boton: cd, restante: l.enfriamiento[cd] });
+    return false;
+  }
   if (a.costo > l.energia) {
     sim.emitir({ tipo: "sinEnergia", luchador: l.id, ataque: id });
     return false;
   }
   l.energia -= a.costo;
+  if (cd && a.cooldown) l.enfriamiento[cd] = a.cooldown;
   l.ataque = a;
   l.golpesHechos = [];
   l.conectado = false;
@@ -362,7 +380,7 @@ function procesarAtaque(l, e, sim, obj) {
       const id = a.siguiente[b] ?? (a.cancelaEn.includes(b) ? l.def.inicio[ctx][b] : null);
       if (id) {
         l.buffer[b] = 0;
-        if (iniciarAtaque(l, id, sim, obj)) return gravedadActual(l);
+        if (iniciarAtaque(l, id, sim, obj, a.siguiente[b] ? null : b)) return gravedadActual(l);
       }
     }
     if (a.cancelaEn.includes("salto") && l.buffer.salto > 0) {

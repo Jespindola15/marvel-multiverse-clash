@@ -1,188 +1,296 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Environment, Lightformer } from "@react-three/drei";
+import { use, useLayoutEffect, useMemo, useRef } from "react";
+import { useThree } from "@react-three/fiber";
+import { Environment } from "@react-three/drei";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { crearRng } from "../motor/vec.js";
-import { texturaFachada, texturaHormigon, texturaVentanas } from "./texturas.js";
+import { esCaja } from "../fisicas/fisica.js";
+import { FORMATO, cajaMetrica, cargadorKTX2, cilindroMetrico, materialPBR, pieza } from "./recursos.js";
+import { Horizonte } from "./Horizonte.jsx";
 
-const LADO_AZOTEA = 36;
+// Azotea de Nueva York al atardecer, construida con recursos CC0 reales
+// (Poly Haven / ambientCG): HDRI, materiales PBR con mapas de normales y ARM,
+// y modelos de equipos de azotea. Las mallas visuales están separadas de los
+// colisionadores: la cámara choca contra volúmenes invisibles generados desde
+// `datos/escenarios.js`, igual que la simulación.
 
-// Azotea en Nueva York al anochecer. Los obstáculos visibles coinciden 1:1 con
-// los colisionadores de `datos/escenarios.js`; también bloquean la cámara.
-export function AzoteaNY({ escenario, colisionables }) {
-  const grupoObstaculos = useRef();
-  const hormigon = useMemo(() => {
-    const t = texturaHormigon();
-    t.repeat.set(LADO_AZOTEA / 6, LADO_AZOTEA / 6);
-    return t;
-  }, []);
+const MODELOS = ["exterior_aircon_unit", "modular_airduct_rectangular_01", "rollershutter_door", "utility_box_02", "flood_lights", "modular_fire_escape", "security_light", "metal_trash_can"];
+const HDRI = FORMATO === "web" ? "./escenario/cielo_atardecer.webp" : "./escenario/cielo_atardecer_2k.hdr";
+
+let recursos = null;
+function cargarRecursos(gl) {
+  if (recursos) return recursos;
+  const gltf = new GLTFLoader().setKTX2Loader(cargadorKTX2(gl)).setMeshoptDecoder(MeshoptDecoder);
+  // Un modelo que falte no rompe la escena: la pieza se sustituye por geometría con material PBR.
+  const modelo = (id) => (FORMATO === "web" ? Promise.resolve([id, null]) : gltf.loadAsync(`./escenario/modelos/${id}.glb`).then((g) => [id, g.scene]).catch(() => [id, null]));
+  const cielo = FORMATO === "web"
+    ? new THREE.TextureLoader().loadAsync(HDRI).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })
+    : new RGBELoader().loadAsync(HDRI);
+  recursos = Promise.all([
+    Promise.all(MODELOS.map(modelo)).then(Object.fromEntries),
+    Promise.all([
+      materialPBR(gl, "concrete_floor_worn_001", { tamano: 4 }),
+      materialPBR(gl, "tarred_gravel", { tamano: 3 }),
+      materialPBR(gl, "red_brick_03", { tamano: 1.6 }),
+      materialPBR(gl, "concrete_wall_008", { tamano: 2.5 }),
+      materialPBR(gl, "rusty_metal_02", { tamano: 2 }),
+      materialPBR(gl, "corrugated_iron_02", { tamano: 1.5 }),
+      materialPBR(gl, "Facade018A", { tamano: 12, emision: true }),
+      materialPBR(gl, "Facade020B", { tamano: 12, emision: true }),
+      materialPBR(gl, "Facade012", { tamano: 16, emision: true }),
+      materialPBR(gl, "Facade025B", { tamano: 14, emision: true }),
+      materialPBR(gl, "Facade019A", { tamano: 12, emision: true }),
+    ]).then(([suelo, grava, ladrillo, hormigon, oxido, chapa, ...fachadas]) => ({ suelo, grava, ladrillo, hormigon, oxido, chapa, fachadas })),
+    cielo,
+  ]).then(([modelos, mats, hdri]) => ({ modelos, mats, hdri, sol: analizarSol(hdri) }));
+  return recursos;
+}
+
+// Busca el píxel más brillante del HDRI para orientar la luz direccional (sol) y
+// el color medio del horizonte para la niebla: luz, sombras y cielo coinciden.
+function analizarSol(tex) {
+  let { data, width: w, height: h } = tex.image;
+  if (!data) {
+    // Cielo LDR (imagen): se leen los píxeles a través de un canvas reducido.
+    const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+    const g = c.getContext("2d"); g.drawImage(tex.image, 0, 0, 512, 256);
+    const rgba = g.getImageData(0, 0, 512, 256).data;
+    data = new Float32Array(rgba.length); for (let i = 0; i < rgba.length; i++) data[i] = (rgba[i] / 255) ** 2.2;
+    w = 512; h = 256;
+  }
+  const leer = (i) => (data instanceof Uint16Array ? THREE.DataUtils.fromHalfFloat(data[i]) : data[i]);
+  const canales = data.length / (w * h);
+  let mejor = -1, bx = 0, by = 0;
+  const hor = [0, 0, 0]; let nh = 0;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    const i = (y * w + x) * canales;
+    const r = leer(i), g = leer(i + 1), b = leer(i + 2);
+    const lum = r * 0.2126 + g * 0.7152 + b * 0.0722;
+    if (y < h * 0.48 && lum > mejor) { mejor = lum; bx = x; by = y; }
+    if (Math.abs(y - h * 0.47) < h * 0.03) { hor[0] += r; hor[1] += g; hor[2] += b; nh++; }
+  }
+  // Convención equirectangular de three.js (flipY): v = 1 - fila/alto.
+  const u = (bx + 0.5) / w, v = 1 - (by + 0.5) / h;
+  const lon = (u - 0.5) * Math.PI * 2, lat = Math.max(0.42, (v - 0.5) * Math.PI); // sol ≥ 24°: sombras legibles
+  const dir = new THREE.Vector3(-Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)).normalize();
+  const i = (by * w + bx) * canales;
+  const color = new THREE.Color(leer(i), leer(i + 1), leer(i + 2));
+  const max = Math.max(color.r, color.g, color.b) || 1;
+  color.multiplyScalar(1 / max).lerp(new THREE.Color("#ffffff"), 0.45); // menos dominante: los personajes conservan su color
+  const niebla = new THREE.Color(hor[0] / nh, hor[1] / nh, hor[2] / nh);
+  const mx = Math.max(niebla.r, niebla.g, niebla.b) || 1;
+  niebla.multiplyScalar(0.55 / mx);
+  return { dir, color, niebla };
+}
+
+export function AzoteaNY({ escenario, colisionables, calidad = "alta" }) {
+  const { gl } = useThree();
+  const R = use(cargarRecursos(gl));
+  const { mats, modelos, sol } = R;
+  const colliders = useRef();
+  const L = escenario.ladoAzotea;
+  const sombra = calidad === "baja" ? 1024 : 2048;
 
   useLayoutEffect(() => {
     const lista = [];
-    grupoObstaculos.current?.traverse((o) => { if (o.isMesh && o.userData.colision) lista.push(o); });
+    colliders.current?.traverse((o) => { if (o.isMesh) lista.push(o); });
     colisionables.current = lista;
   }, [colisionables]);
 
+  const solPos = sol.dir.clone().multiplyScalar(45);
   return (
     <>
-      <Cielo />
-      <fog attach="fog" args={["#2a2440", 38, 190]} />
-      <hemisphereLight args={["#8fa8ff", "#3a2a2a", 0.55]} />
+      <Environment map={R.hdri} background backgroundBlurriness={0.015} backgroundIntensity={1.15} environmentIntensity={1.25} />
+      <fog attach="fog" args={[sol.niebla, 120, 420]} />
+      <hemisphereLight args={["#bcd3ff", "#6a5560", 0.95]} />
       <directionalLight
-        position={[-14, 18, -8]} intensity={2.4} color="#ffc48a" castShadow
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
-        shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20}
-        shadow-camera-near={1} shadow-camera-far={60}
+        position={solPos.toArray()} intensity={3.6} color={sol.color} castShadow
+        shadow-mapSize={[sombra, sombra]} shadow-bias={-0.0003} shadow-normalBias={0.04}
+        shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={22} shadow-camera-bottom={-22}
+        shadow-camera-near={5} shadow-camera-far={110}
       />
-      <directionalLight position={[16, 9, 14]} intensity={0.9} color="#6f8cff" />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.2} color="#ffb070" position={[-10, 6, -10]} scale={[18, 6, 1]} />
-        <Lightformer form="rect" intensity={1.4} color="#6d8dff" position={[12, 8, 10]} scale={[16, 6, 1]} />
-        <Lightformer form="circle" intensity={1.2} color="#ffffff" position={[0, 14, 0]} rotation-x={Math.PI / 2} scale={6} />
-        <Lightformer form="rect" intensity={0.6} color="#ff5a8a" position={[0, 2, 18]} scale={[30, 2, 1]} />
-      </Environment>
 
-      {/* Losa de la azotea */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[LADO_AZOTEA, LADO_AZOTEA]} />
-        <meshStandardMaterial map={hormigon} roughness={0.92} metalness={0.05} />
-      </mesh>
-      <mesh position={[0, -20.5, 0]}>
-        <boxGeometry args={[LADO_AZOTEA + 0.6, 41, LADO_AZOTEA + 0.6]} />
-        <meshStandardMaterial color="#232832" roughness={0.9} />
-      </mesh>
-      <Parapeto />
+      {/* Losa: concreto en la zona de combate, grava alquitranada en los bordes. */}
+      <Suelo L={L} radio={escenario.radioArena} mats={mats} />
+      <mesh position={[0, -30.05, 0]} receiveShadow material={mats.fachadas[0]} geometry={cajaMetrica(L + 0.6, 60, L + 0.6)} />
+      <Parapeto L={L} mats={mats} />
       <MarcasArena radio={escenario.radioArena} />
 
-      <group ref={grupoObstaculos}>
-        {escenario.obstaculos.map((o) => <Obstaculo key={o.id} o={o} />)}
-      </group>
+      {escenario.obstaculos.map((o) => <Obstaculo key={o.id} o={o} mats={mats} modelos={modelos} calidad={calidad} />)}
+      <Decoracion L={L} modelos={modelos} mats={mats} calidad={calidad} />
+      <Horizonte mats={mats} calidad={calidad} modelos={modelos} acimutSol={Math.atan2(sol.dir.x, sol.dir.z)} />
 
-      <Horizonte />
-      <Antenas />
+      {/* Colisionadores invisibles para la cámara (los mismos volúmenes que usa la simulación). */}
+      <group ref={colliders} visible={false}>
+        {escenario.obstaculos.map((o) => (
+          <mesh key={o.id} position={[o.x, o.h / 2, o.z]}>
+            {esCaja(o) ? <boxGeometry args={[o.ancho, o.h, o.prof]} /> : <cylinderGeometry args={[o.r, o.r, o.h, 16]} />}
+            <meshBasicMaterial />
+          </mesh>
+        ))}
+      </group>
     </>
   );
 }
 
-function Cielo() {
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { arriba: { value: new THREE.Color("#0b1030") }, medio: { value: new THREE.Color("#3b2a5e") }, horizonte: { value: new THREE.Color("#ff8a5c") } },
-    vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-    fragmentShader: `uniform vec3 arriba; uniform vec3 medio; uniform vec3 horizonte; varying vec3 vP;
-      void main(){ float h = vP.y; vec3 c = mix(horizonte, medio, smoothstep(-0.02, 0.18, h)); c = mix(c, arriba, smoothstep(0.18, 0.7, h));
-      gl_FragColor = vec4(c, 1.0); }`,
-  }), []);
-  return <mesh material={mat} renderOrder={-1}><sphereGeometry args={[400, 32, 16]} /></mesh>;
+function Suelo({ L, radio, mats }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(L, L, 1, 1);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i));
+    return g;
+  }, [L]);
+  const disco = useMemo(() => {
+    const g = new THREE.CircleGeometry(radio + 0.6, 96);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i));
+    return g;
+  }, [radio]);
+  return (
+    <>
+      <mesh geometry={geo} material={mats.grava} receiveShadow />
+      <mesh geometry={disco} material={mats.suelo} receiveShadow position-y={0.006} />
+    </>
+  );
 }
 
-function Parapeto() {
-  const h = 1.1, e = 0.45, L = LADO_AZOTEA;
-  const mat = <meshStandardMaterial color="#5a5f68" roughness={0.85} />;
-  return (
-    <group>
-      {[[0, L / 2, L + e, e], [0, -L / 2, L + e, e], [L / 2, 0, e, L], [-L / 2, 0, e, L]].map(([x, z, w, d], i) => (
-        <mesh key={i} position={[x, h / 2, z]} castShadow receiveShadow>
-          <boxGeometry args={[w, h, d]} />{mat}
-        </mesh>
-      ))}
+function Parapeto({ L, mats }) {
+  const h = 1.1, e = 0.45;
+  const muros = [[0, L / 2, L + e, e], [0, -L / 2, L + e, e], [L / 2, 0, e, L], [-L / 2, 0, e, L]];
+  return muros.map(([x, z, w, d], i) => (
+    <group key={i}>
+      <mesh position={[x, h / 2, z]} castShadow receiveShadow material={mats.ladrillo} geometry={cajaMetrica(w, h, d)} />
+      <mesh position={[x, h + 0.06, z]} castShadow receiveShadow material={mats.hormigon} geometry={cajaMetrica(w + 0.12, 0.12, d + 0.12)} />
     </group>
-  );
+  ));
 }
 
 function MarcasArena({ radio }) {
+  const mat = (color, opacidad) => (
+    <meshStandardMaterial color={color} roughness={0.8} transparent opacity={opacidad} polygonOffset polygonOffsetFactor={-2} depthWrite={false} />
+  );
   return (
     <group position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <mesh><ringGeometry args={[radio - 0.25, radio, 96]} /><meshStandardMaterial color="#e0b23a" roughness={0.7} /></mesh>
-      <mesh><ringGeometry args={[radio - 0.55, radio - 0.4, 96]} /><meshStandardMaterial color="#e0b23a" roughness={0.7} transparent opacity={0.5} /></mesh>
-      <mesh><ringGeometry args={[4.6, 4.8, 64]} /><meshStandardMaterial color="#d7dbe2" roughness={0.75} transparent opacity={0.55} /></mesh>
-      <mesh><circleGeometry args={[0.6, 32]} /><meshStandardMaterial color="#d7dbe2" roughness={0.75} transparent opacity={0.35} /></mesh>
+      <mesh><ringGeometry args={[radio - 0.28, radio, 128]} />{mat("#f2c230", 0.95)}</mesh>
+      <mesh><ringGeometry args={[radio - 0.62, radio - 0.48, 128]} />{mat("#f2c230", 0.55)}</mesh>
+      <mesh><ringGeometry args={[4.5, 4.72, 96]} />{mat("#f4f1ea", 0.6)}</mesh>
     </group>
   );
 }
 
-function Obstaculo({ o }) {
-  const col = { colision: true };
-  if (o.tipo === "tanque") {
-    return (
-      <group position={[o.x, 0, o.z]}>
-        <mesh position={[0, o.h / 2, 0]} castShadow receiveShadow userData={col}>
-          <cylinderGeometry args={[o.r, o.r, o.h, 28]} />
-          <meshStandardMaterial color="#6b4a33" roughness={0.8} />
-        </mesh>
-        {[0.25, 0.55, 0.85].map((t) => (
-          <mesh key={t} position={[0, o.h * t, 0]}><torusGeometry args={[o.r + 0.02, 0.035, 6, 32]} /><meshStandardMaterial color="#2c2f35" metalness={0.8} roughness={0.4} /></mesh>
-        ))}
-        <mesh position={[0, o.h + 0.45, 0]} castShadow><coneGeometry args={[o.r * 1.05, 0.9, 28]} /><meshStandardMaterial color="#3a3f47" roughness={0.6} metalness={0.4} /></mesh>
-      </group>
-    );
-  }
-  if (o.tipo === "pilar") {
-    return (
-      <mesh position={[o.x, o.h / 2, o.z]} castShadow receiveShadow userData={col}>
-        <cylinderGeometry args={[o.r, o.r * 1.05, o.h, 20]} />
-        <meshStandardMaterial color="#7a4b3c" roughness={0.9} />
-      </mesh>
-    );
-  }
-  // Caja: equipos de aire acondicionado / claraboya, inscritos en el cilindro de colisión.
-  const lado = o.r * 1.41;
-  return (
-    <group position={[o.x, 0, o.z]}>
-      <mesh position={[0, o.h / 2, 0]} castShadow receiveShadow userData={col}>
-        <boxGeometry args={[lado, o.h, lado]} />
-        <meshStandardMaterial color={o.id === "claraboya" ? "#7fa7c9" : "#8c939d"} roughness={o.id === "claraboya" ? 0.15 : 0.5} metalness={o.id === "claraboya" ? 0.3 : 0.6} transparent={o.id === "claraboya"} opacity={o.id === "claraboya" ? 0.75 : 1} />
-      </mesh>
-      {o.id !== "claraboya" && (
-        <mesh position={[0, o.h + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[lado * 0.36, 24]} /><meshStandardMaterial color="#2a2d33" /></mesh>
-      )}
-    </group>
-  );
-}
-
-// Skyline instanciado: un draw call por tipo de fachada.
-function Horizonte() {
-  const grupos = useMemo(() => {
-    const r = crearRng(42);
-    const tipos = [0, 1, 2].map((i) => ({ ventanas: texturaVentanas(10 + i), fachada: texturaFachada(20 + i), edificios: [] }));
-    for (let k = 0; k < 140; k++) {
-      const ang = r() * Math.PI * 2;
-      const dist = 50 + r() * 140;
-      const ancho = 7 + r() * 12, prof = 7 + r() * 12;
-      const alto = -30 + r() * (dist > 110 ? 150 : 75);
-      tipos[k % 3].edificios.push({ x: Math.sin(ang) * dist, z: Math.cos(ang) * dist, ancho, prof, alto, rot: r() * 0.3 });
+function Obstaculo({ o, mats, modelos, calidad }) {
+  const contenido = useMemo(() => {
+    const g = new THREE.Group();
+    const add = (m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    switch (o.id) {
+      case "caseta-escalera": {
+        add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.ladrillo), 0, o.h / 2, 0);
+        add(new THREE.Mesh(cajaMetrica(o.ancho + 0.3, 0.14, o.prof + 0.3), mats.chapa), 0, o.h + 0.07, 0);
+        const puerta = pieza(modelos.rollershutter_door, "rollershutter_door_graffiti") ?? new THREE.Mesh(cajaMetrica(1.1, 2.4, 0.12).translate(0, 1.2, 0), mats.chapa);
+        puerta.position.set(-0.6, 0, o.prof / 2 + 0.01);
+        g.add(puerta);
+        const luz = pieza(modelos.security_light, "security_light");
+        if (luz) { luz.position.set(-0.6, 2.55, o.prof / 2 + 0.02); g.add(luz); }
+        break;
+      }
+      case "tanque-agua": {
+        const patas = 1.0, cuerpo = o.h - patas - 0.55;
+        for (const [px, pz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(new THREE.Mesh(cajaMetrica(0.16, patas, 0.16), mats.oxido), px * o.r * 0.62, patas / 2, pz * o.r * 0.62);
+        add(new THREE.Mesh(cajaMetrica(o.r * 1.6, 0.12, o.r * 1.6), mats.oxido), 0, patas, 0);
+        add(new THREE.Mesh(cilindroMetrico(o.r, o.r, cuerpo, 40), mats.oxido), 0, patas + cuerpo / 2, 0);
+        add(new THREE.Mesh(new THREE.ConeGeometry(o.r * 1.04, 0.55, 40), mats.chapa), 0, patas + cuerpo + 0.27, 0);
+        for (const t of [0.2, 0.5, 0.8]) add(new THREE.Mesh(new THREE.TorusGeometry(o.r + 0.015, 0.03, 6, 48).rotateX(Math.PI / 2), mats.oxido), 0, patas + cuerpo * t, 0);
+        break;
+      }
+      case "equipos-ac": {
+        add(new THREE.Mesh(cajaMetrica(o.ancho, 0.18, o.prof), mats.hormigon), 0, 0.09, 0);
+        ["exterior_aircon_unit", "exterior_aircon_unit_rusted"].forEach((n, i) => {
+          const u = pieza(modelos.exterior_aircon_unit, n);
+          if (!u) { add(new THREE.Mesh(cajaMetrica(o.ancho * 0.8, o.h - 0.2, o.prof / 2 - 0.15), mats.chapa), 0, 0.18 + (o.h - 0.2) / 2, (i - 0.5) * o.prof / 2); return; }
+          const t = u.userData.tamano;
+          const esc = Math.min((o.h - 0.18) / t.y, (o.prof / 2 - 0.1) / t.x);
+          u.scale.setScalar(esc);
+          u.rotation.y = -Math.PI / 2; // rejilla mirando a la arena (−X)
+          u.position.set(0, 0.18, (i - 0.5) * o.prof / 2);
+          g.add(u);
+        });
+        break;
+      }
+      case "conductos": {
+        const tramos = Math.floor(o.prof / 0.6);
+        for (let i = 0; i < tramos; i++) {
+          const t = pieza(modelos.modular_airduct_rectangular_01, "modular_airduct_rectangular_01_single_01") ?? new THREE.Mesh(cajaMetrica(0.66, 0.52, 0.6).translate(0, 0.26, 0), mats.chapa);
+          t.position.set(0, 0.38, -o.prof / 2 + 0.3 + i * 0.6 + (o.prof - tramos * 0.6) / 2);
+          g.add(t);
+          if (i % 3 === 0) add(new THREE.Mesh(cajaMetrica(0.75, 0.38, 0.08), mats.oxido), 0, 0.19, t.position.z);
+        }
+        break;
+      }
+      case "chimenea":
+        add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.ladrillo), 0, o.h / 2, 0);
+        add(new THREE.Mesh(cajaMetrica(o.ancho + 0.16, 0.14, o.prof + 0.16), mats.hormigon), 0, o.h + 0.07, 0);
+        add(new THREE.Mesh(cilindroMetrico(0.22, 0.22, 0.6, 16), mats.oxido), 0, o.h + 0.44, 0);
+        break;
+      case "claraboya": {
+        add(new THREE.Mesh(cajaMetrica(o.ancho, 0.35, o.prof), mats.hormigon), 0, 0.175, 0);
+        const vidrio = new THREE.MeshPhysicalMaterial({ color: "#9fc7e6", roughness: 0.08, metalness: 0.1, transmission: calidad === "alta" ? 0.6 : 0, transparent: true, opacity: 0.6, envMapIntensity: 1.5 });
+        add(new THREE.Mesh(new THREE.BoxGeometry(o.ancho - 0.2, o.h - 0.35, o.prof - 0.2), vidrio), 0, 0.35 + (o.h - 0.35) / 2, 0);
+        break;
+      }
+      case "caja-electrica": {
+        const c = pieza(modelos.utility_box_02, "utility_box_02");
+        if (!c) { add(new THREE.Mesh(cajaMetrica(o.ancho, o.h, o.prof), mats.chapa), 0, o.h / 2, 0); break; }
+        const t = c.userData.tamano;
+        c.scale.setScalar(Math.min(o.ancho / t.x, o.h / t.y));
+        c.rotation.y = Math.PI;
+        g.add(c);
+        break;
+      }
+      default:
+        add(new THREE.Mesh(esCaja(o) ? cajaMetrica(o.ancho, o.h, o.prof) : cilindroMetrico(o.r, o.r, o.h), mats.hormigon), 0, o.h / 2, 0);
     }
-    return tipos;
-  }, []);
-  return grupos.map((g, i) => <GrupoEdificios key={i} {...g} />);
+    return g;
+  }, [o, mats, modelos, calidad]);
+  return <primitive object={contenido} position={[o.x, 0, o.z]} />;
 }
 
-function GrupoEdificios({ ventanas, fachada, edificios }) {
-  const ref = useRef();
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    edificios.forEach((b, i) => {
-      q.setFromEuler(e.set(0, b.rot, 0));
-      m.compose(new THREE.Vector3(b.x, b.alto / 2 - 40, b.z), q, new THREE.Vector3(b.ancho, b.alto + 80, b.prof));
-      ref.current.setMatrixAt(i, m);
+// Elementos fuera de la zona de combate: reflectores, papeleras, escalera de incendio.
+function Decoracion({ L, modelos, mats, calidad }) {
+  const grupo = useMemo(() => {
+    const g = new THREE.Group();
+    const r = crearRng(9);
+    // Reflectores en tres esquinas, apuntando al centro.
+    [[-1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => {
+      const f = pieza(modelos.flood_lights, i % 2 ? "flood_lights_floor_double_b_light_01" : "flood_lights_floor_single_a_light");
+      if (!f) return;
+      f.scale.setScalar(2.2);
+      f.position.set(sx * (L / 2 - 1.4), 0, sz * (L / 2 - 1.4));
+      f.lookAt(0, 0, 0);
+      g.add(f);
     });
-    ref.current.instanceMatrix.needsUpdate = true;
-  }, [edificios]);
-  const mat = useMemo(() => {
-    ventanas.repeat.set(1, 4); fachada.repeat.set(1, 4);
-    return new THREE.MeshStandardMaterial({ map: fachada, emissiveMap: ventanas, emissive: "#ffffff", emissiveIntensity: 1.1, roughness: 0.75, metalness: 0.2 });
-  }, [ventanas, fachada]);
+    for (let i = 0; i < 3; i++) {
+      const t = pieza(modelos.metal_trash_can, i % 2 ? "metal_trash_can_rust" : "metal_trash_can");
+      if (!t) continue;
+      t.position.set(L / 2 - 1.2, 0, -6 + i * 1.1 + r() * 0.3);
+      t.rotation.y = r() * 6;
+      g.add(t);
+    }
+    return g;
+  }, [L, modelos]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, edificios.length]} material={mat}>
-      <boxGeometry args={[1, 1, 1]} />
-    </instancedMesh>
-  );
-}
-
-function Antenas() {
-  return (
-    <group position={[11, 0, -11]}>
-      <mesh position={[0, 3.5, 0]} castShadow><cylinderGeometry args={[0.06, 0.09, 7, 8]} /><meshStandardMaterial color="#9aa1ab" metalness={0.8} roughness={0.3} /></mesh>
-      <mesh position={[0, 7.1, 0]}><sphereGeometry args={[0.12, 12, 8]} /><meshStandardMaterial color="#ff3b3b" emissive="#ff3b3b" emissiveIntensity={3} /></mesh>
-    </group>
+    <>
+      <primitive object={grupo} />
+      {calidad === "alta" && (
+        <>
+          <spotLight position={[-L / 2 + 1.6, 1.2, -L / 2 + 1.6]} angle={0.6} penumbra={0.6} intensity={60} distance={40} color="#fff1d6" />
+          <spotLight position={[L / 2 - 1.6, 1.2, L / 2 - 1.6]} angle={0.6} penumbra={0.6} intensity={60} distance={40} color="#fff1d6" />
+        </>
+      )}
+      <pointLight position={[-9.5 - 0.6, 2.4, -8.5 + 1.9]} intensity={6} distance={7} color="#ffe2b0" />
+    </>
   );
 }

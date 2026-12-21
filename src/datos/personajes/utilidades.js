@@ -34,6 +34,7 @@ export function ataque(id, props) {
     invulnerable: null,      // [desde, hasta]
     definitivo: false,
     rastreo: 6,              // frames iniciales en los que corrige la orientación hacia el objetivo
+    cooldown: 0,             // frames hasta poder repetir la habilidad (Q/E/F)
     movil: 0,                // fracción de la velocidad de caminar que se conserva durante el ataque
     avance3D: false,         // el avance sigue la mira en 3D (habilidades de movilidad)
     gravedadAerea: 0.25,     // los ataques aéreos “suspenden” al atacante

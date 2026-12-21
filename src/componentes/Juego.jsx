@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import { Simulacion } from "../juego/motor/Simulacion.js";
 import { Entrada } from "../juego/motor/Entrada.js";
@@ -8,6 +9,7 @@ import { IACpu } from "../juego/inteligencia-artificial/IACpu.js";
 import { CamaraCombate } from "../juego/camara/CamaraCombate.jsx";
 import { Reticula } from "../juego/camara/Reticula.jsx";
 import { AzoteaNY } from "../juego/escenarios/AzoteaNY.jsx";
+import { AzoteaBasica, RespaldoEscenario } from "../juego/escenarios/AzoteaBasica.jsx";
 import { VistaLuchador } from "../juego/personajes/VistaLuchador.jsx";
 import { Efectos } from "../juego/efectos/Efectos.jsx";
 import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
@@ -42,10 +44,31 @@ function crearContexto(dificultad, config) {
   };
 }
 
+// Expone renderer/escena para medir rendimiento en pruebas automatizadas.
+function GanchoDepuracion() {
+  const { gl, scene, camera, setFrameloop } = useThree();
+  useEffect(() => { window.__three = { gl, scene, camera, setFrameloop }; }, [gl, scene, camera, setFrameloop]);
+  return null;
+}
+
+// Pantalla de carga con progreso real (archivos del gestor de carga de three.js).
+function PantallaCarga() {
+  const { active, progress, item, loaded, total } = useProgress();
+  const [visible, setVisible] = useState(true);
+  useEffect(() => { if (!active && progress >= 100) { const t = setTimeout(() => setVisible(false), 250); return () => clearTimeout(t); } setVisible(true); }, [active, progress]);
+  if (!visible) return null;
+  return (
+    <div className="pantalla-carga">
+      <div>CARGANDO ESCENARIO Y PERSONAJES · {Math.round(progress)}%<i><b style={{ width: `${progress}%` }} /></i><small>{loaded}/{total} · {item?.split("/").pop()}</small></div>
+    </div>
+  );
+}
+
 export function Juego() {
   const juego = useRef(null);
   const colisionables = useRef([]);
   const dificultad = useHud((s) => s.dificultad);
+  const calidad = useHud((s) => s.config?.calidad ?? "alta");
   const [luchadores, setLuchadores] = useState([]);
 
   if (!juego.current) {
@@ -61,9 +84,10 @@ export function Juego() {
     juego.current.entrada = new Entrada({
       objetivo: window, lienzo, config: useHud.getState().config,
       // Perder el puntero (Esc, alt-tab) en pleno combate pausa el juego.
-      onBloqueoPuntero: (bloqueado) => {
+      onBloqueoPuntero: (bloqueado, sinSoporte = false) => {
         const h = useHud.getState();
-        if (!bloqueado && !h.pausa && juego.current.sim.fase !== "fin") h.set({ pausa: true });
+        h.set({ punteroBloqueado: bloqueado || sinSoporte, sinPointerLock: sinSoporte });
+        if (!bloqueado && !sinSoporte && !h.pausa && juego.current.sim.fase !== "fin") h.set({ pausa: true });
       },
     });
     juego.current.reanudar = () => { useHud.getState().set({ pausa: false }); juego.current.entrada.pedirBloqueo(); };
@@ -91,13 +115,18 @@ export function Juego() {
     <>
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={calidad === "baja" ? 0.75 : calidad === "media" ? 1 : [1, 1.5]}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 50, near: 0.1, far: 900, position: [0, 5, -12] }}
-        onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; iniciarEntrada(gl.domElement); }}
+        onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.2; iniciarEntrada(gl.domElement); }}
       >
         <BucleJuego juego={juego} onRelevo={sincronizarVistas} />
-        <AzoteaNY escenario={AZOTEA_NY} colisionables={colisionables} />
+        <GanchoDepuracion />
+        <RespaldoEscenario respaldo={<AzoteaBasica escenario={AZOTEA_NY} colisionables={colisionables} />}>
+          <Suspense fallback={null}>
+            <AzoteaNY escenario={AZOTEA_NY} colisionables={colisionables} calidad={calidad} />
+          </Suspense>
+        </RespaldoEscenario>
         {luchadores.map((l) => (
           <VistaLuchador key={l.id + l.def.id} juego={juego} id={l.id} def={l.def} color={COLOR_EQUIPO[l.equipo]} />
         ))}
@@ -107,6 +136,7 @@ export function Juego() {
         <CamaraCombate juego={juego} colisionables={colisionables} />
       </Canvas>
       <CapaComic juego={juego} />
+      <PantallaCarga />
       <HUD onReiniciar={reiniciar} juego={juego} />
     </>
   );
