@@ -1,5 +1,5 @@
 import json, os, sys, urllib.request
-BASE="/home/claude/mmc/assets-fuente/escenario"
+BASE="assets-fuente/escenario"  # ejecutar desde la raíz del proyecto
 UA={"User-Agent":"MarvelMultiverseClash-dev/0.4 (prototipo; descarga de assets CC0)"}
 def abrir(url): return urllib.request.urlopen(urllib.request.Request(url, headers=UA))
 def get(url, dest):
