@@ -1,3 +1,4 @@
 node_modules
 dist
 assets-fuente/*.glb
+assets-fuente/escenario/
