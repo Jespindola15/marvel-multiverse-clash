@@ -51,7 +51,7 @@ export class Entrada {
       if (e.target !== this.lienzo && !this.capturando) return;
       e.preventDefault();
       // El primer clic sobre el lienzo solo captura el puntero (no dispara).
-      if (!this.capturando && !this.bloqueado) { this.pedirBloqueo(); return; }
+      if (!this.capturando && !this.bloqueado && !this.sinBloqueo) { this.pedirBloqueo(); return; }
       pulsar(`Mouse${e.button}`, e);
     };
     this.onMouseUp = (e) => {
@@ -59,11 +59,13 @@ export class Entrada {
       soltar(`Mouse${e.button}`);
     };
     this.onMouseMove = (e) => {
-      if (!this.bloqueado) return;
+      // Sin pointer lock (p. ej. dentro de un iframe que no lo permite) el ratón
+      // sobre el lienzo sigue moviendo la cámara.
+      if (!this.bloqueado && !(this.sinBloqueo && e.target === this.lienzo)) return;
       this.camara.dx += e.movementX * RAD_POR_PIXEL * this.config.sensibilidadX;
       this.camara.dy += e.movementY * RAD_POR_PIXEL * this.config.sensibilidadY * (this.config.invertirY ? -1 : 1);
     };
-    this.onWheel = (e) => { if (this.bloqueado) this.camara.zoom += Math.sign(e.deltaY) * 0.5; };
+    this.onWheel = (e) => { if (this.bloqueado || this.sinBloqueo) this.camara.zoom += Math.sign(e.deltaY) * 0.5; };
     this.onContext = (e) => e.preventDefault();
     this.onCambioBloqueo = () => {
       this.bloqueado = !!this.lienzo && document.pointerLockElement === this.lienzo;
@@ -108,11 +110,15 @@ export class Entrada {
 
   pedirBloqueo() {
     const l = this.lienzo;
-    if (!l?.requestPointerLock) return;
+    const sinSoporte = () => { this.sinBloqueo = true; this.onBloqueoPuntero?.(false, true); };
+    if (!l?.requestPointerLock) return sinSoporte();
+    const plan = () => { try { const r = l.requestPointerLock(); r?.catch?.(sinSoporte); } catch { sinSoporte(); } };
     try {
       const r = l.requestPointerLock({ unadjustedMovement: true });
-      if (r?.catch) r.catch(() => { try { l.requestPointerLock(); } catch { /* sin soporte */ } });
-    } catch { try { l.requestPointerLock(); } catch { /* sin soporte */ } }
+      r?.catch?.(plan);
+    } catch { plan(); }
+    // Algunos iframes ignoran la petición sin error: si no se bloqueó en 600 ms, modo libre.
+    setTimeout(() => { if (!this.bloqueado) sinSoporte(); }, 600);
   }
   liberarBloqueo() { if (document.pointerLockElement) document.exitPointerLock(); }
 

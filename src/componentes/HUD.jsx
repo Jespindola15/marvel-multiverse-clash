@@ -85,7 +85,7 @@ export function HUD({ onReiniciar, juego }) {
   return (
     <div className="hud-raiz">
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">M</span><div><b>MARVEL MULTIVERSE CLASH</b><small>COMBAT PROTOTYPE · BUILD 0.2 · FASE 1</small></div></div>
+        <div className="brand"><span className="brand-mark">M</span><div><b>MARVEL MULTIVERSE CLASH</b><small>COMBAT PROTOTYPE · BUILD 0.3</small></div></div>
         <div className="match-tag">AZOTEA · NUEVA YORK <i /></div>
       </header>
 

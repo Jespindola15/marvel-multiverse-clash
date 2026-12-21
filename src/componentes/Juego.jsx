@@ -61,9 +61,10 @@ export function Juego() {
     juego.current.entrada = new Entrada({
       objetivo: window, lienzo, config: useHud.getState().config,
       // Perder el puntero (Esc, alt-tab) en pleno combate pausa el juego.
-      onBloqueoPuntero: (bloqueado) => {
+      onBloqueoPuntero: (bloqueado, sinSoporte = false) => {
         const h = useHud.getState();
-        if (!bloqueado && !h.pausa && juego.current.sim.fase !== "fin") h.set({ pausa: true });
+        h.set({ punteroBloqueado: bloqueado || sinSoporte, sinPointerLock: sinSoporte });
+        if (!bloqueado && !sinSoporte && !h.pausa && juego.current.sim.fase !== "fin") h.set({ pausa: true });
       },
     });
     juego.current.reanudar = () => { useHud.getState().set({ pausa: false }); juego.current.entrada.pedirBloqueo(); };

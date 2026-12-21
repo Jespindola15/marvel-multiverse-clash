@@ -91,7 +91,7 @@ function publicar(J, sim, gl) {
       estadisticas: { ...l.estadisticas },
     })),
     intencionIA: J.ia.intencion,
-    punteroBloqueado: J.entrada.bloqueado,
+    punteroBloqueado: J.entrada.bloqueado || !!J.entrada.sinBloqueo,
     rendimiento: { fps: Math.round(J.fps), msSim: J.msSim, llamadas: gl.info.render.calls, triangulos: gl.info.render.triangles },
   });
 }
