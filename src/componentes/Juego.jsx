@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import { Simulacion } from "../juego/motor/Simulacion.js";
 import { Entrada } from "../juego/motor/Entrada.js";
@@ -79,13 +78,43 @@ function GanchoDepuracion() {
   return null;
 }
 
-// Pantalla de carga con progreso real (archivos del gestor de carga de three.js).
+// Pantalla de carga con progreso real (gestor de carga de three.js). El progreso se lee
+// del gestor una vez por cuadro (no con un setState por archivo): con los recursos ya
+// precargados, decenas de archivos terminan en el mismo instante y un estado por evento
+// provocaba actualizaciones anidadas de React ("Maximum update depth").
+function leerGestor() {
+  const g = THREE.DefaultLoadingManager;
+  return g.__mmc ?? { activo: false, cargados: 0, total: 0, item: "" };
+}
+if (!THREE.DefaultLoadingManager.__mmcInstalado) {
+  const g = THREE.DefaultLoadingManager;
+  g.__mmcInstalado = true;
+  const previo = { start: g.onStart, progress: g.onProgress, load: g.onLoad };
+  g.__mmc = { activo: false, cargados: 0, total: 0, item: "" };
+  g.onStart = (item, cargados, total) => { g.__mmc = { activo: true, cargados, total, item }; previo.start?.(item, cargados, total); };
+  g.onProgress = (item, cargados, total) => { g.__mmc = { activo: cargados < total, cargados, total, item }; previo.progress?.(item, cargados, total); };
+  g.onLoad = () => { g.__mmc = { ...g.__mmc, activo: false }; previo.load?.(); };
+}
 function PantallaCarga() {
-  const { active, progress, item, loaded, total } = useProgress();
+  const [estado, setEstado] = useState(leerGestor);
   const [visible, setVisible] = useState(true);
-  // loaded puede superar a total cuando dos componentes comparten una descarga en curso (el
-  // gestor de three cuenta un fin extra y nunca emite onLoad): se considera terminado igual.
-  useEffect(() => { if ((!active || loaded >= total) && progress >= 100) { const t = setTimeout(() => setVisible(false), 250); return () => clearTimeout(t); } setVisible(true); }, [active, progress, loaded, total]);
+  useEffect(() => {
+    let id, vivo = true, quietoDesde = null;
+    const tick = () => {
+      if (!vivo) return;
+      const e = leerGestor();
+      setEstado((a) => (a.cargados === e.cargados && a.total === e.total && a.activo === e.activo ? a : { ...e }));
+      // Terminado: sin descargas activas durante 400 ms (o cargados ≥ total).
+      const libre = e.total > 0 && (!e.activo || e.cargados >= e.total);
+      quietoDesde = libre ? quietoDesde ?? performance.now() : null;
+      if (quietoDesde && performance.now() - quietoDesde > 400) { setVisible(false); return; }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => { vivo = false; cancelAnimationFrame(id); };
+  }, []);
+  const loaded = estado.cargados, total = estado.total, item = estado.item;
+  const progress = total ? Math.min(100, (loaded / total) * 100) : 0;
   if (!visible) return null;
   return (
     <div className="pantalla-carga">
