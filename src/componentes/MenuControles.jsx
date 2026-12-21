@@ -38,6 +38,7 @@ export function MenuControles({ juego, onCerrar }) {
           <input type="range" min="0.2" max="3" step="0.05" value={config.sensibilidadY} onChange={(e) => aplicar({ ...config, sensibilidadY: +e.target.value })} /></label>
         <label>Distancia de cámara <b>{config.distanciaCamara.toFixed(1)}</b>
           <input type="range" min="3.2" max="9" step="0.1" value={config.distanciaCamara} onChange={(e) => { aplicar({ ...config, distanciaCamara: +e.target.value }); juego.current.cam.zoom = +e.target.value; }} /></label>
+        <label className="check"><input type="checkbox" checked={config.invertirX} onChange={(e) => aplicar({ ...config, invertirX: e.target.checked })} /> Invertir eje X</label>
         <label className="check"><input type="checkbox" checked={config.invertirY} onChange={(e) => aplicar({ ...config, invertirY: e.target.checked })} /> Invertir eje Y</label>
         <label className="check"><input type="checkbox" checked={config.lockInicial} onChange={(e) => aplicar({ ...config, lockInicial: e.target.checked })} /> Empezar con lock-on</label>
       </div>

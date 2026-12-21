@@ -15,7 +15,11 @@ export function PersonajeGLB({ def, obtener }) {
     c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     return c;
   }, [gltf.scene]);
-  const ctrl = useMemo(() => new ControladorAnimacion(escena, gltf.animations, def.modelo.animaciones), [escena, gltf.animations, def]);
+  const ctrl = useMemo(() => {
+    const c = new ControladorAnimacion(escena, gltf.animations, def.modelo.animaciones);
+    c.prepararHuesos(escena);
+    return c;
+  }, [escena, gltf.animations, def]);
   const estilo = useHud((s) => s.config?.estiloComic ?? false);
 
   useEffect(() => { aplicarEstilo(escena, estilo); }, [escena, estilo]);
@@ -35,6 +39,8 @@ export function PersonajeGLB({ def, obtener }) {
     if (!l) return;
     ctrl.seguir(l);
     ctrl.actualizar(Math.min(dt, 0.05), l.hitstop > 0);
+    ctrl.capaReaccion(l);
+    if ((ctrl.cuadro = (ctrl.cuadro ?? 0) + 1) % 10 === 0) ctrl.validar(l);
   });
 
   return <primitive object={escena} scale={def.modelo.escala ?? 1} rotation={[0, def.modelo.rotacionY ?? 0, 0]} />;

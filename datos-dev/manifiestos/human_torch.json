@@ -1,0 +1,727 @@
+{
+ "id": "human_torch",
+ "archivo": "human_torch__marvel_rivals.glb",
+ "bytes": 56843964,
+ "sha256": "0fb89b3473834a5df5d9c08319742214a6f194a66b3da75ec8a780c5dff5d3cd",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 11,
+ "triangulos": 74196,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 272,
+  "principales": {
+   "raiz": {
+    "hueso": "root_2",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_3",
+    "reposo": [
+     0.045,
+     1.243,
+     0
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_4",
+    "reposo": [
+     0.046,
+     1.29,
+     0.035
+    ]
+   },
+   "cabeza": {
+    "hueso": "Head_123",
+    "reposo": [
+     0.065,
+     1.771,
+     -0.063
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_69",
+    "reposo": [
+     -0.087,
+     1.27,
+     -0.397
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_12",
+    "reposo": [
+     -0.124,
+     1.612,
+     0.367
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_236",
+    "reposo": [
+     -0.066,
+     0.779,
+     -0.06
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_215",
+    "reposo": [
+     -0.149,
+     0.336,
+     0.116
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_89",
+    "reposo": [
+     -0.2,
+     1.298,
+     -0.363
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_33",
+    "reposo": [
+     -0.18,
+     1.72,
+     0.359
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_r",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_r",
+   "ik_spine"
+  ],
+  "dedos": 39
+ },
+ "escala": {
+  "altoReposo": 1.835,
+  "suelo": 0.001
+ },
+ "orientacion": "-X (rotar +90°)",
+ "materiales": [
+  {
+   "nombre": "MI_1017001_Hair_Cup.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1017001_Hair1.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1017001_Eyesother_1daf1b44.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1017001_Eyes.002",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1017001_Eyeshighlight.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1017001_Body.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1017001_Body2.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1017001_Head.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1017001_Body_Logo.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1017001_Hair_Cup2.001",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "MI_1017001_Mouth",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 653
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1830
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 240
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1175
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1771
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 48
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1830
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 709
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1830
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 11
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 24
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1830
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1558
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2412
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 4315
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 141
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1177
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2146
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 3593
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 96
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 366
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 158
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 385
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 19
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 532
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1069
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2204
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 43
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 219
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1830
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 124
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 126
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 236
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 59
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "WeaponPoint_L",
+  "weapon_r",
+  "WeaponPoint",
+  "ik_hand_gun_l",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 17,
+  "porCategoria": {
+   "Emotes": 2,
+   "Reacciones": 1,
+   "Estados externos": 1,
+   "Locomoción": 1,
+   "Habilidades": 3,
+   "Otros": 9
+  },
+  "clips": [
+   {
+    "nombre": "101731_FlowFlame_Loop_F",
+    "duracion": 2.333,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "101731_FlowFlame_End_F",
+    "duracion": 1.75,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "Emote_10175002020",
+    "duracion": 7.708,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Emote_10170012010",
+    "duracion": 5.25,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "Idle_C",
+    "duracion": 6.083,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Lobby_Stand_Idle",
+    "duracion": 12.5,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "101761_Supernova",
+    "duracion": 3.083,
+    "categoria": "Habilidades"
+   },
+   {
+    "nombre": "Giddiness",
+    "duracion": 4,
+    "categoria": "Reacciones"
+   },
+   {
+    "nombre": "HoverToFull",
+    "duracion": 7.25,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Half_Idle",
+    "duracion": 12.5,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Half_Personality",
+    "duracion": 6.083,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Stand_Choice",
+    "duracion": 1.833,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Stand_Drag",
+    "duracion": 2.5,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Stand_Personality",
+    "duracion": 6.875,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Toggle_Half",
+    "duracion": 2.5,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Lobby_Toggle_Stand",
+    "duracion": 2.25,
+    "categoria": "Otros"
+   },
+   {
+    "nombre": "Sleep",
+    "duracion": 5.333,
+    "categoria": "Estados externos"
+   }
+  ]
+ },
+ "animacionesFaltantes": [
+  "caminar",
+  "correr",
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

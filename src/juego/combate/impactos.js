@@ -78,8 +78,17 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   victima.vel.z = (direccion.z * g.empuje.h) / peso;
   let vy = g.empuje.v;
   if (!victima.enSuelo && vy === 0) vy = 2.5; // mantener a la víctima en el aire
+  if (victima.hp <= 0 && vy <= 0 && victima.enSuelo) vy = 4.5; // el golpe final siempre levanta y derriba
   if (vy !== 0) victima.vel.y = vy / Math.sqrt(peso);
 
+  // Datos para la reacción visual: intensidad y lado del golpe (antes de reorientar).
+  victima.golpeFuerte = g.hitstop >= 8 || Math.abs(g.empuje.h) >= 5 || g.lanza || g.derriba;
+  {
+    const s = Math.sin(victima.yaw), c = Math.cos(victima.yaw);
+    // dirección DESDE la que llega el golpe, en coordenadas locales (x + = izquierda, y + = delante)
+    const ox = -direccion.x, oz = -direccion.z;
+    victima.ladoGolpe = { x: ox * c - oz * s, y: ox * s + oz * c };
+  }
   // Orientar a la víctima hacia el golpe para que las reacciones se lean bien.
   victima.yaw = Math.atan2(-direccion.x, -direccion.z);
 

@@ -2,8 +2,8 @@ import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { interpolarPos } from "../personajes/interpolacion.js";
+import { adelanteCamara, derechaCamara, girarPitch, girarYaw } from "./controlCamara.js";
 
-const PITCH_MIN = -0.55, PITCH_MAX = 1.15;   // + = cámara arriba mirando hacia abajo
 const LIMITE_OFFSET_LOCK = 1.1;
 const ZOOM_MIN = 3.2, ZOOM_MAX = 9;
 const HOMBRO = 0.62;
@@ -28,7 +28,7 @@ export function CamaraCombate({ juego, colisionables }) {
     if (!sim) return;
     const dt = Math.min(dtReal, 0.05);
     const S = s.current;
-    const yo = sim.luchadores.find((l) => l.equipo === 0);
+    const yo = sim.activo(0);
     if (!yo) return;
     const rival = sim.objetivoDe(yo);
     const p = interpolarPos(yo, alpha);
@@ -37,7 +37,7 @@ export function CamaraCombate({ juego, colisionables }) {
 
     const { dx, dy, zoom } = J.entrada?.consumirCamara() ?? { dx: 0, dy: 0, zoom: 0 };
     cam.zoom = THREE.MathUtils.clamp(cam.zoom + zoom, ZOOM_MIN, ZOOM_MAX);
-    cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy, PITCH_MIN, PITCH_MAX);
+    cam.pitch = girarPitch(cam.pitch, dy);
 
     // Pivote que sigue al jugador (suavizado leve: evita tirones sin añadir lag de giro).
     const objetivoPivote = v.set(p.x, p.y + alto, p.z);
@@ -50,18 +50,19 @@ export function CamaraCombate({ juego, colisionables }) {
       const sep = Math.hypot(t.x - p.x, t.z - p.z);
       const yawLinea = Math.atan2(t.x - p.x, t.z - p.z);
       if (!S.iniciada || sep > 1.1) S.yawLock = lerpAngulo(S.yawLock, yawLinea, S.iniciada ? 1 - Math.exp(-dt * 7) : 1);
-      cam.offset = THREE.MathUtils.clamp(cam.offset + dx, -LIMITE_OFFSET_LOCK, LIMITE_OFFSET_LOCK);
+      cam.offset = THREE.MathUtils.clamp(girarYaw(cam.offset, dx), -LIMITE_OFFSET_LOCK, LIMITE_OFFSET_LOCK);
       if (Math.abs(dx) < 1e-5) cam.offset *= 1 - Math.min(1, dt * 0.8);
       yaw = S.yawLock + cam.offset;
       cam.yawLibre = yaw;
     } else {
-      cam.yawLibre += dx;
+      cam.yawLibre = girarYaw(cam.yawLibre, dx);
       yaw = cam.yawLibre;
       S.yawLock = yaw; cam.offset = 0;
     }
     const pitch = cam.pitch;
-    const fw = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    const derecha = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+    const f0 = adelanteCamara(yaw, pitch), d0 = derechaCamara(yaw);
+    const fw = new THREE.Vector3(f0.x, f0.y, f0.z);
+    const derecha = new THREE.Vector3(d0.x, d0.y, d0.z);
 
     let posObj, miraObj, fov;
     const cin = sim.cinematica;

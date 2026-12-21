@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.3 (Fase 1 + control Arena Fighter + Venom)
+# Marvel Multiverse Clash — Build 0.4 (correcciones + escenario real + HUD)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -7,31 +7,13 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ```bash
 npm install
 npm run dev          # juego: http://localhost:5173  ·  visor de animaciones: /visor.html
-npm test             # 31 tests de simulación (frame data, IA, rollback, Venom)
+npm test             # 42 tests de simulación (frame data, IA, rollback, Venom, cámara, equipos)
 npm run build
 ```
 Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y pausa el juego.
 
-## Controles (remapeables en Pausa → Controles y sensibilidad)
-| Acción | Por defecto |
-|---|---|
-| Mover (relativo a la cámara) | W A S D |
-| Cámara / mira | Ratón · rueda = zoom · Ctrl = cambiar hombro |
-| Ataque ligero (cadena) | Clic izquierdo |
-| Ataque pesado / lanzador | Clic derecho |
-| Habilidad 1 · proyectil direccional | Q |
-| Habilidad 2 · área | E |
-| Habilidad 3 · movilidad (sigue la mira en 3D) | R |
-| Definitivo (100 de energía) | F |
-| Dash / esquiva · mantener = correr | Shift · botón lateral ◀ |
-| Agarre | Botón lateral ▶ · G |
-| Salto · doble salto · mantener = propulsión | Espacio |
-| Bloquear (a tiempo = contraataque) | C |
-| Lock-on opcional | Clic central · T |
-| Relevo de equipo | X |
-| Hitboxes / ayuda / pausa | 0 / H / P o Esc |
-
-Joystick (mapeo estándar): stick izquierdo mover, derecho cámara, A salto, X/Y ligero/pesado, B habilidad 1, RT esquiva, RB bloqueo, LT definitivo, LB agarre, R3 lock-on.
+## Controles (v0.4 · remapeables en Pausa → Controles y cámara)
+WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
 
 ## Personajes
 - **Venom** — modelo definitivo GLB con 263 huesos y animaciones originales. Ver `docs/VENOM.md`.
@@ -58,3 +40,9 @@ Jugador, CPU y (en el futuro) red controlan a los luchadores con el mismo comand
 ## Licencias
 `assets-fuente/venom__marvel_rivals.glb` es un recurso de Marvel Rivals (NetEase / Marvel) y solo sirve para pruebas internas.
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
+
+## Documentación
+- `docs/CAMBIOS-0.4.md`: qué se corrigió en la 0.4 y cómo se verificó.
+- `docs/ESCENARIO.md`: recursos CC0, pipeline KTX2/meshopt y composición de la azotea.
+- `docs/VENOM.md`: integración del primer personaje con modelo definitivo.
+- `datos-dev/manifiestos/`: manifiesto de recursos de los 13 modelos del roster (`RESUMEN.md`).

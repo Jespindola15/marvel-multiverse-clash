@@ -1,0 +1,437 @@
+{
+ "id": "wolverine",
+ "archivo": "wolverine_-_marvel_rivals_-_animated.glb",
+ "bytes": 26362900,
+ "sha256": "fabf23ac61b2ebf8d9fcdc10a57db2b6261477c22d4ab651614ce6183851932e",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 6,
+ "triangulos": 114006,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 366,
+  "principales": {
+   "raiz": {
+    "hueso": "root_364",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_354",
+    "reposo": [
+     0,
+     1.336,
+     -0.018
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_265",
+    "reposo": [
+     0,
+     1.428,
+     -0.015
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_244",
+    "reposo": [
+     0,
+     2.338,
+     -0.027
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_148",
+    "reposo": [
+     -0.779,
+     1.363,
+     -0.118
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_49",
+    "reposo": [
+     0.779,
+     1.363,
+     -0.118
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_326",
+    "reposo": [
+     -0.326,
+     0.256,
+     -0.145
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_286",
+    "reposo": [
+     0.326,
+     0.256,
+     -0.145
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_118",
+    "reposo": [
+     -0.693,
+     1.182,
+     -0.094
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_19",
+    "reposo": [
+     0.693,
+     1.182,
+     -0.094
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_r",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_r",
+   "ik_spine"
+  ],
+  "dedos": 38
+ },
+ "escala": {
+  "altoReposo": 2.691,
+  "suelo": 0.006
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "MI_1049800_Equip_02",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1049800_Equip_01",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1049800_Hair_03",
+   "metal": 0,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1049800_Equip_03",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1049800_Head",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1049800_Tooth",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1171
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 623
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1018
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 639
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1393
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 5
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 3452
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 122
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 242
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 977
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 575
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1325
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 588
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 152
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1283
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 79
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 125
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    512,
+    512
+   ],
+   "kb": 236
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "claws_l_A_01",
+  "claws_l_A_02",
+  "claws_l_A_02_up",
+  "claws_l_A_02_dn",
+  "claws_l_A_03",
+  "claws_l_A_03_up",
+  "claws_l_A_03_dn",
+  "claws_l_B_01",
+  "claws_l_B_02",
+  "claws_l_B_03",
+  "claws_l_B_03_up",
+  "claws_l_B_03_dn",
+  "claws_l_B_02_dn",
+  "claws_l_B_02_up",
+  "claws_l_C_01",
+  "claws_l_C_02",
+  "claws_l_C_03",
+  "claws_l_C_03_dn",
+  "claws_l_C_03_up",
+  "claws_l_C_02_dn",
+  "claws_l_C_02_up",
+  "weapon_r",
+  "claws_r_A_01",
+  "claws_r_A_02",
+  "claws_r_A_02_up",
+  "claws_r_A_02_dn",
+  "claws_r_A_03",
+  "claws_r_A_03_up",
+  "claws_r_A_03_dn",
+  "claws_r_B_01",
+  "claws_r_B_02",
+  "claws_r_B_03",
+  "claws_r_B_03_up",
+  "claws_r_B_03_dn",
+  "claws_r_B_02_dn",
+  "claws_r_B_02_up",
+  "claws_r_C_01",
+  "claws_r_C_02",
+  "claws_r_C_03",
+  "claws_r_C_03_dn",
+  "claws_r_C_03_up",
+  "claws_r_C_02_dn",
+  "claws_r_C_02_up",
+  "ik_hand_gun_l",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 4,
+  "porCategoria": {
+   "Emotes": 1,
+   "Locomoción": 3
+  },
+  "clips": [
+   {
+    "nombre": "Walk_Fwd_C",
+    "duracion": 1.208,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Run_Fwd_C",
+    "duracion": 0.708,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Idle_C",
+    "duracion": 6.042,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Emote_10493002050",
+    "duracion": 7.375,
+    "categoria": "Emotes"
+   }
+  ]
+ },
+ "animacionesFaltantes": [
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

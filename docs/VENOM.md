@@ -51,3 +51,6 @@ Pausa → «Estilo cómic». Sombreado toon de 3 bandas conservando las texturas
 
 ## Licencia — leer antes de distribuir
 El archivo proviene de Marvel Rivals (NetEase Games / Marvel) vía Sketchfab. Es válido para pruebas internas, pero **no** para publicar ni distribuir el juego: para eso hace falta un modelo con licencia que lo permita o un acuerdo con los titulares. El pipeline es el mismo para cualquier GLB con licencia válida.
+
+## v0.4 — Reacciones a golpes (bug de "desaparición")
+Los clips `KnockOut_*` eran poses de cuerpo colapsado en el suelo y hacían que Venom pareciera desaparecer con cada golpe ligero. Las reacciones actuales y las mediciones están en `docs/CAMBIOS-0.4.md`. Los golpes normales ya no usan `KnockOut` ni `Dead`.

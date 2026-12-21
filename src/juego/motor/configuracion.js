@@ -5,6 +5,11 @@ const CLAVE = "mmc.configuracion.v1";
 export function cargarConfiguracion() {
   try {
     const guardada = JSON.parse(localStorage.getItem(CLAVE) ?? "null");
+    // Configuraciones de versiones anteriores: se conservan sensibilidad y opciones,
+    // pero el mapeo de teclas pasa a la distribución nueva (Q/E/F/R, laterales = asistencias).
+    if (guardada && (guardada.version ?? 3) < CONFIG_POR_DEFECTO.version) {
+      return { ...CONFIG_POR_DEFECTO, ...guardada, version: CONFIG_POR_DEFECTO.version, teclas: structuredClone(CONFIG_POR_DEFECTO.teclas) };
+    }
     if (guardada) return { ...CONFIG_POR_DEFECTO, ...guardada, teclas: { ...CONFIG_POR_DEFECTO.teclas, ...guardada.teclas } };
   } catch { /* almacenamiento no disponible o corrupto */ }
   return structuredClone(CONFIG_POR_DEFECTO);

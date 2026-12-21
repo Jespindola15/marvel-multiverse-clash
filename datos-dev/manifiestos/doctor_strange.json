@@ -1,0 +1,382 @@
+{
+ "id": "doctor_strange",
+ "archivo": "doctor_strange__marvel_rivals.glb",
+ "bytes": 10971352,
+ "sha256": "bf721a35857f73fcb50ba6b452e2586a926d783c479b8392e3920276aefc9be9",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 11,
+ "triangulos": 95158,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 476,
+  "principales": {
+   "raiz": {
+    "hueso": "root_04",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_05",
+    "reposo": [
+     0,
+     0.955,
+     0.083
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_06",
+    "reposo": [
+     0,
+     1.052,
+     0.085
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_0109",
+    "reposo": [
+     0,
+     1.626,
+     0.029
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_060",
+    "reposo": [
+     -0.475,
+     1,
+     0.053
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_014",
+    "reposo": [
+     0.475,
+     1,
+     0.053
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_0299",
+    "reposo": [
+     -0.208,
+     0.1,
+     -0.007
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_0279",
+    "reposo": [
+     0.209,
+     0.1,
+     -0.007
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_080",
+    "reposo": [
+     -0.406,
+     0.929,
+     0.041
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_033",
+    "reposo": [
+     0.406,
+     0.929,
+     0.041
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_l_end",
+   "ik_foot_r",
+   "ik_foot_r_end",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_l_end",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_l_end",
+   "ik_hand_r",
+   "ik_hand_r_end",
+   "ik_spine",
+   "ik_spine_end"
+  ],
+  "dedos": 48
+ },
+ "escala": {
+  "altoReposo": 0.637,
+  "suelo": -0.343
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "material_0",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_1",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_2",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_3",
+   "metal": 0,
+   "rugosidad": 0.8883176024370006,
+   "mapas": [],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_4",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_5",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_6",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_7",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_8",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_9",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_10",
+   "metal": 0,
+   "rugosidad": 0.8040408205773457,
+   "mapas": [],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 458
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 141
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 6
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 84
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    256,
+    256
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 648
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 702
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 999
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 767
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "weapon_l_end",
+  "weapon_r",
+  "weapon_r_end",
+  "Cape05_1",
+  "Cape05_2",
+  "Cape05_3",
+  "Cape05_4",
+  "Cape05_5",
+  "Cape05_6",
+  "Cape05_7",
+  "Cape05_8",
+  "Cape05_9",
+  "Cape05_10",
+  "Cape05_10_end",
+  "Cape04_1",
+  "Cape04_2",
+  "Cape04_3",
+  "Cape04_4",
+  "Cape04_5",
+  "Cape04_6",
+  "Cape04_7",
+  "Cape04_8",
+  "Cape04_9",
+  "Cape04_10",
+  "Cape04_10_end",
+  "Cape03_1",
+  "Cape03_2",
+  "Cape03_3",
+  "Cape03_4",
+  "Cape03_5",
+  "Cape03_6",
+  "Cape03_7",
+  "Cape03_8",
+  "Cape03_9",
+  "Cape03_10",
+  "Cape03_10_end",
+  "Cape02_1",
+  "Cape02_2",
+  "Cape02_3",
+  "Cape02_4",
+  "Cape02_5",
+  "Cape02_6",
+  "Cape02_7",
+  "Cape02_8",
+  "Cape02_9",
+  "Cape02_10",
+  "Cape02_10_end",
+  "Cape01_1",
+  "Cape01_2",
+  "Cape01_3",
+  "Cape01_4",
+  "Cape01_5",
+  "Cape01_6",
+  "Cape01_7",
+  "Cape01_8",
+  "Cape01_9",
+  "Cape01_10",
+  "Cape01_10_end",
+  "ik_hand_gun_l",
+  "ik_hand_gun_l_end",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 0,
+  "porCategoria": {},
+  "clips": []
+ },
+ "animacionesFaltantes": [
+  "idle",
+  "caminar",
+  "correr",
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko",
+  "victoria"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

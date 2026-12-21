@@ -1,0 +1,408 @@
+{
+ "id": "deadpool",
+ "archivo": "deadpool_-_marvel_rivals.glb",
+ "bytes": 21157816,
+ "sha256": "bcbdcda5d56f8540bccc5ebf2b229da60479187aaa3924614d9287aae3dc9ef9",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 8,
+ "triangulos": 134300,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 601,
+  "principales": {
+   "raiz": {
+    "hueso": "root_07",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_08",
+    "reposo": [
+     0,
+     1.066,
+     -0.004
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_09",
+    "reposo": [
+     0,
+     1.168,
+     -0.004
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_0137",
+    "reposo": [
+     0,
+     1.716,
+     -0.027
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_076",
+    "reposo": [
+     -0.476,
+     1.105,
+     0.041
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_017",
+    "reposo": [
+     0.476,
+     1.105,
+     0.041
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_0318",
+    "reposo": [
+     -0.266,
+     0.189,
+     -0.091
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_0290",
+    "reposo": [
+     0.266,
+     0.189,
+     -0.091
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_096",
+    "reposo": [
+     -0.427,
+     1.011,
+     0.037
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_037",
+    "reposo": [
+     0.427,
+     1.011,
+     0.037
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_l_end",
+   "ik_foot_r",
+   "ik_foot_r_end",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_l_end",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_l_end",
+   "ik_hand_r",
+   "ik_hand_r_end",
+   "ik_spine",
+   "ik_spine_end"
+  ],
+  "dedos": 48
+ },
+ "escala": {
+  "altoReposo": 0.501,
+  "suelo": -0.312
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "MI_1057001_Equip_01",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Equip_05",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Equip_02",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Equip_04",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Equip_03",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Weapon_03",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Weapon_01",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1057001_Weapon_02",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "Normal"
+   ],
+   "alfa": "OPAQUE"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 743
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 574
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 908
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 866
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 955
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 879
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1030
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1119
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1060
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 1042
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 614
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 516
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 734
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    1024,
+    1024
+   ],
+   "kb": 532
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "WeaponPoint_L",
+  "WeaponPoint_L_end",
+  "weapon_r",
+  "WeaponPoint",
+  "WeaponPoint_end",
+  "Katana_root",
+  "R_Katana_Handle",
+  "R_Katana_A1",
+  "R_Katana_A2",
+  "R_Katana_A3",
+  "R_Katana_A4",
+  "R_Katana_A5",
+  "R_Katana_A5_dn",
+  "R_Katana_A5_dn_end",
+  "R_Katana_A5_up",
+  "R_Katana_A5_up_end",
+  "R_Katana_A4_dn",
+  "R_Katana_A4_dn_end",
+  "R_Katana_A4_up",
+  "R_Katana_A4_up_end",
+  "R_Katana_A3_dn",
+  "R_Katana_A3_dn_end",
+  "R_Katana_A3_up",
+  "R_Katana_A3_up_end",
+  "R_Katana_A2_dn",
+  "R_Katana_A2_dn_end",
+  "R_Katana_A2_up",
+  "R_Katana_A2_up_end",
+  "R_Katana_A1_dn",
+  "R_Katana_A1_dn_end",
+  "R_Katana_A1_up",
+  "R_Katana_A1_up_end",
+  "L_Katana_Handle",
+  "L_Katana_A1",
+  "L_Katana_A2",
+  "L_Katana_A3",
+  "L_Katana_A4",
+  "L_Katana_A5",
+  "L_Katana_A5_dn",
+  "L_Katana_A5_dn_end",
+  "L_Katana_A5_up",
+  "L_Katana_A5_up_end",
+  "L_Katana_A4_dn",
+  "L_Katana_A4_dn_end",
+  "L_Katana_A4_up",
+  "L_Katana_A4_up_end",
+  "L_Katana_A3_dn",
+  "L_Katana_A3_dn_end",
+  "L_Katana_A3_up",
+  "L_Katana_A3_up_end",
+  "L_Katana_A2_dn",
+  "L_Katana_A2_dn_end",
+  "L_Katana_A2_up",
+  "L_Katana_A2_up_end",
+  "L_Katana_A1_dn",
+  "L_Katana_A1_dn_end",
+  "L_Katana_A1_up",
+  "L_Katana_A1_up_end",
+  "R_Katana_Pos",
+  "R_Katana_Pos_end",
+  "L_Katana_Pos",
+  "L_Katana_Pos_end",
+  "ik_hand_gun_l",
+  "ik_hand_gun_l_end",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 0,
+  "porCategoria": {},
+  "clips": []
+ },
+ "animacionesFaltantes": [
+  "idle",
+  "caminar",
+  "correr",
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko",
+  "victoria"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

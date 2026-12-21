@@ -1,0 +1,92 @@
+/* HUD v0.4: compacto, sin paneles opacos, centro despejado. Escala/opacidad configurables. */
+.hud-raiz{position:absolute;inset:0;pointer-events:none;font-family:Inter,system-ui,sans-serif}
+.hud-raiz button,.hud-raiz .modal,.hud-raiz input{pointer-events:auto}
+.hud-capa{position:absolute;inset:0;opacity:var(--opacidad,1)}
+.hud-capa>*{--s:var(--escala,1)}
+.sombra{text-shadow:0 1px 2px #000,0 0 8px #0008}
+
+/* --- lados superiores --- */
+.lado{position:absolute;top:16px;display:flex;gap:10px;align-items:flex-start;transform:scale(var(--s));width:330px}
+.lado.izq{left:18px;transform-origin:top left}
+.lado.der{right:18px;flex-direction:row-reverse;transform-origin:top right;text-align:right}
+.retrato{width:46px;height:46px;flex:none;display:grid;place-items:center;clip-path:polygon(18% 0,100% 0,82% 100%,0 100%);background:linear-gradient(135deg,#1fb8e6,#0d3b5e);box-shadow:inset 0 0 0 2px #ffffff40}
+.der .retrato{background:linear-gradient(135deg,#ff9b3d,#5e2a0d)}
+.retrato span{font:800 20px 'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 2px 0 #0006}
+.lado-info{flex:1;min-width:0}
+.lado-nombre{display:flex;justify-content:space-between;align-items:baseline;text-shadow:0 1px 2px #000}
+.der .lado-nombre{flex-direction:row-reverse}
+.lado-nombre b{font:800 17px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#fff}
+.lado-nombre small{font:700 12px 'Barlow Condensed',sans-serif;color:#dfe8f3}
+.vida{position:relative;height:9px;margin-top:3px;background:#0008;transform:skewX(-18deg);overflow:hidden;box-shadow:0 0 0 1px #ffffff26}
+.der .vida{transform:skewX(18deg)}
+.vida i{position:absolute;top:0;bottom:0;left:0}.der .vida i{left:auto;right:0}
+.vida .relleno{background:linear-gradient(90deg,#1fc6f5,#9af2ff);transition:width .08s}
+.der .vida .relleno{background:linear-gradient(270deg,#ff8a2b,#ffd27a)}
+.vida .relleno.critica{background:linear-gradient(90deg,#ff3b4f,#ff8a6b)!important;animation:latido .45s infinite alternate}
+.vida .rastro{background:#ff3b4fcc;transition:width .55s .4s ease-out}
+.guardia{height:2px;margin-top:3px;background:#0007}.guardia i{display:block;height:100%;background:#e8eef7cc}
+.der .guardia i{margin-left:auto}
+.pips{display:flex;gap:4px;margin-top:5px}.der .pips{flex-direction:row-reverse}
+.pip{position:relative;display:flex;align-items:center;gap:3px;height:18px;padding:0 5px;background:#0006;font:700 10px 'Barlow Condensed',sans-serif;color:#c9d6e8;box-shadow:inset 0 0 0 1px #ffffff1f}
+.pip.activo{color:#fff;box-shadow:inset 0 0 0 1px #ffffffaa}
+.pip.bloq{opacity:.35}.pip.caido{opacity:.45;text-decoration:line-through}
+.pip i{position:absolute;left:0;bottom:0;height:2px;background:#57e6a1}
+.pip kbd{min-width:0;padding:0 3px;margin:0;font:600 8px Inter;background:#ffffff1a;border:none}
+
+/* --- reloj --- */
+.reloj{position:absolute;top:12px;left:50%;transform:translateX(-50%) scale(var(--s));transform-origin:top center;text-align:center;text-shadow:0 2px 3px #000}
+.reloj b{display:block;font:800 38px/1 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:1px}
+.reloj b.urgente{color:#ff5b6e;animation:latido .5s infinite alternate}
+.reloj span{font:700 10px 'Barlow Condensed',sans-serif;letter-spacing:3px;color:#ffd88a}
+
+/* --- habilidades (inferior derecha) --- */
+.habilidades{position:absolute;right:18px;bottom:18px;display:flex;gap:6px;align-items:flex-end;transform:scale(var(--s));transform-origin:bottom right}
+.hab{position:relative;width:52px;height:52px;display:grid;place-items:center;background:linear-gradient(160deg,#1a2a40cc,#0a1220cc);clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);box-shadow:inset 0 0 0 1px #ffffff33}
+.hab svg{width:26px;height:26px;fill:none;stroke:#e8f2ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hab.off svg{stroke:#7c8aa0}
+.hab.def{width:60px;height:60px;background:linear-gradient(160deg,#4b3a14cc,#16100acc)}
+.hab.def svg{stroke:#ffd36b}
+.hab.listo{box-shadow:inset 0 0 0 2px #ffd36b;animation:brillo .6s infinite alternate}
+.hab kbd{position:absolute;left:4px;top:3px;margin:0;padding:0 3px;min-width:0;font:700 9px Inter;background:#000a;border:none}
+.hab small{position:absolute;right:6px;bottom:3px;font:700 9px Inter;color:#8fd3ff}
+.hab .cd{position:absolute;inset:0;display:grid;place-items:center}
+.hab .cd b{font:800 16px 'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.asistencias{display:flex;flex-direction:column;gap:4px;margin-right:4px}
+.asis{position:relative;display:flex;align-items:center;gap:4px;height:24px;padding:0 6px;background:#0a1220b3;font:700 11px 'Barlow Condensed',sans-serif;color:#dfe8f3;box-shadow:inset 0 0 0 1px #ffffff2a}
+.asis.off{opacity:.5}.asis kbd{margin:0;padding:0 3px;min-width:0;font:600 8px Inter;background:#ffffff1a;border:none}
+.asis em{font-style:normal;color:#ffcf6b}
+
+/* --- recursos (inferior centro) --- */
+.recursos{position:absolute;left:50%;bottom:16px;transform:translateX(-50%) scale(var(--s));transform-origin:bottom center;display:grid;gap:4px;justify-items:center}
+.definitivo{display:flex;align-items:center;gap:3px}
+.definitivo i{display:block;width:54px;height:7px;background:#0008;transform:skewX(-20deg);box-shadow:0 0 0 1px #ffffff26;overflow:hidden}
+.definitivo i b{display:block;height:100%;background:linear-gradient(90deg,#3b8cff,#8bdbff)}
+.definitivo.listo i b{background:linear-gradient(90deg,#ffd36b,#fff3c2);box-shadow:0 0 10px #ffd36b}
+.definitivo span{margin-left:8px;min-width:96px;font:800 12px 'Barlow Condensed',sans-serif;letter-spacing:1.5px;color:#cfe8ff;text-shadow:0 1px 2px #000}
+.definitivo.listo span{color:#ffd36b}
+.recurso-propio{display:flex;align-items:center;gap:6px;font:700 9px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:#ffcf9a;text-shadow:0 1px 2px #000}
+.recurso-propio i{display:block;width:140px;height:4px;background:#0008}.recurso-propio b{display:block;height:100%;background:#ffb04a}
+
+/* --- combo / avisos / lock --- */
+.combo{position:absolute;left:22px;top:34%;transform:scale(var(--s));transform-origin:left center;text-shadow:2px 2px 0 #000;animation:golpe .1s ease-out}
+.combo.der{left:auto;right:22px;text-align:right;transform-origin:right center}
+.combo b{display:block;font:800 46px/.9 'Barlow Condensed',sans-serif;color:#ffd36b;-webkit-text-stroke:1px #000}
+.combo span{font:800 11px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:#fff}
+.avisos{position:absolute;top:74px;left:50%;transform:translateX(-50%) scale(var(--s));display:flex;flex-direction:column;align-items:center;gap:3px}
+.aviso{font:800 16px 'Barlow Condensed',sans-serif;font-style:italic;letter-spacing:2px;color:#fff;text-shadow:0 2px 3px #000;animation:entra .14s ease-out}
+.aviso.counter{color:#ff5b6e}.aviso.parry{color:#7ff7ff}.aviso.aviso{font-size:12px;color:#ffcf6b}.aviso.asistencia{color:#9fe8ff;font-size:13px}
+.aviso.grande{font-size:44px;-webkit-text-stroke:1.2px #000;text-shadow:3px 3px 0 #000,0 0 24px #ffb04a}
+.lock-tag{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font:700 9px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:#ffffff70;text-shadow:0 1px 2px #000}
+.lock-tag.on{color:#ff7c8b}
+
+/* --- laboratorio / controles --- */
+.lab{position:absolute;right:18px;top:110px;width:320px;padding:10px;background:#050a12d0;border:1px solid #ff335566;font:10.5px ui-monospace,monospace;color:#c9d6e8;display:grid;gap:4px}
+.lab .titulo{font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:#ff7c8b}.lab .fd{color:#9fb0c6}
+.lab .leyenda i{display:inline-block;width:8px;height:8px;margin:0 3px 0 6px}
+.controles-panel{position:absolute;left:18px;top:110px;max-width:360px;padding:10px 12px;background:#07101dd9;border:1px solid #ffffff20;font-size:10px;color:#b5c3d5;display:grid;gap:4px}
+.controles-panel .titulo{font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:#fff}.controles-panel .titulo span{font:500 9px Inter;color:#6f84a0;margin-left:6px}
+.opciones{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.opciones span{grid-column:1/-1;font-size:9px;letter-spacing:2px;color:#6f84a0;margin-top:4px}
+.deslizadores{display:grid;gap:8px;margin-top:8px;font-size:11px;color:#b5c3d5;text-align:left}.deslizadores label{display:grid;gap:3px}.deslizadores b{float:right;color:#fff}.deslizadores .check{display:flex;gap:8px;align-items:center}
+@keyframes brillo{to{box-shadow:inset 0 0 0 2px #fff3c2,0 0 14px #ffd36b}}
+
+.bench{font:11px Inter;color:#c9d6e8;text-align:left;background:#ffffff0d;padding:8px;line-height:1.5}.bench b{color:#7ff7a6;font-size:14px}.bench small{color:#7b8ba3}

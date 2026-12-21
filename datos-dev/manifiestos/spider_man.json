@@ -1,0 +1,221 @@
+{
+ "id": "spider_man",
+ "archivo": "spider_man__marvel_rivals.glb",
+ "bytes": 7856756,
+ "sha256": "c640de4476b192dfcaedd6031fb2e39507f7fbb1feb6a6ef0c62ea9870868567",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 5,
+ "triangulos": 81908,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 415,
+  "principales": {
+   "raiz": {
+    "hueso": "root_04",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_05",
+    "reposo": [
+     0,
+     102.979,
+     5.864
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_06",
+    "reposo": [
+     0,
+     108.367,
+     5.833
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_0113",
+    "reposo": [
+     0,
+     163.424,
+     0.394
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_066",
+    "reposo": [
+     -54.98,
+     108.138,
+     -2.969
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_014",
+    "reposo": [
+     54.98,
+     108.138,
+     -2.969
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_0208",
+    "reposo": [
+     -18.122,
+     13.288,
+     -4.709
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_0184",
+    "reposo": [
+     18.121,
+     13.288,
+     -4.709
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_085",
+    "reposo": [
+     -52.24,
+     98.521,
+     -2.895
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_034",
+    "reposo": [
+     52.24,
+     98.521,
+     -2.895
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_l_end",
+   "ik_foot_r",
+   "ik_foot_r_end",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_l_end",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_l_end",
+   "ik_hand_r",
+   "ik_hand_r_end",
+   "ik_spine",
+   "ik_spine_end"
+  ],
+  "dedos": 48
+ },
+ "escala": {
+  "altoReposo": 30.872,
+  "suelo": -13.662
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "material_0",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [],
+   "alfa": "BLEND"
+  },
+  {
+   "nombre": "material_1",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_2",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_3",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "material_4",
+   "metal": 0,
+   "rugosidad": 0.8211145618000169,
+   "mapas": [
+    "BaseColor"
+   ],
+   "alfa": "BLEND"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1669
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 681
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1179
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "weapon_l_end",
+  "weapon_r",
+  "weapon_r_end",
+  "ik_hand_gun_l",
+  "ik_hand_gun_l_end",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 0,
+  "porCategoria": {},
+  "clips": []
+ },
+ "animacionesFaltantes": [
+  "idle",
+  "caminar",
+  "correr",
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko",
+  "victoria"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

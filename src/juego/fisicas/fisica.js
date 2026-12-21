@@ -4,14 +4,42 @@ import { DT } from "../motor/constantes.js";
 // gravedad por personaje, suelo + plataformas (tope de obstáculos),
 // colisión lateral con obstáculos y límite circular de la arena.
 
+// ---- Colisionadores de escenario: cilindros { r } o cajas alineadas { ancho, prof } ----
+export const esCaja = (o) => o.forma === "caja";
+
+// Distancia horizontal desde (x, z) al borde del colisionador (negativa = dentro).
+export function distanciaBorde(o, x, z) {
+  if (esCaja(o)) {
+    const dx = Math.abs(x - o.x) - o.ancho / 2, dz = Math.abs(z - o.z) - o.prof / 2;
+    const fuera = Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+    return fuera > 0 ? fuera : Math.max(dx, dz);
+  }
+  return Math.hypot(x - o.x, z - o.z) - o.r;
+}
+
+// Vector unitario hacia fuera del colisionador desde (x, z).
+function normalFuera(o, x, z) {
+  if (esCaja(o)) {
+    const dx = x - o.x, dz = z - o.z;
+    const px = Math.abs(dx) - o.ancho / 2, pz = Math.abs(dz) - o.prof / 2;
+    if (px > 0 && pz > 0) { const n = Math.hypot(px, pz); return { x: Math.sign(dx) * px / n, z: Math.sign(dz) * pz / n }; }
+    return px > pz ? { x: Math.sign(dx) || 1, z: 0 } : { x: 0, z: Math.sign(dz) || 1 };
+  }
+  const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz);
+  return d > 1e-4 ? { x: dx / d, z: dz / d } : { x: 1, z: 0 };
+}
+
 export function alturaSuelo(escenario, pos, radio = 0) {
   let h = 0;
   for (const o of escenario.obstaculos) {
-    const d = Math.hypot(pos.x - o.x, pos.z - o.z);
     // Se considera "encima" si el centro está sobre el tope y venía desde arriba.
-    if (d < o.r + radio * 0.35 && pos.y >= o.h - 0.3) h = Math.max(h, o.h);
+    if (distanciaBorde(o, pos.x, pos.z) < radio * 0.35 && pos.y >= o.h - 0.3) h = Math.max(h, o.h);
   }
   return h;
+}
+
+export function puntoDentroObstaculo(escenario, p, margen = 0) {
+  return escenario.obstaculos.some((o) => p.y < o.h && distanciaBorde(o, p.x, p.z) < margen);
 }
 
 export function integrar(l, escenario, factorGravedad = 1) {
@@ -43,15 +71,14 @@ export function resolverObstaculos(l, escenario) {
   const radio = l.def.hurtbox.radio;
   for (const o of escenario.obstaculos) {
     if (l.pos.y >= o.h - 0.05) continue;
-    const dx = l.pos.x - o.x, dz = l.pos.z - o.z;
-    const d = Math.hypot(dx, dz);
-    const min = o.r + radio;
-    if (d < min) {
-      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0;
-      l.pos.x = o.x + nx * min;
-      l.pos.z = o.z + nz * min;
-      const vn = l.vel.x * nx + l.vel.z * nz;
-      if (vn < 0) { l.vel.x -= vn * nx; l.vel.z -= vn * nz; }
+    const d = distanciaBorde(o, l.pos.x, l.pos.z);
+    if (d < radio) {
+      const n = normalFuera(o, l.pos.x, l.pos.z);
+      const empuje = radio - d;
+      l.pos.x += n.x * empuje;
+      l.pos.z += n.z * empuje;
+      const vn = l.vel.x * n.x + l.vel.z * n.z;
+      if (vn < 0) { l.vel.x -= vn * n.x; l.vel.z -= vn * n.z; }
       l.contraPared = true;
     }
   }

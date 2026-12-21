@@ -3,78 +3,124 @@ import { useHud } from "../store/gameStore.js";
 import { ACCIONES, nombreCodigo } from "../datos/controles.js";
 import { MenuControles } from "./MenuControles.jsx";
 import { guardarConfiguracion } from "../juego/motor/configuracion.js";
+import { FPS } from "../juego/motor/constantes.js";
+import "../estilos/hud.css";
 
-function PanelEquipo({ equipo, l, lado }) {
-  if (!equipo || !l) return <div className={`panel-equipo ${lado === 1 ? "derecha" : ""}`} />;
-  const pct = (l.hp / l.vidaMax) * 100;
-  const segmentos = [0, 1, 2, 3];
+const iniciales = (n) => n.split(/[ -]/).filter(Boolean).map((p) => p[0]).join("").slice(0, 2);
+const CORTOS = { Mouse0: "IZQ", Mouse1: "RUEDA", Mouse2: "DER", Mouse3: "◀", Mouse4: "▶", ShiftLeft: "⇧", ControlLeft: "CTRL", Space: "ESP" };
+const tecla = (config, accion) => { const c = config?.teclas[accion]?.[0]; return c ? CORTOS[c] ?? nombreCodigo(c) : "—"; };
+
+// Iconos originales y simples por tipo de acción (no reproducen ningún logotipo).
+const ICONOS = {
+  L: <path d="M6 18 L12 6 L18 18 M8.5 13 H15.5" />,
+  H: <path d="M5 16 L12 5 L19 16 L12 12 Z" />,
+  S: <path d="M4 12 H16 M12 7 L17 12 L12 17" />,
+  A: <><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" /></>,
+  M: <path d="M5 17 C8 6, 16 6, 19 17 M14 7 L19 6 L18 11" />,
+  U: <path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z" />,
+};
+const ACCION_BOTON = { L: "L", H: "H", S: "S", A: "A", M: "M", U: "U" };
+
+function Lado({ equipo, l, lado, config }) {
+  if (!equipo || !l) return null;
+  const pct = Math.max(0, (l.hp / l.vidaMax) * 100);
   return (
-    <div className={`panel-equipo ${lado === 1 ? "derecha" : ""}`}>
-      <div className="equipo-nombre">{equipo.nombre}<span>{lado === 0 ? "JUGADOR" : "CPU"}</span></div>
-      <div className="luchador-nombre">
-        <b>{l.nombre}</b><small>{l.arquetipo}</small><strong>{Math.ceil(pct)}%</strong>
-      </div>
-      <div className="barra-vida">
-        <div className="vida-rastro" style={{ width: `${pct}%` }} />
-        <div className={`vida-relleno ${pct < 25 ? "critica" : ""}`} style={{ width: `${pct}%` }} />
-      </div>
-      <div className="barra-guardia"><div style={{ width: `${l.guardia}%` }} /></div>
-      <div className="fila-energia">
-        <span>ENERGÍA</span>
-        <div className={`energia ${l.energia >= 100 ? "lista" : ""}`}>
-          {segmentos.map((i) => (
-            <div key={i} className="segmento"><div style={{ width: `${Math.max(0, Math.min(1, (l.energia - i * 25) / 25)) * 100}%` }} /></div>
+    <div className={`lado ${lado ? "der" : "izq"}`}>
+      <div className="retrato"><span>{iniciales(l.nombre)}</span></div>
+      <div className="lado-info">
+        <div className="lado-nombre"><b>{l.nombre}</b><small>{Math.ceil(pct)}%</small></div>
+        <div className="vida"><i className="rastro" style={{ width: `${pct}%` }} /><i className={`relleno ${pct < 25 ? "critica" : ""}`} style={{ width: `${pct}%` }} /></div>
+        <div className="guardia"><i style={{ width: `${l.guardia}%` }} /></div>
+        <div className="pips">
+          {equipo.miembros.map((m, i) => (
+            <div key={i} className={`pip ${m.activo ? "activo" : ""} ${m.jugable ? "" : "bloq"} ${m.hp <= 0 && m.jugable ? "caido" : ""}`} title={m.jugable ? m.nombre : `${m.nombre} · próximamente`}>
+              {lado === 0 && <kbd>{tecla(config, `relevo${i + 1}`)}</kbd>}
+              <span>{iniciales(m.nombre)}</span>
+              {m.jugable && <i style={{ width: `${(m.hp / m.vidaMax) * 100}%` }} />}
+            </div>
           ))}
         </div>
-        <em>{l.energia >= 100 ? "DEFINITIVO" : Math.floor(l.energia)}</em>
+      </div>
+    </div>
+  );
+}
+
+function Habilidades({ l, config, equipo }) {
+  if (!l) return null;
+  return (
+    <div className="habilidades">
+      <div className="asistencias">
+        {[1, 2].map((n) => {
+          const m = equipo?.miembros.find((x) => x.asistencia === n - 1);
+          const cd = m?.enfriamientoAsistencia ?? 0;
+          return (
+            <div key={n} className={`asis ${!m || cd > 0 ? "off" : ""}`}>
+              <kbd>{tecla(config, `asistencia${n}`)}</kbd>
+              <span>{m ? iniciales(m.nombre) : "—"}</span>
+              {cd > 0 && <em>{Math.ceil(cd / FPS)}</em>}
+            </div>
+          );
+        })}
+      </div>
+      {l.habilidades.map((h) => {
+        const cd = l.enfriamiento[h.boton] ?? 0;
+        const sinEnergia = h.costo > l.energia;
+        const frac = h.cooldown ? cd / h.cooldown : 0;
+        const listo = h.boton === "U" && l.energia >= 100;
+        return (
+          <div key={h.boton} className={`hab ${cd > 0 || sinEnergia ? "off" : ""} ${listo ? "listo" : ""} ${h.boton === "U" ? "def" : ""}`} title={h.nombre}>
+            <svg viewBox="0 0 24 24">{ICONOS[h.boton]}</svg>
+            {cd > 0 && <div className="cd" style={{ background: `conic-gradient(#000a ${frac * 360}deg, transparent 0)` }}><b>{(cd / FPS).toFixed(cd < 60 ? 1 : 0)}</b></div>}
+            <kbd>{tecla(config, ACCION_BOTON[h.boton])}</kbd>
+            {h.costo > 0 && <small>{h.costo}</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Recursos({ l }) {
+  if (!l) return null;
+  const seg = [0, 1, 2, 3];
+  return (
+    <div className="recursos">
+      <div className={`definitivo ${l.energia >= 100 ? "listo" : ""}`}>
+        {seg.map((i) => <i key={i}><b style={{ width: `${Math.max(0, Math.min(1, (l.energia - i * 25) / 25)) * 100}%` }} /></i>)}
+        <span>{l.energia >= 100 ? "DEFINITIVO LISTO" : `${Math.floor(l.energia)}`}</span>
       </div>
       {l.combustibleMax > 0 && (
-        <div className="fila-energia combustible"><span>PROPULSIÓN</span><div className="barra-combustible"><div style={{ width: `${(l.combustible / l.combustibleMax) * 100}%` }} /></div></div>
+        <div className="recurso-propio"><span>PROPULSIÓN</span><i><b style={{ width: `${(l.combustible / l.combustibleMax) * 100}%` }} /></i></div>
       )}
-      <div className="slots">
-        {equipo.miembros.map((m, i) => (
-          <div key={i} className={`slot ${m.activo ? "activo" : ""} ${m.jugable ? "" : "bloqueado"}`} title={m.jugable ? m.nombre : `${m.nombre} · disponible en Fase 3`}>
-            <i>{m.nombre.split(/[ -]/).map((p) => p[0]).join("").slice(0, 2)}</i>
-            <span>{m.activo ? "EN ARENA" : m.jugable ? "ASIST." : "PRÓX."}</span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
 
-function Combo({ combo }) {
-  if (!combo || combo.hits < 2 || performance.now() > combo.hasta) return null;
+function Depuracion({ yo, rival, intencionIA, rendimiento: r }) {
   return (
-    <div className={`combo ${combo.lado === 1 ? "derecha" : ""}`} key={combo.hits}>
-      <b>{combo.hits}</b><span>HITS</span><small>{combo.dano} DAÑO</small>
-    </div>
-  );
-}
-
-function Depuracion({ yo, intencionIA, rendimiento, rival }) {
-  return (
-    <aside className="depuracion">
-      <div className="titulo">LABORATORIO · TECLA 0</div>
+    <aside className="lab">
+      <div className="titulo">LABORATORIO · 0</div>
       {[yo, rival].map((l) => l && (
-        <div key={l.id} className="dep-bloque">
-          <b>{l.nombre}</b> <span>{l.estado} · f{l.f}</span>
-          {l.ataque && <div className="fd">{l.ataque.nombre}: startup {l.ataque.startup} · activo {l.ataque.activo} · recovery {l.ataque.recovery} ({l.ataque.duracion}f)</div>}
+        <div key={l.id}><b>{l.nombre}</b> {l.estado} · f{l.f}
+          {l.ataque && <div className="fd">{l.ataque.nombre}: {l.ataque.startup}/{l.ataque.activo}/{l.ataque.recovery} ({l.ataque.duracion}f)</div>}
         </div>
       ))}
-      <div className="dep-bloque">IA: <span>{intencionIA}</span></div>
-      <div className="dep-bloque">{rendimiento.fps} fps · sim {rendimiento.msSim?.toFixed(2)} ms · {rendimiento.llamadas} draw calls · {(rendimiento.triangulos / 1000).toFixed(0)}k tris</div>
-      <div className="leyenda"><i className="verde" /> hurtbox <i className="azul" /> invulnerable <i className="rojo" /> hitbox activa</div>
+      <div>IA: {intencionIA}</div>
+      <div>{r.fps} fps · frame {r.msFrame?.toFixed(1)} ms · sim {r.msSim?.toFixed(2)} ms</div>
+      <div>{r.llamadas} draw calls · {(r.triangulos / 1000).toFixed(0)}k tris · {r.geometrias} geo · {r.texturas} tex{r.memoriaMB ? ` · ${r.memoriaMB} MB JS` : ""}</div>
+      <div className="leyenda"><i className="verde" /> hurtbox <i className="azul" /> invulnerable <i className="rojo" /> hitbox</div>
     </aside>
   );
 }
 
 export function HUD({ onReiniciar, juego }) {
   const s = useHud();
-  const [verControles, setVerControles] = useState(false);
-  const reanudar = () => { setVerControles(false); juego.current.reanudar(); };
+  const [panel, setPanel] = useState(null); // null | "controles"
   const yo = s.luchadores.find((l) => l.equipo === 0);
   const rival = s.luchadores.find((l) => l.equipo === 1);
+  const config = s.config;
+  const reanudar = () => { setPanel(null); juego.current.reanudar(); };
+  const cambiar = (parcial) => { const c = { ...config, ...parcial }; s.set({ config: c }); guardarConfiguracion(c); juego.current.entrada?.setConfig(c); };
 
   useEffect(() => {
     const enter = (e) => { if (e.code === "Enter" && useHud.getState().fase === "fin") onReiniciar(); };
@@ -82,67 +128,81 @@ export function HUD({ onReiniciar, juego }) {
     return () => window.removeEventListener("keydown", enter);
   }, [onReiniciar]);
 
+  const segundos = Math.ceil((s.reloj ?? 0) / FPS);
   return (
-    <div className="hud-raiz">
-      <header className="topbar">
-        <div className="brand"><span className="brand-mark">M</span><div><b>MARVEL MULTIVERSE CLASH</b><small>COMBAT PROTOTYPE · BUILD 0.3</small></div></div>
-        <div className="match-tag">AZOTEA · NUEVA YORK <i /></div>
-      </header>
-
-      <section className="hud">
-        <PanelEquipo equipo={s.equipos[0]} l={yo} lado={0} />
-        <div className="versus">VS</div>
-        <PanelEquipo equipo={s.equipos[1]} l={rival} lado={1} />
-      </section>
-
-      {s.fase === "intro" && <div className="banner-ronda">{s.tFase < 55 ? "RONDA 1" : "¡LISTOS!"}</div>}
-      {s.cinematica && <div className="banner-definitivo">{s.cinematica}</div>}
-      <div className="avisos">
-        {s.avisos.map((a) => <div key={a.id} className={`aviso ${a.tipo} ${a.lado === 1 ? "derecha" : a.lado === 0 ? "izquierda" : ""}`}>{a.texto}</div>)}
+    <div className="hud-raiz" style={{ "--escala": config?.escalaHUD ?? 1, "--opacidad": config?.opacidadHUD ?? 1 }}>
+      <div className="hud-capa">
+        <Lado equipo={s.equipos[0]} l={yo} lado={0} config={config} />
+        <div className="reloj"><b className={segundos <= 10 ? "urgente" : ""}>{segundos}</b><span>RONDA {s.ronda}</span></div>
+        <Lado equipo={s.equipos[1]} l={rival} lado={1} config={config} />
+        <Recursos l={yo} />
+        <Habilidades l={yo} config={config} equipo={s.equipos[0]} />
+        {s.combo && s.combo.hits >= 2 && performance.now() < s.combo.hasta && (
+          <div className={`combo ${s.combo.lado === 1 ? "der" : ""}`} key={s.combo.hits}><b>{s.combo.hits}</b><span>HITS · {s.combo.dano}</span></div>
+        )}
+        <div className="avisos">{s.avisos.map((a) => <div key={a.id} className={`aviso ${a.tipo}`}>{a.texto}</div>)}</div>
+        {yo && <div className={`lock-tag ${yo.lockOn ? "on" : ""}`}>{yo.lockOn ? "◆ LOCK-ON" : "◇ MIRA LIBRE"}</div>}
       </div>
-      <Combo combo={s.combo} />
 
       {yo && !yo.lockOn && s.fase === "combate" && <div className="mira"><i /><i /><i /><i /></div>}
-      {yo && <div className={`lock-tag ${yo.lockOn ? "on" : ""}`}>{yo.lockOn ? "◆ LOCK-ON" : "◇ MIRA LIBRE"} <kbd>{nombreCodigo(s.config?.teclas.lock?.[0] ?? "")}</kbd></div>}
-      {!s.punteroBloqueado && !s.pausa && s.fase !== "fin" && <div className="aviso-puntero">HACÉ CLIC PARA CAPTURAR EL RATÓN</div>}
+      {s.fase === "intro" && <div className="banner-ronda">{s.tFase < 55 ? `RONDA ${s.ronda}` : "¡LISTOS!"}</div>}
+      {s.cinematica && <div className="banner-definitivo">{s.cinematica}</div>}
+      {!s.punteroBloqueado && !s.pausa && s.fase !== "fin" && <div className="aviso-puntero">CLIC PARA CAPTURAR EL RATÓN</div>}
+      {s.benchmark === "midiendo" && <div className="aviso-puntero">MIDIENDO RENDIMIENTO… (10 s, seguí jugando)</div>}
 
-      {s.ayuda && (
-        <aside className="controls">
-          <div className="controls-title">CONTROLES <span>H oculta · P / Esc pausa · remapeables en pausa</span></div>
-          {s.config && ACCIONES.filter((a) => a.grupo !== "Sistema" && !["arriba", "abajo", "izquierda", "derecha"].includes(a.id)).map((a) => (
-            <div key={a.id}><kbd>{s.config.teclas[a.id].map(nombreCodigo).join(" / ")}</kbd>{a.etiqueta}</div>
+      {s.ayuda && config && (
+        <aside className="controles-panel">
+          <div className="titulo">CONTROLES <span>H oculta · remapeables en pausa</span></div>
+          <div><kbd>WASD</kbd> mover (relativo a la cámara) · <kbd>Ratón</kbd> cámara y mira · <kbd>Rueda</kbd> zoom</div>
+          {ACCIONES.filter((a) => !["arriba", "abajo", "izquierda", "derecha"].includes(a.id) && !a.id.startsWith("relevo")).map((a) => (
+            <div key={a.id}><kbd>{config.teclas[a.id].map(nombreCodigo).join(" / ")}</kbd>{a.etiqueta}</div>
           ))}
-          <div><kbd>WASD</kbd>Movimiento 360° relativo a la cámara · <kbd>Ratón</kbd>cámara y mira · <kbd>Rueda</kbd>zoom</div>
+          <div><kbd>1 2 3 4</kbd>Relevo directo de integrante</div>
         </aside>
       )}
       {s.depuracion && <Depuracion yo={yo} rival={rival} intencionIA={s.intencionIA} rendimiento={s.rendimiento} />}
 
       {s.pausa && (
         <div className="modal">
-          {verControles ? <div className="modal-caja ancha"><MenuControles juego={juego} onCerrar={() => setVerControles(false)} /></div> : (
-          <div className="modal-caja">
-            <h2>PAUSA</h2>
-            <button onClick={reanudar}>REANUDAR</button>
-            <button onClick={() => setVerControles(true)}>CONTROLES Y SENSIBILIDAD</button>
-            <button onClick={onReiniciar}>REINICIAR COMBATE</button>
-            <div className="dificultad">
-              <span>TU PERSONAJE</span>
-              {["venom", "spiderman", "ironman"].map((id) => (
-                <button key={id} className={s.jugador === id ? "sel" : ""} onClick={() => { s.set({ jugador: id, rival: s.rival === id ? (id === "ironman" ? "venom" : "ironman") : s.rival }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
-              ))}
-              <span>RIVAL CPU</span>
-              {["venom", "spiderman", "ironman"].map((id) => (
-                <button key={id} disabled={s.jugador === id} className={s.rival === id ? "sel" : ""} onClick={() => { s.set({ rival: id }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
-              ))}
-              <label className="check-estilo"><input type="checkbox" checked={!!s.config?.estiloComic} onChange={(e) => { const c = { ...s.config, estiloComic: e.target.checked }; s.set({ config: c }); guardarConfiguracion(c); }} /> Estilo cómic (cel shading + contorno) en modelos GLB</label>
+          {panel === "controles" ? <div className="modal-caja ancha"><MenuControles juego={juego} onCerrar={() => setPanel(null)} /></div> : (
+            <div className="modal-caja">
+              <h2>PAUSA</h2>
+              <button onClick={reanudar}>REANUDAR</button>
+              <button onClick={() => setPanel("controles")}>CONTROLES Y CÁMARA</button>
+              <button onClick={onReiniciar}>REINICIAR COMBATE</button>
+              <button onClick={() => { juego.current.benchmark = { inicio: performance.now() + 1500, muestras: [], llamadas: 0, triangulos: 0 }; s.set({ benchmark: "midiendo" }); reanudar(); }}>MEDIR RENDIMIENTO (10 s)</button>
+              {s.benchmark && s.benchmark !== "midiendo" && (
+                <div className="bench">
+                  <b>{s.benchmark.fps} FPS</b> promedio · 1% bajo {s.benchmark.fpsBajo1} · {s.benchmark.msPromedio} ms/cuadro<br />
+                  {s.benchmark.resolucion} (×{s.benchmark.pixelRatio}) · {s.benchmark.llamadas} draw calls · {(s.benchmark.triangulos / 1000).toFixed(0)}k tris · {s.benchmark.texturasGPU} texturas · JS {s.benchmark.memoriaJS}<br />
+                  <small>{s.benchmark.gpu}</small>
+                </div>
+              )}
+              <div className="opciones">
+                <span>TU PERSONAJE</span>
+                {["venom", "spiderman", "ironman"].map((id) => (
+                  <button key={id} className={s.jugador === id ? "sel" : ""} onClick={() => { s.set({ jugador: id, rival: s.rival === id ? (id === "ironman" ? "venom" : "ironman") : s.rival }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
+                ))}
+                <span>RIVAL CPU</span>
+                {["venom", "spiderman", "ironman"].map((id) => (
+                  <button key={id} disabled={s.jugador === id} className={s.rival === id ? "sel" : ""} onClick={() => { s.set({ rival: id }); onReiniciar(); }}>{id === "venom" ? "VENOM" : id === "spiderman" ? "SPIDER-MAN" : "IRON MAN"}</button>
+                ))}
+                <span>DIFICULTAD CPU</span>
+                {["facil", "normal", "dificil"].map((d) => (
+                  <button key={d} className={s.dificultad === d ? "sel" : ""} onClick={() => { s.set({ dificultad: d }); onReiniciar(); }}>{d === "facil" ? "FÁCIL" : d === "dificil" ? "DIFÍCIL" : "NORMAL"}</button>
+                ))}
+                <span>CALIDAD GRÁFICA</span>
+                {["baja", "media", "alta"].map((c) => (
+                  <button key={c} className={config?.calidad === c ? "sel" : ""} onClick={() => cambiar({ calidad: c })}>{c.toUpperCase()}</button>
+                ))}
+              </div>
+              <div className="deslizadores">
+                <label>Escala del HUD <b>{(config?.escalaHUD ?? 1).toFixed(2)}</b><input type="range" min="0.7" max="1.3" step="0.05" value={config?.escalaHUD ?? 1} onChange={(e) => cambiar({ escalaHUD: +e.target.value })} /></label>
+                <label>Opacidad del HUD <b>{Math.round((config?.opacidadHUD ?? 1) * 100)}%</b><input type="range" min="0.4" max="1" step="0.05" value={config?.opacidadHUD ?? 1} onChange={(e) => cambiar({ opacidadHUD: +e.target.value })} /></label>
+                <label className="check"><input type="checkbox" checked={!!config?.estiloComic} onChange={(e) => cambiar({ estiloComic: e.target.checked })} /> Estilo cómic en personajes (cel shading + contorno)</label>
+              </div>
             </div>
-            <div className="dificultad">
-              <span>DIFICULTAD CPU</span>
-              {["facil", "normal", "dificil"].map((d) => (
-                <button key={d} className={s.dificultad === d ? "sel" : ""} onClick={() => { s.set({ dificultad: d }); onReiniciar(); }}>{d === "facil" ? "FÁCIL" : d === "dificil" ? "DIFÍCIL" : "NORMAL"}</button>
-              ))}
-            </div>
-          </div>)}
+          )}
         </div>
       )}
 
@@ -150,7 +210,6 @@ export function HUD({ onReiniciar, juego }) {
         <div className="modal">
           <div className={`modal-caja fin ${s.ganador === 0 ? "victoria" : "derrota"}`}>
             <h2>{s.ganador === 0 ? "VICTORIA" : "DERROTA"}</h2>
-            <p>{s.ganador === 0 ? `${yo?.nombre} gana el combate` : `${rival?.nombre} gana el combate`}</p>
             {yo && (
               <div className="stats">
                 <div><b>{yo.estadisticas.golpes}</b><span>golpes</span></div>
@@ -163,9 +222,6 @@ export function HUD({ onReiniciar, juego }) {
           </div>
         </div>
       )}
-
-      {!s.pausa && s.fase !== "fin" && <button className="reset-button" onClick={() => { s.set({ pausa: true }); juego.current.entrada?.liberarBloqueo(); }}>PAUSA <kbd>Esc</kbd></button>}
-      <footer>ARENA FIGHTER 3D · PROTOTIPO DE MECÁNICAS · 0 = HITBOXES</footer>
     </div>
   );
 }

@@ -1,0 +1,403 @@
+{
+ "id": "black_panther",
+ "archivo": "black_panther_-_marvel_rivals_-_animated.glb",
+ "bytes": 33940408,
+ "sha256": "fc687c631a9b63166e14f6bed497923733c34370d8eb19a75bf048d5e4035f5e",
+ "generador": "glTF-Transform v4.5.1",
+ "mallas": 5,
+ "triangulos": 50872,
+ "esqueleto": {
+  "pieles": 1,
+  "huesos": 243,
+  "principales": {
+   "raiz": {
+    "hueso": "root_241",
+    "reposo": [
+     0,
+     0,
+     0
+    ]
+   },
+   "pelvis": {
+    "hueso": "pelvis_231",
+    "reposo": [
+     0,
+     1.064,
+     0.018
+    ]
+   },
+   "columna": {
+    "hueso": "spine_01_174",
+    "reposo": [
+     0,
+     1.111,
+     0.02
+    ]
+   },
+   "cabeza": {
+    "hueso": "head_148",
+    "reposo": [
+     0,
+     1.707,
+     -0.026
+    ]
+   },
+   "manoD": {
+    "hueso": "hand_r_79",
+    "reposo": [
+     -0.5,
+     1.017,
+     -0.038
+    ]
+   },
+   "manoI": {
+    "hueso": "hand_l_28",
+    "reposo": [
+     0.5,
+     1.017,
+     -0.038
+    ]
+   },
+   "pieD": {
+    "hueso": "foot_r_215",
+    "reposo": [
+     -0.247,
+     0.154,
+     -0.108
+    ]
+   },
+   "pieI": {
+    "hueso": "foot_l_187",
+    "reposo": [
+     0.247,
+     0.154,
+     -0.108
+    ]
+   },
+   "armaD": {
+    "hueso": "weapon_r_70",
+    "reposo": [
+     -0.451,
+     0.912,
+     -0.032
+    ]
+   },
+   "armaI": {
+    "hueso": "weapon_l_19",
+    "reposo": [
+     0.451,
+     0.912,
+     -0.032
+    ]
+   }
+  },
+  "ik": [
+   "ik_foot_root",
+   "ik_foot_l",
+   "ik_foot_r",
+   "ik_hand_root",
+   "ik_hand_gun_l",
+   "ik_hand_gun_r",
+   "ik_hand_l",
+   "ik_hand_r",
+   "ik_spine"
+  ],
+  "dedos": 38
+ },
+ "escala": {
+  "altoReposo": 1.838,
+  "suelo": 0.001
+ },
+ "orientacion": "+Z (sin rotación)",
+ "materiales": [
+  {
+   "nombre": "MI_1026001_Eyes",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1026001_Body",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion",
+    "Emissive"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1026001_Equip",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1026001_Head",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion"
+   ],
+   "alfa": "OPAQUE"
+  },
+  {
+   "nombre": "MI_1026001_Armour_9_300_300",
+   "metal": 1,
+   "rugosidad": 1,
+   "mapas": [
+    "BaseColor",
+    "Normal",
+    "MetallicRoughness",
+    "Occlusion",
+    "Emissive"
+   ],
+   "alfa": "MASK"
+  }
+ ],
+ "texturas": [
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 297
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1026
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2411
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2782
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 41
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 4106
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1712
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 2552
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 3925
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1228
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1963
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 3133
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 530
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1
+  },
+  {
+   "nombre": "",
+   "tipo": "image/png",
+   "tamano": [
+    2048,
+    2048
+   ],
+   "kb": 1026
+  }
+ ],
+ "accesorios": [
+  "weapon_l",
+  "weapon_r",
+  "ik_hand_gun_l",
+  "ik_hand_gun_r"
+ ],
+ "animaciones": {
+  "total": 7,
+  "porCategoria": {
+   "Emotes": 1,
+   "Locomoción": 5,
+   "Habilidades": 1
+  },
+  "clips": [
+   {
+    "nombre": "Idle_C",
+    "duracion": 3.042,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Walk_Fwd_C",
+    "duracion": 1.167,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Run_Fwd_N",
+    "duracion": 0.75,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Run_Fwd_C",
+    "duracion": 0.708,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Idle_N",
+    "duracion": 4.375,
+    "categoria": "Locomoción"
+   },
+   {
+    "nombre": "Emote_10260012010",
+    "duracion": 4.375,
+    "categoria": "Emotes"
+   },
+   {
+    "nombre": "102671_Leopard",
+    "duracion": 1.833,
+    "categoria": "Habilidades"
+   }
+  ]
+ },
+ "animacionesFaltantes": [
+  "salto",
+  "aterrizaje",
+  "bloqueo",
+  "esquiva",
+  "ataques",
+  "reaccion",
+  "derribo",
+  "ko"
+ ],
+ "licencia": "Recurso de Marvel Rivals (NetEase Games / Marvel Entertainment) obtenido vía Sketchfab. Solo para pruebas internas: NO distribuible ni publicable sin autorización de los titulares."
+}

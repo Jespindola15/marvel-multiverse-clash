@@ -43,7 +43,7 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   S1: ataque("S1", {
-    nombre: "Repulsor", movil: 0.5, pose: "proyectil", duracion: 32, costo: 10, ganancia: 0,
+    nombre: "Repulsor", cooldown: 150, movil: 0.5, pose: "proyectil", duracion: 32, costo: 10, ganancia: 0,
     proyectil: {
       frame: 12, velocidad: 30, vida: 30, radio: 0.4, alto: 1.4, adelante: 0.7, tipo: "repulsor",
       golpe: golpe(0, 0, { dano: 55, hitstun: 22, blockstun: 14, empuje: { h: 6, v: 1 }, hitstop: 6 }),
@@ -51,7 +51,7 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   AS1: ataque("AS1", {
-    nombre: "Repulsor aéreo", movil: 0.5, pose: "proyectil", aereo: true, duracion: 30, costo: 10, ganancia: 0,
+    nombre: "Repulsor aéreo", cooldown: 150, movil: 0.5, pose: "proyectil", aereo: true, duracion: 30, costo: 10, ganancia: 0,
     proyectil: {
       frame: 10, velocidad: 30, vida: 30, radio: 0.4, alto: 1.2, adelante: 0.7, tipo: "repulsor", apuntaAlObjetivo: true,
       golpe: golpe(0, 0, { dano: 50, hitstun: 22, blockstun: 14, empuje: { h: 5, v: 2 }, hitstop: 6 }),
@@ -59,12 +59,12 @@ const ataques = {
     cancelaEn: ["U"],
   }),
   A1: ataque("A1", {
-    nombre: "Pulso repulsor", pose: "area", duracion: 44, costo: 25, ganancia: 0, rastreo: 0,
+    nombre: "Pulso repulsor", cooldown: 540, pose: "area", duracion: 44, costo: 25, ganancia: 0, rastreo: 0,
     golpes: [golpe(16, 20, { adelante: 0, alto: 1.0, radio: 2.7, dano: 70, hitstun: 30, blockstun: 18, empuje: { h: 9, v: 3 }, hitstop: 9, desgasteGuardia: 30 })],
     cancelaEn: ["S", "U"],
   }),
   M1: ataque("M1", {
-    nombre: "Embestida propulsada", pose: "embestida", duracion: 34, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
+    nombre: "Embestida propulsada", cooldown: 420, pose: "embestida", duracion: 34, costo: 15, ganancia: 0, avance3D: true, gravedadAerea: 0,
     avance: [{ desde: 6, hasta: 18, vel: 24 }],
     golpes: [golpe(9, 18, { adelante: 0.8, alto: 1.1, radio: 0.7, dano: 60, hitstun: 24, blockstun: 14, empuje: { h: 8, v: 3 }, hitstop: 7 })],
     cancelaEn: ["S", "U"],
@@ -100,6 +100,8 @@ export default {
     // Propulsión: mantener SALTO en el aire consume combustible y eleva.
     vuelo: { empuje: 42, velSubidaMax: 6.5, combustible: 150, recargaSuelo: 2.5, controlAereoExtra: 12 },
   },
+  // Asistencia (botones laterales): lo que hace este personaje al entrar desde la reserva.
+  asistencia: { boton: "S", aereo: true, nombre: "Ráfaga aérea de repulsores" },
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "AGARRE", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "AS1", A: "A1", M: "M1", U: "DEF" },

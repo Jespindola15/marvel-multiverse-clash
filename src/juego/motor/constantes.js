@@ -57,5 +57,8 @@ export const COMBATE = Object.freeze({
   energiaMax: 100,
   regenEnergia: 0.05,        // por frame (~3/s): permite usar especiales en neutral
   framesIntro: 100,
+  framesRonda: 99 * 60,        // temporizador de ronda
+  framesAsistencia: 130,       // tiempo máximo en pantalla de una asistencia
+  cooldownAsistencia: 600,
   framesFin: 150,
 });

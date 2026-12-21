@@ -168,3 +168,24 @@ test("relevo automático cuando cae el activo y quedan miembros; fin cuando no q
   assert.equal(sim.luchadores.find((l) => l.equipo === 0).def.id, "spiderman");
   assert.equal(sim.fase, "combate");
 });
+
+test("un K.O. por golpe ligero en el suelo termina en estado ko (no queda lanzado para siempre)", () => {
+  const sim = crearSim();
+  sim.configEquipos[0].miembros = ["spiderman", "hulk", "thor", "capitan"];
+  sim.reiniciar();
+  sim.luchador(B).hp = 10;
+  avanzar(sim, 150, (f) => ({ [A]: ent({ L: f === 0 }) }));
+  assert.equal(sim.luchador(B).estado, "ko");
+  assert.equal(sim.fase, "fin");
+});
+
+test("colisionadores de caja: no se atraviesan y se puede subir encima", async () => {
+  const { resolverObstaculos, alturaSuelo } = await import("../src/juego/fisicas/fisica.js");
+  const esc = { obstaculos: [{ forma: "caja", x: 0, z: 0, ancho: 2, prof: 4, h: 1 }] };
+  const l = { pos: { x: 0.9, y: 0, z: 0.5 }, vel: { x: -3, y: 0, z: 0 }, def: { hurtbox: { radio: 0.4 } } };
+  resolverObstaculos(l, esc);
+  assert.ok(l.pos.x >= 1.4 - 1e-9, `empujado fuera por el lado corto (x=${l.pos.x})`);
+  assert.equal(l.vel.x, 0);
+  assert.equal(alturaSuelo(esc, { x: 0.5, y: 1.1, z: 1 }, 0.4), 1, "encima de la caja");
+  assert.equal(alturaSuelo(esc, { x: 3, y: 1.1, z: 1 }, 0.4), 0);
+});

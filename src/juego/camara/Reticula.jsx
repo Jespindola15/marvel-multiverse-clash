@@ -7,7 +7,7 @@ export function Reticula({ juego }) {
   const g = useRef(), anillo = useRef(), rombo = useRef();
   useFrame(({ clock }) => {
     const { sim, alpha } = juego.current;
-    const yo = sim?.luchadores.find((l) => l.equipo === 0);
+    const yo = sim?.activo(0);
     const obj = yo && sim.objetivoDe(yo);
     if (!g.current) return;
     g.current.visible = !!(yo?.lockOn && obj && obj.hp > 0 && sim.fase === "combate");

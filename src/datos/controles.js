@@ -7,45 +7,58 @@ export const ACCIONES = [
   { id: "abajo", etiqueta: "Mover atrás", grupo: "Movimiento" },
   { id: "izquierda", etiqueta: "Mover izquierda", grupo: "Movimiento" },
   { id: "derecha", etiqueta: "Mover derecha", grupo: "Movimiento" },
-  { id: "salto", etiqueta: "Salto · doble salto · mantener: propulsión", grupo: "Movimiento" },
-  { id: "esquiva", etiqueta: "Dash / esquiva · mantener: correr", grupo: "Movimiento" },
-  { id: "L", etiqueta: "Ataque ligero (cadena)", grupo: "Combate" },
-  { id: "H", etiqueta: "Ataque pesado / lanzador", grupo: "Combate" },
-  { id: "S", etiqueta: "Habilidad 1 · proyectil direccional", grupo: "Combate" },
-  { id: "A", etiqueta: "Habilidad 2 · área", grupo: "Combate" },
-  { id: "M", etiqueta: "Habilidad 3 · movilidad", grupo: "Combate" },
-  { id: "U", etiqueta: "Definitivo (100 energía)", grupo: "Combate" },
-  { id: "G", etiqueta: "Agarre (rompe guardia)", grupo: "Combate" },
+  { id: "salto", etiqueta: "Salto · doble salto · mantener: ascenso/vuelo", grupo: "Movimiento" },
+  { id: "descender", etiqueta: "Descenso en vuelo · caída rápida", grupo: "Movimiento" },
+  { id: "esquiva", etiqueta: "Esquiva / dash · mantener: correr", grupo: "Movimiento" },
+  { id: "L", etiqueta: "Ataque básico (cadena)", grupo: "Combate", corto: "Básico" },
+  { id: "H", etiqueta: "Ataque secundario / lanzador", grupo: "Combate", corto: "Secundario" },
+  { id: "S", etiqueta: "Habilidad ofensiva", grupo: "Combate", corto: "Ofensiva" },
+  { id: "A", etiqueta: "Habilidad táctica", grupo: "Combate", corto: "Táctica" },
+  { id: "M", etiqueta: "Habilidad exclusiva", grupo: "Combate", corto: "Exclusiva" },
+  { id: "U", etiqueta: "Ataque definitivo (100 energía)", grupo: "Combate", corto: "Definitivo" },
+  { id: "G", etiqueta: "Agarre (rompe guardia)", grupo: "Combate", corto: "Agarre" },
   { id: "bloqueo", etiqueta: "Bloquear · a tiempo: contraataque", grupo: "Combate" },
-  { id: "relevo", etiqueta: "Relevo: cambiar al siguiente miembro del equipo", grupo: "Combate" },
+  { id: "asistencia1", etiqueta: "Asistencia: primera reserva", grupo: "Equipo" },
+  { id: "asistencia2", etiqueta: "Asistencia: segunda reserva", grupo: "Equipo" },
+  { id: "relevo1", etiqueta: "Relevo: integrante 1", grupo: "Equipo" },
+  { id: "relevo2", etiqueta: "Relevo: integrante 2", grupo: "Equipo" },
+  { id: "relevo3", etiqueta: "Relevo: integrante 3", grupo: "Equipo" },
+  { id: "relevo4", etiqueta: "Relevo: integrante 4", grupo: "Equipo" },
   { id: "lock", etiqueta: "Lock-on (opcional)", grupo: "Cámara" },
   { id: "hombro", etiqueta: "Cambiar hombro de cámara", grupo: "Cámara" },
   { id: "pausa", etiqueta: "Pausa", grupo: "Sistema" },
-  { id: "ayuda", etiqueta: "Mostrar/ocultar ayuda", grupo: "Sistema" },
-  { id: "depuracion", etiqueta: "Ver hitboxes/hurtboxes", grupo: "Sistema" },
+  { id: "ayuda", etiqueta: "Mostrar/ocultar controles", grupo: "Sistema" },
+  { id: "depuracion", etiqueta: "Laboratorio: hitboxes y datos", grupo: "Sistema" },
 ];
 
+// Distribución Arena Fighter (v0.4): Q ofensiva · E táctica · F exclusiva · R definitivo.
 export const TECLAS_POR_DEFECTO = {
   arriba: ["KeyW"], abajo: ["KeyS"], izquierda: ["KeyA"], derecha: ["KeyD"],
-  salto: ["Space"], esquiva: ["ShiftLeft", "Mouse3"],
-  L: ["Mouse0"], H: ["Mouse2"], S: ["KeyQ"], A: ["KeyE"], M: ["KeyR"], U: ["KeyF"],
-  G: ["Mouse4", "KeyG"], bloqueo: ["KeyC"],
-  relevo: ["KeyX"], lock: ["Mouse1", "KeyT"], hombro: ["ControlLeft"],
+  salto: ["Space"], descender: ["ControlLeft"], esquiva: ["ShiftLeft"],
+  L: ["Mouse0"], H: ["Mouse2"], S: ["KeyQ"], A: ["KeyE"], M: ["KeyF"], U: ["KeyR"],
+  G: ["KeyG"], bloqueo: ["KeyC"],
+  asistencia1: ["Mouse3"], asistencia2: ["Mouse4"],
+  relevo1: ["Digit1"], relevo2: ["Digit2"], relevo3: ["Digit3"], relevo4: ["Digit4"],
+  lock: ["Mouse1", "KeyT"], hombro: ["KeyV"],
   pausa: ["KeyP"], ayuda: ["KeyH"], depuracion: ["Digit0"],
 };
 
 export const CONFIG_POR_DEFECTO = {
+  version: 4,
   teclas: TECLAS_POR_DEFECTO,
-  sensibilidadX: 1, sensibilidadY: 1, invertirY: false,
+  sensibilidadX: 1, sensibilidadY: 1, invertirX: false, invertirY: false,
   distanciaCamara: 5.4, lockInicial: false, estiloComic: false,
+  calidad: "alta", escalaHUD: 1, opacidadHUD: 1,
 };
 
 // Acciones que no son botones del comando de combate.
-export const ACCIONES_INTERFAZ = ["pausa", "ayuda", "depuracion", "hombro", "relevo"];
-export const ACCIONES_MANTENIDAS = ["arriba", "abajo", "izquierda", "derecha", "bloqueo", "salto", "esquiva"];
+export const ACCIONES_INTERFAZ = ["pausa", "ayuda", "depuracion", "hombro", "asistencia1", "asistencia2", "relevo1", "relevo2", "relevo3", "relevo4"];
+export const ACCIONES_MANTENIDAS = ["arriba", "abajo", "izquierda", "derecha", "bloqueo", "salto", "esquiva", "descender"];
 
 export const JOYSTICK = {
-  botones: { salto: 0, S: 1, L: 2, H: 3, G: 4, bloqueo: 5, U: 6, esquiva: 7, A: 14, M: 15, lock: 11, pausa: 9 },
+  // A salto · B ofensiva · X básico · Y secundario · LB táctica · RB bloqueo · LT exclusiva · RT esquiva
+  // R3 lock-on · L3 descender (mantener) · cruceta izq/der asistencias · Start pausa · Back + A definitivo (atajo: botón 8)
+  botones: { salto: 0, S: 1, L: 2, H: 3, A: 4, bloqueo: 5, M: 6, esquiva: 7, U: 8, lock: 11, descender: 10, asistencia1: 14, asistencia2: 15, pausa: 9 },
   ejes: { mx: 0, my: 1, cx: 2, cy: 3 },
   zonaMuerta: 0.18,
 };
