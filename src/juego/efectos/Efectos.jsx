@@ -47,8 +47,8 @@ export function Efectos({ juego }) {
 
   // Disparadores públicos que usa el bucle al drenar eventos de la simulación.
   juego.current.efectos = {
-    impacto(p, { fuerte, bloqueo, parry, color }) {
-      const n = parry ? 30 : bloqueo ? 10 : fuerte ? 34 : 18;
+    impacto(p, { fuerte, bloqueo, parry, color, ligero }) {
+      const n = ligero ? 0 : parry ? 30 : bloqueo ? 10 : fuerte ? 34 : 18;
       for (let i = 0; i < n; i++) {
         const c = estado.chispas[estado.sigChispa++ % MAX_CHISPAS];
         c.p.set(p.x, p.y, p.z);

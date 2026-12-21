@@ -13,6 +13,10 @@ import { segmentoTentaculo } from "../../combate/colisiones.js";
 import { socketMundo } from "../sockets.js";
 import { interpolarPos } from "../../personajes/interpolacion.js";
 import { useHud } from "../../../store/gameStore.js";
+import { BibliotecaVFX } from "../../vfx/biblioteca.js";
+import { LightningStrike } from "../../vfx/externos/LightningStrike.js";
+import { Fire } from "../../vfx/externos/Fire.js";
+import { crearPostproceso } from "../../vfx/postproceso.js";
 
 // Etapa de poderes (0.6). Corre DESPUÉS de que todos los personajes animaron (prioridad 1)
 // y luego dibuja el frame: así cada poder sale del hueso real en el mismo frame.
@@ -130,6 +134,29 @@ class SistemaPoderes {
       return { l, vida: 0, max: 0.3 };
     });
     this.luzRayo = new THREE.PointLight("#bfe4ff", 0, 26, 2); this.raiz.add(this.luzRayo);
+    // Rayos del cielo con geometría LightningStrike (yomboprime, MIT): tronco y ramas que se
+    // propagan y se desvanecen en el tiempo; 2 geometrías reutilizadas.
+    this.rayosCielo = Array.from({ length: 2 }, () => {
+      const params = { sourceOffset: new THREE.Vector3(), destOffset: new THREE.Vector3(), radius0: 0.22, radius1: 0.08, minRadius: 0.025,
+        maxIterations: calidad === "baja" ? 6 : 7, isEternal: false, birthTime: 0, deathTime: 0.34, timeScale: 0.9, propagationTimeFactor: 0.12, vanishingTimeFactor: 0.8,
+        subrayPeriod: 0.09, subrayDutyCycle: 0.6, maxSubrayRecursion: 3, ramification: 6, recursionProbability: 0.55, roughness: 0.85, straightness: 0.65 };
+      const geo = new LightningStrike(params);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#e4f3ff", toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const halo = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#5aa8ff", toneMapped: false, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.setScalar(1); m.add(halo);
+      m.frustumCulled = halo.frustumCulled = false; m.visible = false; this.raiz.add(m);
+      return { m, geo, params, t: 0, vida: 0 };
+    });
+    // Fuego volumétrico por raymarching (THREE.Fire, mattatz, MIT) para las zonas de combustión
+    // de Human Torch; desactivado en calidad baja (cae al cilindro/suelo con shader propio).
+    this.fuegos = [];
+    if (calidad !== "baja") {
+      const tex = new THREE.TextureLoader().load("./vfx/fuego_volumetrico.png");
+      this.fuegos = Array.from({ length: 4 }, () => { const f = new Fire(tex, new THREE.Color("#ffb060"), { iteraciones: calidad === "alta" ? 20 : 12 }); f.visible = false; f.frustumCulled = false; f.renderOrder = 3; this.raiz.add(f); return f; });
+    }
+    // Biblioteca de VFX (three.quarks + texturas CC0): impactos con paleta por personaje,
+    // explosiones y humo en flipbook, polvo de suelo, ondas, portales, fogonazos.
+    this.vfx = new BibliotecaVFX(this.raiz, { calidad });
     // Escombros (destrucción localizada): trozos instanciados con física simple, reutilizados.
     this.escombrosMalla = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.1 }), 90);
     this.escombrosMalla.castShadow = true; this.escombrosMalla.frustumCulled = false; this.escombrosMalla.count = 0;
@@ -173,37 +200,62 @@ class SistemaPoderes {
   // ------------------------------------------------------------------ eventos
   evento(ev, sim) {
     switch (ev.tipo) {
-      case "zonaImpacto": if (ev.clase === "rayo") this.rayo(new THREE.Vector3(ev.punto.x, 0, ev.punto.z), ev.radio); break;
+      case "impacto": this.vfx.impacto(sim.luchador(ev.atacante)?.def.id, ev.punto, { fuerte: ev.fuerte, clase: ev.clase }); break;
+      case "zonaImpacto": if (ev.clase === "rayo") {
+        const p = new THREE.Vector3(ev.punto.x, 0, ev.punto.z);
+        if (!this.rayoCielo(p)) this.rayo(p, ev.radio); else this.marca(p, ev.radio ?? 1.6);
+        this.vfx.disparar("anilloElectrico", { x: p.x, y: 0.6, z: p.z }, "#d8eeff", 1.6);
+        this.vfx.disparar("polvo", { x: p.x, y: 0.05, z: p.z }, "#8a8f99", 1.4);
+        this.vfx.disparar("arcos", { x: p.x, y: 0.4, z: p.z }, "#cfeaff", 1.5);
+      } break;
       case "impactoSuperficie":
         if (ev.clase === "telarana") this.salpicadura(ev.punto, 0.9, 6);
         if (ev.clase === "mjolnir") this.rayo(new THREE.Vector3(ev.punto.x, ev.punto.y, ev.punto.z), 1.2, true);
         break;
-      case "armaImpacto": if (ev.clase === "mjolnir") this.rayo(new THREE.Vector3(ev.punto.x, ev.punto.y, ev.punto.z), 1, true); break;
-      case "dronDestruido": this.explosion(ev.punto, "#ff7a3a", 18); break;
-      case "descarga": this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#b07bff", 24 + ev.carga * 30); break;
+      case "armaImpacto":
+        if (ev.clase === "mjolnir") { this.rayo(new THREE.Vector3(ev.punto.x, ev.punto.y, ev.punto.z), 1, true); this.vfx.disparar("anilloElectrico", ev.punto, "#e2f2ff", 1.2); }
+        else this.vfx.disparar("estrella", ev.punto, "#ff4a4a");
+        break;
+      case "dronDestruido": this.explosion(ev.punto, "#ff7a3a", 8); this.vfx.disparar("explosion", ev.punto, "#ffffff", 0.7); this.vfx.disparar("humo", ev.punto, "#4a4646", 0.6); this.vfx.disparar("chispas", ev.punto, "#ff8a6a"); break;
+      case "descarga": this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#b07bff", 8 + ev.carga * 10); this.vfx.disparar("ondaPurpura", { ...ev.punto, y: ev.punto.y + 1 }, "#d2b0ff", 1.5 + ev.carga * 2); this.vfx.disparar("polvo", { ...ev.punto, y: 0.05 }, "#7d7488", 1 + ev.carga); break;
+      case "portalCruce": this.vfx.disparar("vortice", ev.punto, "#ffb347", 0.9); break;
+      case "contraataque": this.vfx.disparar(ev.clase === "cinetica" ? "ondaPurpura" : "estrella", ev.punto, ev.clase === "cinetica" ? "#c9a0ff" : "#ff4a4a"); break;
       case "curacion": this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, ev.clase === "reparacion" ? "#ff4b4b" : "#ffd04a", 12, true); break;
       case "proyectil": {
         const l = sim.luchador(ev.luchador);
         if (l?.def.id === "ironman" || l?.def.id === "ultron") this.destello(ev.punto, l.def.id === "ironman" ? "#bff6ff" : "#ff5a3a");
-        if (l?.def.id === "deadpool") this.destello(ev.punto, "#ffd27a");
+        if (l?.def.id === "deadpool") { this.destello(ev.punto, "#ffd27a"); this.vfx.disparar("fogonazo", ev.punto, "#ffd27a"); }
+        if (l?.def.id === "doctor_strange") this.vfx.disparar("magia", ev.punto, "#ffb347", 0.6);
+        if (l?.def.id === "human_torch") this.vfx.disparar("llamarada", ev.punto, "#ffb050", 0.6);
         break;
       }
       case "objetoDestruido": {
         const o = sim.objetos.find((x) => x.id === ev.objeto);
         const col = ev.madera ? "#8a6438" : o?.tipo === "barrera" ? "#a9a49a" : "#6e6a66";
-        this.escombros(ev.punto ?? o?.pos ?? { x: 0, y: 0.5, z: 0 }, o?.tipo === "barrera" ? 22 : 14, col, 6, o?.tipo === "barrera" ? 0.24 : 0.14);
+        const pd = ev.punto ?? o?.pos ?? { x: 0, y: 0.5, z: 0 };
+        this.escombros(pd, o?.tipo === "barrera" ? 22 : 14, col, 6, o?.tipo === "barrera" ? 0.24 : 0.14);
+        this.vfx.disparar("polvo", { x: pd.x, y: 0.05, z: pd.z }, ev.madera ? "#8a6a48" : "#8f8a82", 1.2);
+        this.vfx.disparar("humoNegro", pd, "#6e6a64");
         break;
       }
       case "onda":
-        if (ev.clase === "sismica" || ev.clase === "sismicaGamma") this.escombros(ev.punto, Math.round(ev.radioMax * 2.5), "#7f7a72", 7, 0.16);
-        if (ev.clase === "supernova" || ev.clase === "cinetica") this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, ev.clase === "supernova" ? "#ffb23a" : "#b07bff", 26);
+        if (ev.clase === "sismica" || ev.clase === "sismicaGamma") { this.escombros(ev.punto, Math.round(ev.radioMax * 2.5), "#7f7a72", 7, 0.16); this.vfx.disparar("polvo", { ...ev.punto, y: 0.05 }, "#8f8577", 1 + ev.radioMax * 0.3); this.vfx.disparar("humoNegro", { ...ev.punto, y: 0.4 }, "#7a7468", 1.5); }
+        if (ev.clase === "supernova") { this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#ffb23a", 10); this.vfx.disparar("anilloFuego", { ...ev.punto, y: ev.punto.y + 1 }, "#ffffff", 2.5); this.vfx.disparar("explosion", { ...ev.punto, y: ev.punto.y + 1 }, "#ffffff", 1.6); this.vfx.disparar("fuego", ev.punto, "#ffffff", 2); }
+        if (ev.clase === "cinetica") { this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#b07bff", 10); this.vfx.disparar("ondaPurpura", { ...ev.punto, y: ev.punto.y + 1 }, "#d2b0ff", 2.2); }
+        if (ev.clase === "electrica") this.vfx.disparar("anilloElectrico", { ...ev.punto, y: ev.punto.y + 1 }, "#d8eeff", 2.4);
+        if (ev.clase === "magnetica" || ev.clase === "disruptiva") this.vfx.disparar("estallido", { ...ev.punto, y: ev.punto.y + 1 }, ev.clase === "magnetica" ? "#ff5ad1" : "#ff4b4b", 2);
         break;
       case "proyectilFin":
         // Marcas temporales en superficies: quemaduras de repulsor/misil/fuego.
         if ((ev.clase === "misil" || ev.clase === "bolaFuego" || ev.clase === "repulsor") && ev.punto.y < 0.6) this.quemadura(ev.punto, ev.clase === "misil" ? 1.6 : 0.8);
-        if (ev.clase === "misil") this.escombros(ev.punto, 6, "#5a5650", 5, 0.1);
+        if (ev.clase === "misil") { this.escombros(ev.punto, 6, "#5a5650", 5, 0.1); this.vfx.disparar("explosion", ev.punto, "#ffffff", 0.8); this.vfx.disparar("humo", ev.punto, "#5a5552", 0.7); }
+        if (ev.clase === "bolaFuego") { this.vfx.disparar("fuego", ev.punto, "#ffffff", 0.8); this.vfx.disparar("llamarada", ev.punto, "#ffb050"); }
+        if (ev.clase === "repulsor" || ev.clase === "repulsorTorreta") this.vfx.disparar("destello", ev.punto, "#9ff1ff", 0.7);
+        if (ev.clase === "mistico" || ev.clase === "misticoPesado") this.vfx.disparar("magia", ev.punto, "#ffb347", ev.clase === "misticoPesado" ? 1.4 : 0.9);
+        if (ev.clase === "telaranaBola") this.vfx.disparar("tela", ev.punto, "#f4f4f4");
+        if (ev.clase === "laserUltron" || ev.clase === "laserDron") this.vfx.disparar("chispasFinas", ev.punto, "#ff6a4a");
         break;
-      case "esquivaPerfecta": this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#ffdf6a", 10); break;
+      case "esquivaPerfecta": this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#ffdf6a", 6); this.vfx.disparar("estrella", { ...ev.punto, y: ev.punto.y + 1.2 }, "#ffdf6a"); break;
       default:
     }
   }
@@ -242,6 +294,16 @@ class SistemaPoderes {
     r.l.visible = true;
     this.luzRayo.position.copy(destino).y += 2; this.luzRayo.intensity = horizontal ? 60 : 220;
     if (!horizontal) this.marca(destino, radio);
+  }
+  // Rayo del cielo con LightningStrike. Devuelve false si no hay geometría libre.
+  rayoCielo(destino) {
+    const r = this.rayosCielo.find((x) => x.vida <= 0); if (!r) return false;
+    r.params.sourceOffset.set(destino.x + (Math.random() - 0.5) * 4, 24, destino.z + (Math.random() - 0.5) * 4);
+    r.params.destOffset.set(destino.x, destino.y, destino.z);
+    r.t = 0; r.vida = 0.36; r.m.visible = true;
+    r.geo.update(0);
+    this.luzRayo.position.copy(destino).y += 2; this.luzRayo.intensity = 240;
+    return true;
   }
   quemadura(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#120c08"); s.m.position.set(p.x, 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 1.6); s.vida = s.max = 5; s.m.visible = true; }
   marca(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#2a3448"); s.m.position.set(p.x, 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 2.2); s.vida = s.max = 4; s.m.visible = true; }
@@ -390,24 +452,32 @@ class SistemaPoderes {
     for (; ip < this.portales.length; ip++) this.portales[ip].visible = false;
 
     // 8) Áreas (fuego, anillo, estela, tormenta, dimensión).
-    let ia = 0;
+    let ia = 0, ifu = 0;
     for (const e of sim.entidades) {
       if (e.tipo !== "area") continue;
+      // Llamas en flipbook (three.quarks) a lo largo del anillo o sobre la zona de combustión.
+      if (e.clase === "anilloFuego") this.vfx.continuo(`area${e.id}`, "aro", { x: e.pos.x, y: 0.1, z: e.pos.z }, { radio: e.radio, tasa: 26 + e.radio * 8 });
+      if (e.clase === "fuego" || e.clase === "estela") this.vfx.continuo(`area${e.id}`, "charco", { x: e.pos.x, y: 0.1, z: e.pos.z }, { radio: e.radio * 0.8, tasa: 6 + e.radio * 6 });
+      // Columna de fuego volumétrico (raymarching) en el centro de las zonas de combustión.
+      if (e.clase === "fuego" && this.fuegos[ifu]) {
+        const f = this.fuegos[ifu++], v = Math.min(1, e.vida / 30, e.t / 10);
+        const r = Math.min(e.radio, 1.6);
+        f.visible = true; f.position.set(e.pos.x, 1.0 * v, e.pos.z);
+        f.scale.set(r * 1.3, 2.0 * v + 0.01, r * 1.3);
+        f.update(t * 1.2 + e.id);
+      }
       const A = this.areas[ia++]; if (!A) break;
       const vida = Math.min(1, e.vida / 30, e.t / 12);
       A.g.visible = true; A.g.position.set(e.pos.x, 0.05, e.pos.z);
       const fuego = e.clase === "fuego" || e.clase === "estela", anillo = e.clase === "anilloFuego", tormenta = e.clase === "tormenta", dim = e.clase === "dimensional";
       A.suelo.visible = fuego; A.cilindro.visible = anillo; A.mandala.visible = dim; A.nube.visible = tormenta;
       if (fuego) { A.suelo.scale.setScalar(e.radio); A.suelo.material.uniforms.uT.value = t + e.id; A.suelo.material.uniforms.uAlfa.value = vida; }
-      if (anillo) { A.cilindro.scale.set(e.radio, 1.6 + Math.sin(t * 6) * 0.15, e.radio); A.cilindro.material.uniforms.uT.value = t; A.cilindro.material.uniforms.uAlfa.value = vida; }
+      if (anillo) { A.cilindro.scale.set(e.radio, 1.6 + Math.sin(t * 6) * 0.15, e.radio); A.cilindro.material.uniforms.uT.value = t; A.cilindro.material.uniforms.uAlfa.value = vida * 0.5; }
       if (dim) { A.mandala.scale.setScalar(e.radio); A.mandala.rotation.y = t * 0.6; A.mandala.material.opacity = vida * 0.9; }
       if (tormenta) { A.nube.position.y = 13; A.nube.scale.setScalar(e.radio * 1.3); A.nube.material.opacity = vida * 0.7; }
-      if (fuego || anillo) for (let s = 0; s < (anillo ? 3 : 1); s++) {
-        const a = Math.random() * Math.PI * 2, rr = anillo ? e.radio : Math.sqrt(Math.random()) * e.radio;
-        this.particulas.push({ p: new THREE.Vector3(e.pos.x + Math.cos(a) * rr, 0.2, e.pos.z + Math.sin(a) * rr), v: new THREE.Vector3(0, 2 + Math.random() * 1.5, 0), vida: 0.5, max: 0.5, escala: anillo ? 0.6 : 0.45, color: new THREE.Color("#ffffff"), llama: true });
-      }
     }
     for (; ia < this.areas.length; ia++) this.areas[ia].g.visible = false;
+    for (; ifu < this.fuegos.length; ifu++) this.fuegos[ifu].visible = false;
 
     // 9) Por luchador: escudos, círculos mágicos, propulsores, aura de fuego, capullos,
     //    sentido arácnido, radar, estelas de corte, electricidad.
@@ -519,6 +589,11 @@ class SistemaPoderes {
     for (; iq < this.proy.length; iq++) this.proy[iq].g.visible = false;
 
     // 11) Efímeros: rayos, marcas, partículas (presupuesto fijo).
+    // En el Power Lab en pausa, los VFX avanzan solo con los pasos de simulación (dtExterno).
+    const dtV = this.congelado ? (this.dtExterno ?? 0) : dt; this.dtExterno = 0;
+    for (const r of this.rayosCielo) if (r.vida > 0) { r.vida -= dtV; r.t += dtV; r.geo.update(r.t); r.m.visible = r.vida > 0; }
+    if (!this.vfxPrecargado) { this.vfx.precargar(sim.luchadores.map((l) => l.def.id)); this.vfxPrecargado = true; }
+    this.vfx.actualizar(dtV);
     for (const r of this.rayos) { if (r.vida > 0) { r.vida -= dt; r.l.material.opacity = Math.max(0, r.vida / r.max) * (Math.random() < 0.3 ? 0.4 : 1); r.l.visible = r.vida > 0; } }
     this.luzRayo.intensity = Math.max(0, this.luzRayo.intensity - dt * 900);
     this.luzFuego.intensity = Math.max(0, this.luzFuego.intensity - dt * 200);
@@ -581,7 +656,7 @@ class SistemaPoderes {
     }
   }
 
-  dispose() { this.raiz.parent?.remove(this.raiz); this.rt?.forEach((r) => r.dispose()); }
+  dispose() { this.vfx.dispose(); this.raiz.parent?.remove(this.raiz); this.rt?.forEach((r) => r.dispose()); }
 }
 
 export function RenderPoderes({ juego }) {
@@ -589,11 +664,26 @@ export function RenderPoderes({ juego }) {
   const calidad = useHud((s) => s.config?.calidad ?? "media");
   const sistema = useMemo(() => new SistemaPoderes(scene, calidad), [scene, calidad]);
   useEffect(() => { juego.current.poderes = sistema; return () => { sistema.dispose(); if (juego.current.poderes === sistema) juego.current.poderes = null; }; }, [sistema, juego]);
+  // Postproceso (pmndrs/postprocessing): bloom selectivo de emisivos + tono ACES + SMAA.
+  // Desactivado en calidad baja (render directo, como en 0.5).
+  const post = useMemo(() => (calidad === "baja" ? null : crearPostproceso(gl, scene, camera, calidad)), [gl, scene, camera, calidad]);
+  useEffect(() => () => post?.dispose(), [post]);
   // Prioridad 1: después de animar a todos; esta etapa también presenta el frame.
   useFrame((estado, dt) => {
     const J = juego.current;
+    sistema.congelado = !!J.lab?.pausado;
     if (J.sim) sistema.actualizar(J.sim, J.alpha ?? 1, Math.min(dt, 0.05), estado.camera, gl, scene);
-    gl.render(scene, estado.camera);
+    if (post && !juego.current.sinPost) {
+      // Fuentes de calor: Human Torch (más fuerte en combustión) y zonas/anillos de fuego.
+      const f = [];
+      if (J.sim) {
+        for (const l of J.sim.luchadores) if (l.def.id === "human_torch" && l.estado !== "ko" && l.activo !== false) f.push({ x: l.pos.x, y: l.pos.y + 1.1, z: l.pos.z, radio: 1.6, intensidad: l.efectos?.combustion > 0 ? 1 : 0.55 });
+        for (const e of J.sim.entidades) if (e.tipo === "area" && (e.clase === "anilloFuego" || e.clase === "fuego")) f.push({ x: e.pos.x, y: 1.2, z: e.pos.z, radio: e.radio * 1.2, intensidad: 0.8 });
+      }
+      post.calor(estado.camera, f, sistema.t);
+      post.render(estado.camera, dt);
+    }
+    else gl.render(scene, estado.camera);
     restaurarModelos();
   }, 1);
   return null;

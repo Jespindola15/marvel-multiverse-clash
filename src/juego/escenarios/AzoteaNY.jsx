@@ -7,7 +7,7 @@ import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { crearRng } from "../motor/vec.js";
 import { esCaja } from "../fisicas/fisica.js";
-import { FORMATO, cajaMetrica, cargadorKTX2, cilindroMetrico, materialPBR, pieza } from "./recursos.js";
+import { FORMATO, cajaMetrica, cargadorKTX2, cilindroMetrico, materialPBR, pieza, cargarModeloEscenario, fusionarEstatico } from "./recursos.js";
 import { Horizonte } from "./Horizonte.jsx";
 
 // Azotea de Nueva York al atardecer, construida con recursos CC0 reales
@@ -16,20 +16,19 @@ import { Horizonte } from "./Horizonte.jsx";
 // colisionadores: la cámara choca contra volúmenes invisibles generados desde
 // `datos/escenarios.js`, igual que la simulación.
 
-const MODELOS = ["exterior_aircon_unit", "modular_airduct_rectangular_01", "rollershutter_door", "utility_box_02", "flood_lights", "modular_fire_escape", "security_light", "metal_trash_can"];
+const MODELOS = ["ciudad_downtown", "props_cc0", "exterior_aircon_unit", "modular_airduct_rectangular_01", "rollershutter_door", "utility_box_02", "flood_lights", "modular_fire_escape", "security_light", "metal_trash_can"];
 const HDRI = FORMATO === "web" ? "./escenario/cielo_atardecer.webp" : "./escenario/cielo_atardecer_2k.hdr";
 
 let recursos = null;
 function cargarRecursos(gl) {
   if (recursos) return recursos;
-  const gltf = new GLTFLoader().setKTX2Loader(cargadorKTX2(gl)).setMeshoptDecoder(MeshoptDecoder);
   // Un modelo que falte no rompe la escena: la pieza se sustituye por geometría con material PBR.
-  const modelo = (id) => (FORMATO === "web" ? Promise.resolve([id, null]) : gltf.loadAsync(`./escenario/modelos/${id}.glb`).then((g) => [id, g.scene]).catch(() => [id, null]));
+  const modelo = (id) => cargarModeloEscenario(gl, id).then((s) => [id, s]);
   const cielo = FORMATO === "web"
     ? new THREE.TextureLoader().loadAsync(HDRI).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t; })
     : new RGBELoader().loadAsync(HDRI);
   recursos = Promise.all([
-    Promise.all(MODELOS.map(modelo)).then(Object.fromEntries),
+    Promise.all(MODELOS.map(modelo)).then(Object.fromEntries).then((m) => { ajustarKitCiudad(m.ciudad_downtown); return m; }),
     Promise.all([
       materialPBR(gl, "concrete_floor_worn_001", { tamano: 4 }),
       materialPBR(gl, "tarred_gravel", { tamano: 3 }),
@@ -46,6 +45,21 @@ function cargarRecursos(gl) {
     cielo,
   ]).then(([modelos, mats, hdri]) => ({ modelos, mats, hdri, sol: analizarSol(hdri) }));
   return recursos;
+}
+
+// Materiales del kit Quaternius: las ventanas con "interior falso" se iluminan levemente
+// (atardecer, oficinas encendidas) y el vidrio refleja el HDRI.
+function ajustarKitCiudad(escena) {
+  escena?.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) {
+      if (m.name.includes("FakeInterior") && m.map) { m.emissive = new THREE.Color("#ffd9a8"); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; }
+      if (m.name.includes("Glass")) { m.transparent = true; m.opacity = 0.35; m.roughness = 0.05; m.metalness = 0.9; m.depthWrite = false; }
+      // El asfalto de los techos del kit es muy oscuro para el atardecer: se aclara.
+      if (m.name.includes("Asphalt")) { m.color.setScalar(2.3); m.roughness = 1; }
+      m.envMapIntensity = 0.9;
+    }
+  });
 }
 
 // Busca el píxel más brillante del HDRI para orientar la luz direccional (sol) y
@@ -278,6 +292,18 @@ function Obstaculo({ o, mats, modelos, calidad }) {
         const puerta = pieza(modelos.rollershutter_door, "rollershutter_door_graffiti");
         if (puerta && o.h > 2.5) { puerta.position.set(cara, 0, o.prof * 0.2); puerta.rotation.y = Math.sign(o.x) * -Math.PI / 2; g.add(puerta); }
         for (let i = 0; i < 3; i++) add(new THREE.Mesh(cajaMetrica(0.06, 0.32, 1.2), mats.chapa), cara, o.h - 0.5, -o.prof / 2 + 1.5 + i * 1.6);
+        // Kit urbano (Quaternius, CC0): cornisa de ladrillo en el borde superior y, en la torre,
+        // ventanas de ladrillo en las caras exteriores.
+        vestirConKit(g, o, modelos, o.id === "torre-oeste" ? "Cornice_Brick_Center" : "Cornice_Metal_Center");
+        if (o.id === "torre-oeste") ventanasKit(g, o, modelos);
+        if (o.id === "terraza-este") {
+          const borde = o.prof * 0.5 - 1.1;
+          for (const dz of [borde, -borde]) {
+            const m = pieza(modelos.ciudad_downtown, "Prop_Planter_Single");
+            if (!m?.userData.tamano) continue;
+            m.scale.setScalar(0.7); m.position.set(Math.sign(o.x) * (o.ancho / 2 - 0.9), o.h + 0.16, dz); g.add(m);
+          }
+        }
         if (o.id === "torre-oeste") {
           // Cartel publicitario propio (marca ficticia) con estructura de acero: además es punto de anclaje.
           const marco = new THREE.Group();
@@ -292,6 +318,7 @@ function Obstaculo({ o, mats, modelos, calidad }) {
         break;
       }
       case "pasarela-norte": {
+        vestirConKit(g, { ...o, h: o.h - 0.25, prof: o.prof * 0.7 }, modelos, "Cornice_Metal_Center", true);
         // Pasarela: muro de soporte de ladrillo + tablero de rejilla metálica con baranda.
         add(new THREE.Mesh(cajaMetrica(o.ancho, o.h - 0.25, o.prof * 0.7), mats.ladrillo), 0, (o.h - 0.25) / 2, 0);
         add(new THREE.Mesh(cajaMetrica(o.ancho, 0.25, o.prof), mats.chapa), 0, o.h - 0.125, 0);
@@ -316,9 +343,58 @@ function Obstaculo({ o, mats, modelos, calidad }) {
       default:
         add(new THREE.Mesh(esCaja(o) ? cajaMetrica(o.ancho, o.h, o.prof) : cilindroMetrico(o.r, o.r, o.h), mats.hormigon), 0, o.h / 2, 0);
     }
-    return g;
+    return fusionarEstatico(g);
   }, [o, mats, modelos, calidad]);
   return <primitive object={contenido} position={[o.x, 0, o.z]} />;
+}
+
+// --- Kit urbano Quaternius (CC0) ----------------------------------------------------------
+// Las piezas modulares miden 2 m de ancho; se repiten a lo largo de cada cara con su frente
+// hacia afuera. Las cornisas quedan bajo el borde superior (no cambian la colisión).
+function vestirConKit(g, o, modelos, nombre, soloLargos = false) {
+  const base = pieza(modelos.ciudad_downtown, nombre);
+  if (!base?.userData.tamano) return;
+  const t = base.userData.tamano;
+  const caras = [
+    { largo: o.ancho, pos: (u) => [u, -o.prof / 2], rot: Math.PI },
+    { largo: o.ancho, pos: (u) => [u, o.prof / 2], rot: 0 },
+    { largo: o.prof, pos: (u) => [o.ancho / 2, -u], rot: Math.PI / 2 },
+    { largo: o.prof, pos: (u) => [-o.ancho / 2, u], rot: -Math.PI / 2 },
+  ];
+  for (const [i, c] of caras.entries()) {
+    if (soloLargos && i > 1) continue;
+    const n = Math.max(1, Math.round(c.largo / t.x));
+    const esc = c.largo / (n * t.x);
+    for (let k = 0; k < n; k++) {
+      const m = k === 0 && i === 0 ? base : base.clone();
+      const u = -c.largo / 2 + (k + 0.5) * t.x * esc;
+      const [x, z] = c.pos(u);
+      m.scale.set(esc, 0.5, 1);
+      m.position.set(x, o.h - t.y * 0.5, z);
+      m.rotation.y = c.rot;
+      // Frente de la pieza (+Z local) hacia afuera; desplaza medio espesor para que asome.
+      m.translateZ(t.z * 0.5);
+      g.add(m);
+    }
+  }
+}
+function ventanasKit(g, o, modelos) {
+  const base = pieza(modelos.ciudad_downtown, "Brick_Window_Square_Single");
+  if (!base?.userData.tamano) return;
+  const t = base.userData.tamano;
+  // Cara exterior (opuesta a la arena) y laterales: una fila de ventanas entre 1.2 m y el cornisamiento.
+  const ext = Math.sign(o.x);
+  const filas = [{ x: ext * (o.ancho / 2), rot: ext > 0 ? Math.PI / 2 : -Math.PI / 2, largo: o.prof, eje: "z" }];
+  for (const f of filas) {
+    const n = Math.floor(f.largo / t.x);
+    for (let k = 0; k < n; k++) {
+      const m = base.clone();
+      const u = -((n - 1) * t.x) / 2 + k * t.x;
+      m.position.set(f.x, 1.2, u); m.rotation.y = f.rot; m.translateZ(0.02);
+      m.scale.y = Math.min(1, (o.h - 1.8) / t.y);
+      g.add(m);
+    }
+  }
 }
 
 // Elementos fuera de la zona de combate: reflectores, papeleras, escalera de incendio.
@@ -342,7 +418,14 @@ function Decoracion({ L, modelos, mats, calidad }) {
       t.rotation.y = r() * 6;
       g.add(t);
     }
-    return g;
+    // Props CC0 (3dmodelscc0): contenedor de basura y conos junto al parapeto, fuera del anillo de combate.
+    const ad = (nombre, x, z, ry = 0) => { const m = pieza(modelos.props_cc0, nombre); if (m?.userData.tamano) { m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); } };
+    if (modelos.props_cc0) {
+      ad("Dumpster", -L / 2 + 1.3, -L / 2 + 3.2, Math.PI / 2);
+      ad("Traffic_Cone", L / 2 - 2.2, -L / 2 + 1.6, 0.4); ad("Traffic_Cone", L / 2 - 3.0, -L / 2 + 1.3, 1.2);
+      ad("AC_Unit_OutDoor", -L / 2 + 1.0, L / 2 - 6.5, Math.PI / 2); ad("AC_Unit_OutDoor", -L / 2 + 1.0, L / 2 - 8.0, Math.PI / 2);
+    }
+    return fusionarEstatico(g);
   }, [L, modelos]);
   return (
     <>

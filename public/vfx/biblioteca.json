@@ -1,0 +1,101 @@
+{
+ "sprites": {
+  "chispa": "vfx/chispa.webp",
+  "chispa2": "vfx/chispa2.webp",
+  "chispa3": "vfx/chispa3.webp",
+  "llama": "vfx/llama.webp",
+  "llama2": "vfx/llama2.webp",
+  "fuego": "vfx/fuego.webp",
+  "humo": "vfx/humo.webp",
+  "humo2": "vfx/humo2.webp",
+  "polvo": "vfx/polvo.webp",
+  "magia": "vfx/magia.webp",
+  "magia2": "vfx/magia2.webp",
+  "estrella": "vfx/estrella.webp",
+  "luz": "vfx/luz.webp",
+  "destello": "vfx/destello.webp",
+  "circulo": "vfx/circulo.webp",
+  "fogonazo": "vfx/fogonazo.webp",
+  "corte": "vfx/corte.webp",
+  "corte2": "vfx/corte2.webp",
+  "quemadura": "vfx/quemadura.webp",
+  "rastro": "vfx/rastro.webp",
+  "remolino": "vfx/remolino.webp",
+  "simbolo": "vfx/simbolo.webp"
+ },
+ "hojas": {
+  "fuegoAnim": {
+   "url": "vfx/fuegoAnim.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 64
+  },
+  "explosionAnim": {
+   "url": "vfx/explosionAnim.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 64
+  },
+  "humoExplosionAnim": {
+   "url": "vfx/humoExplosionAnim.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 64
+  },
+  "humoAnim": {
+   "url": "vfx/humoAnim.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 64
+  },
+  "anilloElectrico": {
+   "url": "vfx/anilloElectrico.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 30
+  },
+  "vortice": {
+   "url": "vfx/vortice.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 24
+  },
+  "golpeGrande": {
+   "url": "vfx/golpeGrande.webp",
+   "columnas": 4,
+   "filas": 4,
+   "cuadros": 11
+  },
+  "impactoBlanco": {
+   "url": "vfx/impactoBlanco.webp",
+   "columnas": 4,
+   "filas": 4,
+   "cuadros": 14
+  },
+  "carga": {
+   "url": "vfx/carga.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 26
+  },
+  "estallidoEstrella": {
+   "url": "vfx/estallidoEstrella.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 26
+  },
+  "anilloFuego": {
+   "url": "vfx/anilloFuego.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 30
+  },
+  "ondaPurpura": {
+   "url": "vfx/ondaPurpura.webp",
+   "columnas": 8,
+   "filas": 8,
+   "cuadros": 30
+  }
+ },
+ "licencia": "CC0 1.0 (Brackeys VFX Bundle v1: Kenney, RPicster, Thomas Iché, CodeManu)"
+}

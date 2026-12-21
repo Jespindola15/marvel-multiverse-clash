@@ -13,7 +13,8 @@ export function eventoPoder(J, ev, sim, hud, ladoDe) {
   const fx = J.efectos;
   switch (ev.tipo) {
     case "impacto":
-      if (COLOR_CLASE[ev.clase]) fx?.impacto?.(ev.punto, { fuerte: ev.fuerte, color: COLOR_CLASE[ev.clase] });
+      // El color de clase solo se usa si la biblioteca VFX no tiene perfil para el atacante.
+      if (COLOR_CLASE[ev.clase] && !J.poderes?.vfx) fx?.impacto?.(ev.punto, { fuerte: ev.fuerte, color: COLOR_CLASE[ev.clase] });
       if (ev.clase === "electrico") sonar("electrico");
       else if (ev.clase === "katana") sonar("katana");
       else if (ev.clase === "adamantium" || ev.clase === "corte") sonar("garra");

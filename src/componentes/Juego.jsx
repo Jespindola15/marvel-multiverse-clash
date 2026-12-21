@@ -83,7 +83,9 @@ function GanchoDepuracion() {
 function PantallaCarga() {
   const { active, progress, item, loaded, total } = useProgress();
   const [visible, setVisible] = useState(true);
-  useEffect(() => { if (!active && progress >= 100) { const t = setTimeout(() => setVisible(false), 250); return () => clearTimeout(t); } setVisible(true); }, [active, progress]);
+  // loaded puede superar a total cuando dos componentes comparten una descarga en curso (el
+  // gestor de three cuenta un fin extra y nunca emite onLoad): se considera terminado igual.
+  useEffect(() => { if ((!active || loaded >= total) && progress >= 100) { const t = setTimeout(() => setVisible(false), 250); return () => clearTimeout(t); } setVisible(true); }, [active, progress, loaded, total]);
   if (!visible) return null;
   return (
     <div className="pantalla-carga">

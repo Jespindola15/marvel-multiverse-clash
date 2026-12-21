@@ -1,3 +1,4 @@
+import { PERFIL_VFX } from "../vfx/biblioteca.js";
 import { useFrame, useThree } from "@react-three/fiber";
 import { DT } from "./constantes.js";
 import { sonar } from "../audio/sonido.js";
@@ -162,7 +163,9 @@ function procesarEventos(J, eventos, onRelevo) {
     switch (ev.tipo) {
       case "impacto": {
         const colorClase = { tentaculo: "#c9d4ff", gamma: "#9dff8a", sonica: "#e8fbff", magnetica: "#d6a8ff", metal: "#e6ecf5", sismica: "#ffe2b0" }[ev.clase];
-        fx?.impacto(ev.punto, { fuerte: ev.fuerte, color: colorClase });
+        // Paleta propia del atacante (biblioteca VFX); el impacto genérico queda como estallido de cómic sin chispas.
+        const propio = J.poderes?.vfx && PERFIL_VFX[sim.luchador(ev.atacante)?.def.id];
+        fx?.impacto(ev.punto, { fuerte: ev.fuerte, color: colorClase, ligero: !!propio });
         sonar(ev.fuerte ? "golpeFuerte" : ev.clase === "metal" ? "metal" : "golpe", ev.fuerte ? 1 : 0.8);
         if (ev.comboRoto) hud.avisar("COMBO ROTO", "info", 1 - ladoDe(ev.atacante));
         J.cam.temblor = Math.max(J.cam.temblor, ev.fuerte ? 0.32 : 0.1);

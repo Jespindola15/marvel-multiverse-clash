@@ -33,6 +33,12 @@ export function CamaraCombate({ juego, colisionables }) {
     const rival = sim.objetivoDe(yo);
     const p = interpolarPos(yo, alpha);
     // Power Lab: cámara lateral fija que encuadra a ambos (para revisar poses e impactos).
+    // Cámara libre (Power Lab / capturas del escenario): posición y punto de mira explícitos.
+    if (J.lab?.camara === "libre" && J.lab.camPos) {
+      camera.position.set(...J.lab.camPos);
+      camera.lookAt(...(J.lab.camMira ?? [0, 1, 0]));
+      return;
+    }
     if (J.lab?.camara === "jugador") {
       // Retrato lateral del personaje (3/4 de frente) para juzgar poses en movimiento.
       const ang = yo.yaw + (J.lab.anguloCam ?? 1.1), dist = 4.6 * (J.lab.zoom ?? 1), alt = p.y + yo.def.hurtbox.alto * 0.55;

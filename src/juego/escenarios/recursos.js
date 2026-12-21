@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 
 // Formato de recursos: "ktx2" (por defecto: KTX2 + GLB + HDR) o "web" (WebP y sin
@@ -9,6 +10,21 @@ export const FORMATO = import.meta.env?.VITE_FORMATO_RECURSOS === "web" ? "web" 
 // servido localmente en ./basis/, funciona offline y en Electron) y una caché
 // de texturas para no subir dos veces la misma imagen a la GPU.
 let ktx2 = null;
+// Modelos del escenario (GLB con KTX2 + meshopt), compartidos entre componentes: una sola
+// descarga y una sola subida a GPU por archivo.
+const cacheModelos = new Map();
+export function cargarModeloEscenario(gl, id) {
+  if (FORMATO === "web") return Promise.resolve(null);
+  if (!cacheModelos.has(id)) {
+    cacheModelos.set(id, import("three/examples/jsm/loaders/GLTFLoader.js").then(async ({ GLTFLoader }) => {
+      const { MeshoptDecoder } = await import("three/examples/jsm/libs/meshopt_decoder.module.js");
+      const g = await new GLTFLoader().setKTX2Loader(cargadorKTX2(gl)).setMeshoptDecoder(MeshoptDecoder).loadAsync(`./escenario/modelos/${id}.glb`);
+      return g.scene;
+    }).catch(() => null));
+  }
+  return cacheModelos.get(id);
+}
+
 export function cargadorKTX2(gl) {
   if (!ktx2) {
     ktx2 = new KTX2Loader().setTranscoderPath("./basis/");
@@ -98,4 +114,59 @@ export function pieza(escena, nombre) {
   g.userData.tamano = caja.getSize(new THREE.Vector3());
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
+}
+
+// Fusión de geometría estática por material: un grupo con decenas de piezas (postes,
+// cornisas, edificios modulares) pasa a una malla por material y conjunto de atributos.
+// Reduce draw calls sin cambiar el aspecto. Las mallas multimaterial se conservan tal cual.
+export function fusionarEstatico(raiz) {
+  raiz.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(raiz.matrixWorld).invert();
+  const lotes = new Map();
+  const conservar = [];
+  raiz.traverse((o) => {
+    if (o.isLight) { conservar.push(o); return; }
+    if (!o.isMesh) return;
+    for (let q = o; q && q !== raiz; q = q.parent) if (!q.visible) return; // ocultas: fuera
+    if (Array.isArray(o.material) || o.isInstancedMesh || o.isSkinnedMesh) { conservar.push(o); return; }
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    // Los GLB con meshopt traen atributos cuantizados (Int16/Int8 normalizados): se pasan a
+    // Float32 ANTES de transformar (si no, applyMatrix4 recorta los valores al rango del entero)
+    // y para poder fusionarlos con geometría procedural.
+    for (const [k, a] of Object.entries(g.attributes)) {
+      if (a.array instanceof Float32Array && !a.normalized) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+      g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+    }
+    const mat = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    g.applyMatrix4(mat);
+    // Piezas espejadas (escala negativa): se invierte el orden de los vértices para conservar
+    // las caras frontales.
+    if (mat.determinant() < 0) for (const a of Object.values(g.attributes)) {
+      const n = a.itemSize, arr = a.array;
+      for (let t = 0; t < a.count; t += 3) for (let c = 0; c < n; c++) { const i1 = (t + 1) * n + c, i2 = (t + 2) * n + c; const tmp = arr[i1]; arr[i1] = arr[i2]; arr[i2] = tmp; }
+    }
+    // Atributos comunes mínimos para poder fusionar piezas de orígenes distintos.
+    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv", "tangent"].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const clave = `${o.material.uuid}|${Object.keys(g.attributes).sort().join(",")}`;
+    if (!lotes.has(clave)) lotes.set(clave, { material: o.material, geos: [], sombra: false });
+    const l = lotes.get(clave); l.geos.push(g); l.sombra ||= o.castShadow;
+  });
+  const salida = new THREE.Group();
+  for (const { material, geos, sombra } of lotes.values()) {
+    const g = mergeGeometries(geos, false);
+    if (!g) continue;
+    const m = new THREE.Mesh(g, material);
+    m.castShadow = sombra; m.receiveShadow = true;
+    salida.add(m);
+  }
+  for (const o of conservar) {
+    const c = o.clone();
+    c.matrix.multiplyMatrices(inv, o.matrixWorld);
+    c.matrix.decompose(c.position, c.quaternion, c.scale);
+    salida.add(c);
+  }
+  return salida;
 }

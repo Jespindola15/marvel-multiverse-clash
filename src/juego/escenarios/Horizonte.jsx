@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { crearRng } from "../motor/vec.js";
-import { cajaMetrica, pieza } from "./recursos.js";
+import { cajaMetrica, fusionarEstatico, pieza } from "./recursos.js";
 
 // Ciudad alrededor de la azotea:
 //  - Vecinos cercanos (mallas individuales) con fachadas PBR reales, UV en metros,
@@ -39,9 +39,64 @@ export function Horizonte({ mats, calidad, modelos, acimutSol = 0 }) {
     return g;
   }, [modelos]);
 
+  // Edificios cercanos más bajos que la azotea: su tramo superior es un edificio modular del
+  // kit Quaternius (CC0) con ventanas, cornisas y equipos; debajo continúa la fachada PBR.
+  const kit = useMemo(() => {
+    const tipos = ["Building_Small_1", "Building_Medium_2_001", "Building_Large_2"];
+    return vecinos.map((v, i) => {
+      // Calidad baja: sin edificios del kit (≈450 mil triángulos menos); quedan las cajas PBR.
+      if (v.alto >= 0 || !modelos.ciudad_downtown || calidad === "baja") return null;
+      const b = pieza(modelos.ciudad_downtown, tipos[i % tipos.length]);
+      if (!b?.userData.tamano) return null;
+      const t = b.userData.tamano;
+      b.position.y = v.alto - t.y;
+      // Techo con la misma grava alquitranada de la azotea (coherencia de materiales).
+      b.traverse((o) => { if (o.isMesh && [o.material].flat().some((m) => m.name.includes("Asphalt"))) o.material = mats.grava; });
+      // Techo: tanque de agua neoyorquino y equipos de aire (CC0 City Environment Pack).
+      const extras = [];
+      if (modelos.props_cc0 && i % 2 === 0) {
+        const tq = pieza(modelos.props_cc0, "Rooftop_Watertower");
+        if (tq.userData.tamano) { tq.position.set(t.x * 0.22, v.alto, -t.z * 0.3); tq.rotation.y = i; extras.push(tq); }
+      }
+      for (let k = 0; k < 3; k++) {
+        const ac = modelos.props_cc0 ? pieza(modelos.props_cc0, "AC_Unit_OutDoor") : pieza(modelos.ciudad_downtown, "Prop_ACUnit");
+        ac.scale.setScalar(1.6); ac.position.set(-t.x * 0.25 + k * 1.9, v.alto, t.z * 0.22); ac.rotation.y = Math.PI; extras.push(ac);
+      }
+      b.userData.extras = extras;
+      return { b, t };
+    });
+  }, [vecinos, modelos, mats.grava, calidad]);
+
+  // Todos los edificios del kit (con sus techos y equipos) se fusionan por material:
+  // ~10 edificios × 15 materiales pasan a ~20 draw calls.
+  const kitFusionado = useMemo(() => {
+    const g = new THREE.Group();
+    vecinos.forEach((v, i) => {
+      const k = kit[i]; if (!k) return;
+      const n = new THREE.Group();
+      n.position.set(v.x, 0, v.z); n.rotation.y = v.rot + Math.atan2(-v.x, -v.z);
+      n.add(k.b); for (const e of k.b.userData.extras ?? []) n.add(e);
+      g.add(n);
+    });
+    // Están por debajo de la azotea: no proyectan sombra sobre la zona de combate.
+    const f = fusionarEstatico(g);
+    f.traverse((o) => { o.castShadow = false; });
+    return f;
+  }, [vecinos, kit]);
+
   return (
     <>
+      <primitive object={kitFusionado} />
       {vecinos.map((v, i) => {
+        const k = kit[i];
+        if (k) {
+          const base = -60, tope = v.alto - k.t.y;
+          return (
+            <group key={i} position={[v.x, 0, v.z]} rotation-y={v.rot + (Math.atan2(-v.x, -v.z))}>
+              <mesh position={[0, (base + tope) / 2, 0]} material={mats.fachadas[v.mat]} geometry={cajaMetrica(k.t.x * 0.98, tope - base, k.t.z * 0.98)} receiveShadow />
+            </group>
+          );
+        }
         const base = -60;
         const altoTotal = v.alto - base;
         return (

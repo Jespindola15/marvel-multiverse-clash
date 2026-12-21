@@ -25,6 +25,14 @@ export function PersonajeGLB({ def, obtener }) {
       // Materiales propios por instancia (los efectos de estado los modifican: coraza, furia).
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
       for (const m of [o.material].flat()) { m.userData.emisivo0 = m.emissive?.clone(); m.userData.intensidad0 = m.emissiveIntensity ?? 1; }
+      // Algunos GLB del roster (Human Torch: cabeza, ojos, pelo) referencian canales UV que la
+      // malla no tiene (texCoord 4) y el shader no compila (la cara desaparecía). Se remapean
+      // al canal 0 si el atributo no existe.
+      const canales = ["uv", "uv1", "uv2", "uv3"];
+      for (const m of [o.material].flat()) for (const k in m) {
+        const t = m[k];
+        if (t?.isTexture && t.channel > 0 && !o.geometry.attributes[canales[t.channel] ?? "_"]) { m[k] = t.clone(); m[k].channel = 0; }
+      }
     });
     return c;
   }, [gltf.scene]);

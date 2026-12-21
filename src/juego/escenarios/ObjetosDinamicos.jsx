@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { cajaMetrica, cilindroMetrico, FORMATO, materialPBR } from "./recursos.js";
+import { cajaMetrica, cilindroMetrico, FORMATO, materialPBR, cargarModeloEscenario } from "./recursos.js";
 import { TIPOS_OBJETO } from "../mecanicas/objetos.js";
 
 // Render de los objetos dinámicos de la simulación (bidones, vigas, placas, tanques,
@@ -56,7 +56,8 @@ const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja
 
 export function ObjetosDinamicos({ juego }) {
   const { gl } = useThree();
-  const geo = useMemo(geometriasCentradas, []);
+  const geoBase = useMemo(geometriasCentradas, []);
+  const [geo, setGeo] = useState(geoBase);
   const [mats, setMats] = useState(null);
   const refs = useRef(new Map());
   const [ids, setIds] = useState([]);
@@ -68,8 +69,24 @@ export function ObjetosDinamicos({ juego }) {
       materialPBR(gl, "rusty_metal_02", { tamano: 1.2 }).catch(() => null),
       materialPBR(gl, "corrugated_iron_02", { tamano: 1.2 }).catch(() => null),
     ]);
-    cargar.then(([oxido, chapa]) => {
+    // Barrera New Jersey del CC0 City Environment Pack (3dmodelscc0, CC0): se ajusta al mismo
+    // volumen que la barrera procedural (2 m × 0,85 m, a lo largo de X) para no cambiar la física.
+    const barreraKit = FORMATO === "web" || !gl ? Promise.resolve(null) : cargarModeloEscenario(gl, "props_cc0").then((esc) => {
+      let malla = null;
+      esc?.getObjectByName("ConcreteRoadblock")?.traverse((o) => { if (!malla && o.isMesh) malla = o; });
+      if (!malla) return null;
+      malla.updateWorldMatrix(true, false);
+      const g = malla.geometry.clone().applyMatrix4(malla.matrixWorld);
+      g.computeBoundingBox();
+      let b = g.boundingBox, t = b.getSize(new THREE.Vector3());
+      if (t.z > t.x) { g.rotateY(Math.PI / 2); g.computeBoundingBox(); b = g.boundingBox; t = b.getSize(new THREE.Vector3()); }
+      const c = b.getCenter(new THREE.Vector3());
+      g.translate(-c.x, -b.min.y, -c.z).scale(2.0 / t.x, 0.85 / t.y, 0.6 / t.z).translate(0, OFFSET_Y.barrera, 0);
+      return { g, m: malla.material };
+    });
+    Promise.all([cargar, barreraKit]).then(([[oxido, chapa], kit]) => {
       if (!vivo) return;
+      if (kit) setGeo({ ...geoBase, barrera: kit.g });
       const m = {
         bidon: (oxido ?? base("#7d5a3a", 0.6, 0.7)).clone(),
         viga: (oxido ?? base("#6b5a4c", 0.55, 0.8)).clone(),
@@ -77,7 +94,7 @@ export function ObjetosDinamicos({ juego }) {
         tanqueGas: base("#b3262a", 0.42, 0.55),
         caja: base("#8a6438", 0.85, 0.0),
         nucleo: base("#3c3f47", 0.25, 1.0),
-        barrera: base("#a9a49a", 0.9, 0.0),
+        barrera: kit ? kit.m.clone() : base("#a9a49a", 0.9, 0.0),
         tubo: (oxido ?? base("#6b6f74", 0.45, 0.9)).clone(),
       };
       // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
@@ -86,7 +103,7 @@ export function ObjetosDinamicos({ juego }) {
       setMats(m);
     });
     return () => { vivo = false; };
-  }, [gl]);
+  }, [gl, geoBase]);
 
   // Los objetos pueden aparecer (núcleos, vigas arrancadas) o reaparecer: se sigue la lista.
   useFrame(() => {
