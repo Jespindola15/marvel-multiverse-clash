@@ -1,7 +1,7 @@
 {
   "name": "marvel-multiverse-clash",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -11,7 +11,9 @@
     "modelos:venom": "node herramientas/optimizar-personaje.mjs assets-fuente/venom__marvel_rivals.glb public/modelos/venom-completo.glb \"--in-place=Dash_|Swing_Start|Fight_Start|Ground_Flight_To_Run\" && node herramientas/filtrar-clips.mjs public/modelos/venom-completo.glb public/modelos/venom.glb venom",
     "escenario:descargar": "python3 herramientas/descargar-escenario.py",
     "escenario:importar": "node herramientas/importar-escenario.mjs",
-    "roster:manifiestos": "node herramientas/manifiesto-personajes.mjs assets-fuente/*.glb"
+    "roster:manifiestos": "node herramientas/manifiesto-personajes.mjs assets-fuente/*.glb",
+    "build:web": "VITE_FORMATO_RECURSOS=web vite build",
+    "escenario:web": "node herramientas/variante-web.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.7",
