@@ -65,6 +65,14 @@ const ataques = {
     acciones: [{ frame: fCast(PROY, 0.37), tipo: "lanzarPieza", vel: 30 }],
     cancelaEn: ["L", "S", "A", "M", "U", "esquiva"],
   }),
+  // E con objetos: muro de chatarra perpendicular a la mira. Bloquea paso, proyectiles y
+  // haces; los rivales que estén delante salen despedidos al brotar.
+  A1_MURO: ataque("A1_MURO", {
+    nombre: "Muro de chatarra", cooldown: 420, costoRecurso: 18, anim: ESCUDO, duracion: ESCUDO.frames, rastreo: 6,
+    acciones: [{ frame: 8, tipo: "muroChatarra", clase: "chatarra", patron: "linea", adelante: 2.6, separacion: 1.1, r: 0.62, h: 2.5, subir: 9, hp: 190, vida: 720,
+      golpe: golpe(0, 0, { dano: 30, hitstun: 26, empuje: { h: 9, v: 4 }, hitstop: 6, clase: "magnetica" }) }],
+    cancelaEn: ["L", "H", "S", "esquiva"],
+  }),
   // Q: atracción magnética de hasta 3 objetos metálicos (quedan orbitando).
   S1: ataque("S1", {
     nombre: "Atracción magnética", cooldown: 360, costoRecurso: 22, anim: [MAN_INI, MAN_FIN], duracion: MAN_INI.frames + MAN_FIN.frames, movil: 0.5, rastreo: 0,
@@ -74,6 +82,8 @@ const ataques = {
   // E: campo magnético: absorbe proyectiles (recarga magnetismo), reduce el daño y repele.
   A1: ataque("A1", {
     nombre: "Campo magnético", cooldown: 600, costoRecurso: 28, anim: ESCUDO, duracion: ESCUDO.frames, rastreo: 0,
+    // 0.7: con objetos bajo control, E los funde en un muro de chatarra (cobertura real).
+    alternativa: { si: "tieneObjetos", ataque: "A1_MURO" },
     acciones: [
       { frame: 6, tipo: "efecto", efecto: "campo", frames: 300 },
       { frame: 8, tipo: "onda", clase: "magnetica", radioMax: 3.4, frames: 8, alto: 3, golpe: golpe(0, 0, { dano: 20, hitstun: 18, empuje: { h: 8, v: 2 }, hitstop: 5, clase: "magnetica" }) },
@@ -167,7 +177,7 @@ export default {
     L: "Fragmentos de metal guiados con la mira (cadena de 3).",
     H: "Forma un núcleo de metal (mantener para cargar) y lo arroja; si sostiene objetos, arroja uno.",
     S: "Atrae hasta 3 objetos metálicos del escenario; quedan orbitando.",
-    A: "Campo magnético: absorbe proyectiles, reduce el daño y repele.",
+    A: "Campo magnético (con objetos: muro de chatarra): absorbe proyectiles, reduce el daño y repele.",
     M: "Pulso de polaridad: atrae o repele al rival y al metal (alterna).",
     U: "Juicio de hierro: estructura metálica flotante que cae sobre la zona marcada.",
   },
@@ -180,6 +190,8 @@ export default {
       { boton: "S", rango: [0, 30], prob: 0.4, siSinObjetos: true },
       { boton: "H", rango: [3, 18], prob: 0.5 },
       { boton: "A", rango: [0, 5], prob: 0.5, siAmenaza: true },
+      // 0.7: con metal bajo control levanta un muro de chatarra entre él y el rival.
+      { boton: "A", rango: [4, 14], prob: 0.25, siObjetos: true },
       { boton: "M", rango: [0, 9], prob: 0.35 },
       { boton: "G", rango: [0, 2.2], prob: 0.7 },
     ],

@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.6 (Signature Powers, Full Roster & World Expansion)
+# Marvel Multiverse Clash — Build 0.7 (Dynamic Combat & Environmental Physics)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -7,13 +7,19 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ```bash
 npm install
 npm run dev          # juego: http://localhost:5173 · Power Lab: /?lab · Animation Studio: /studio.html · visor: /visor.html
-npm test             # 86 tests (motor 0.5, poderes 0.6, VFX y recursos externos)
+npm test             # 92 tests (motor 0.5, poderes 0.6, VFX, terreno de poder y física 0.7)
 npm run build
 ```
 Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y pausa el juego.
 
 ## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+
+## Novedades 0.7
+- Terreno creado por poderes: losas que Hulk levanta al caer y arranca del techo para arrojarlas, muros de chatarra de Magneto. Son obstáculos físicos reales (se pisan, cubren, frenan proyectiles y haces) y se rompen en escombros que quedan durante la ronda.
+- Anclajes reales para telarañas y tentáculos (mástiles, torre, cartel, estructuras); la telaraña pega al rival a la pared cercana.
+- Balance contra voladores: castigo aéreo cuerpo a cuerpo, cuerdas que cortan el vuelo, coste de atacar volando y tabla por arquetipo.
+- Vibración de cámara configurable; Power Lab 0.7 con terreno y trayectorias corregidas.
 
 ## Personajes
 - **Los 13 son jugables:** Venom, Hulk, Magneto, Iron Man, Spider-Man, Thor, Human Torch, Black Panther, Wolverine, Doctor Strange, Deadpool, Daredevil y Ultron. Cada uno tiene un poder distintivo con entidades 3D reales (telarañas, tentáculos, Mjolnir, drones, portales, garras, katanas y pistolas, bastones, ondas cinéticas, fuego) y su propia paleta de impacto. Kits en `docs/HABILIDADES-0.6.md`.
@@ -46,6 +52,7 @@ Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o 
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.7:** `docs/CAMBIOS-0.7.md`, `docs/HABILIDADES-0.7.md`, `docs/PENDIENTES-0.7.md`, capturas y grabaciones en `docs/capturas-0.7/`.
 - **0.6:** `docs/CAMBIOS-0.6.md`, `docs/HABILIDADES-0.6.md`, `docs/VFX-0.6.md`, `docs/ESCENARIO-0.6.md`, `docs/POWER-LAB.md`, `docs/LICENCIAS-RECURSOS.md`, `docs/PENDIENTES-0.6.md`.
 - `docs/CAMBIOS-0.5.md`, `docs/HABILIDADES-0.5.md`, `docs/PIPELINE-ANIMACION.md`, `docs/ANIMACIONES-ROSTER.md`, `docs/ANIMACIONES-USADAS.md`.
 - `docs/CAMBIOS-0.4.md`: qué se corrigió en la 0.4 y cómo se verificó.

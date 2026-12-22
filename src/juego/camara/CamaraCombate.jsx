@@ -1,3 +1,4 @@
+import { useHud } from "../../store/gameStore.js";
 import { useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -130,7 +131,8 @@ export function CamaraCombate({ juego, colisionables }) {
 
     S.temblor = Math.max(S.temblor * Math.exp(-dt * 10), cam.temblor);
     cam.temblor = 0;
-    const sh = S.temblor;
+    // 0.7: intensidad configurable (Pausa → Opciones → Vibración de cámara; 0 = apagada).
+    const sh = S.temblor * (useHud.getState().config?.vibracionCamara ?? 1);
     camera.position.set(S.pos.x + (Math.random() - 0.5) * sh, S.pos.y + (Math.random() - 0.5) * sh, S.pos.z + (Math.random() - 0.5) * sh);
     camera.lookAt(S.mira);
     if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }

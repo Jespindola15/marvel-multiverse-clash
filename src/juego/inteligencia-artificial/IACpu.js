@@ -105,7 +105,11 @@ export class IACpu {
       }
       if (tirada < (ia.probBloqueo + ia.probEsquiva) * this.cfg.precision) {
         this.lateral(e, yo, op, 1);
-        e.esquiva = true; this.intencion = "esquivar";
+        // 0.7: los luchadores de cuerpo a cuerpo esquivan en diagonal hacia el rival
+        // (cierran distancia en vez de alejarse de la presión a distancia).
+        if (ia.estilo !== "zoner" && ia.estilo !== "magnetico" && dist > 2.5) { this.hacia(e, yo, op, 0.9); this.intencion = "esquivar hacia adelante"; }
+        else this.intencion = "esquivar";
+        e.esquiva = true;
         return e;
       }
       if (amenaza.proyectil && tirada < 0.9 && yo.enSuelo) { e.salto = true; this.intencion = "saltar proyectil"; return e; }
@@ -152,8 +156,12 @@ export class IACpu {
       if (h.siBloquea && !opBloquea && r() < 0.7) continue;
       if (h.siVidaBaja && yo.hp > yo.def.vida * 0.55) continue;
       if (h.siSinObjetos && controladosPor(sim, yo).length > 0) continue;
+      if (h.siObjetos && controladosPor(sim, yo).length === 0) continue;
       if (h.siRecurso && yo.recurso < h.siRecurso) continue;
       if (h.siSinDrones && sim.entidades.some((x) => x.tipo === "dron" && x.duenio === yo.id)) continue;
+      // 0.7: condiciones de arma (Deadpool) y de rival en el aire (herramientas anti-aéreas).
+      if (h.siArma && (yo.armaActiva ?? "katanas") !== h.siArma) continue;
+      if (h.siRivalVuela && !(op.volando || op.pos.y > 1.6)) continue;
       if (!this.puedeUsar(yo, h.boton, sim)) continue;
       if (r() > h.prob * this.cfg.agresividad) continue;
       e[h.boton] = true;
@@ -300,7 +308,9 @@ export class IACpu {
     if (this.tDecision === 0) {
       this.tDecision = 8 + Math.floor(r() * 18);
       const t = r();
-      if (t < 0.55 * agres && dist < 2.4) { this.iniciarCombo(e, ia); this.intencion = "presión"; }
+      // 0.7: el combo empieza dentro del alcance real del básico de cada personaje.
+      if (t < 0.55 * agres && dist < (ia.alcance ?? 2.4)) { this.iniciarCombo(e, ia); this.intencion = "presión"; }
+      else if (dist > (ia.alcance ?? 2.4) && t < 0.75 * agres) { this.hacia(e, yo, op, 1); this.intencion = "entrar en alcance"; }
       else if (t < 0.65 * agres) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
       else if (!ia.habilidades && t < 0.72 && yo.energia >= 25 && dist < 2.2) { e.A = true; this.intencion = "área"; }
       else if (t < 0.8) { this.defensa = 14 + Math.floor(r() * 16); this.intencion = "guardia"; }

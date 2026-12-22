@@ -11,6 +11,14 @@ export const AZOTEA_NY = {
   // aéreos alargaban demasiado las rondas; con 18 los voladores no tenían espacio.
   radioArena: 20,
   ladoAzotea: 48,
+  // 0.7: mástiles de iluminación junto al parapeto (fuera del anillo de combate):
+  // puntos de anclaje reales para telarañas, tentáculos y cables (además de los topes de
+  // la torre, la pasarela, el depósito y las estructuras de poder).
+  anclajes: [
+    { id: "mastil-e", x: 22.6, y: 9.2, z: -11 }, { id: "mastil-o", x: -22.6, y: 9.2, z: -12 },
+    { id: "mastil-n", x: -11, y: 9.2, z: 22.6 }, { id: "mastil-s", x: 16, y: 9.2, z: -22.6 },
+    { id: "cartel-torre", x: -18.1, y: 9.2, z: 5.5 },
+  ],
   aparicion: [
     { x: 0, y: 0, z: -4.5 },
     { x: 0, y: 0, z: 4.5 },

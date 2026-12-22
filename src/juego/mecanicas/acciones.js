@@ -99,6 +99,14 @@ export function actualizarOndas(sim) {
       impulsar(ob, n.x * f, o.golpe.empuje.v * 2 + 6, n.z * f, o.equipo, o.duenio);
       if (o.rompe) danarObjeto(sim, ob, o.rompe, ob.pos);
     }
+    // 0.7: las ondas con poder de rotura dañan estructuras (no las del mismo equipo).
+    if (o.rompe) for (const e of sim.entidades) {
+      if (e.tipo !== "estructura" || e.equipo === o.equipo || (o.estructurasGolpeadas ??= []).includes(e.id)) continue;
+      const d = Math.hypot(e.pos.x - o.centro.x, e.pos.z - o.centro.z);
+      if (Math.abs(d - o.radio) > o.grosor + e.r || !enCono(o, e.pos.x, e.pos.z)) continue;
+      o.estructurasGolpeadas.push(e.id);
+      sim.danarEstructura?.(e, o.rompe, { x: e.pos.x, y: Math.min(e.h, 1), z: e.pos.z });
+    }
     if (o.radio < o.radioMax) vivas.push(o);
   }
   sim.ondas = vivas;

@@ -74,6 +74,11 @@ export function actualizarLuchador(l, e, sim) {
   l.objetivoId = obj?.id ?? null;
   const m = l.def.movilidad;
   if (l.enSuelo && m.vuelo) l.combustible = Math.min(m.vuelo.combustible, l.combustible + m.vuelo.recargaSuelo);
+  // 0.7 · coste de pelear desde el aire: atacar mientras se vuela consume combustible extra.
+  if (l.volando && l.estado === E.ATAQUE && m.vuelo) {
+    l.combustible = Math.max(0, l.combustible - 1.5);
+    if (l.combustible <= 0) { l.volando = false; l.efectos.sinVuelo = Math.max(l.efectos.sinVuelo ?? 0, 60); }
+  }
   if (l.enSuelo) { l.balanceos = 0; if (l.volando && l.estado !== E.VUELO && l.estado !== E.ATAQUE) l.volando = false; }
   if (l.estado !== E.BLOQUEO && l.estado !== E.BLOQUEO_STUN) l.guardia = Math.min(COMBATE.guardiaMax, l.guardia + COMBATE.regenGuardia);
 
@@ -364,7 +369,11 @@ function iniciarBalanceo(l, e, sim) {
   if (mag > 0.2) dir = { x: e.mx / mag, z: e.mz / mag };
   else if (l.apunte && Math.hypot(l.apunte.x, l.apunte.z) > 0.2) { const h = Math.hypot(l.apunte.x, l.apunte.z); dir = { x: l.apunte.x / h, z: l.apunte.z / h }; }
   else dir = adelante(l.yaw);
-  const ancla = { x: l.pos.x + dir.x * b.alcance, y: Math.max(l.pos.y + b.altura, b.alturaMinima ?? 6), z: l.pos.z + dir.z * b.alcance };
+  // 0.7: se engancha a un punto real del escenario (torre, pasarela, depósito, cartel,
+  // losas o muros de poder) si hay uno adelante y arriba; si no, a los edificios vecinos.
+  const real = sim.mejorAncla?.(l, dir, { alcance: b.alcance, alturaMin: 2 });
+  const ancla = real ? { ...real, real: true } : { x: l.pos.x + dir.x * b.alcance, y: Math.max(l.pos.y + b.altura, b.alturaMinima ?? 6), z: l.pos.z + dir.z * b.alcance };
+  if (real) { const h = Math.hypot(real.x - l.pos.x, real.z - l.pos.z) || 1; dir = { x: (real.x - l.pos.x) / h, z: (real.z - l.pos.z) / h }; }
   l.ancla = ancla;
   l.dirBalanceo = dir;
   l.largoCuerda = Math.hypot(ancla.x - l.pos.x, ancla.y - l.pos.y, ancla.z - l.pos.z);

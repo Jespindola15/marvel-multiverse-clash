@@ -1,7 +1,7 @@
 import { COMBATE, DT, ESTADOS as E } from "./constantes.js";
 import { copiar, crearRng, distXZ, puntoLocal } from "./vec.js";
 import { entradaVacia } from "./comandos.js";
-import { integrar, puntoDentroObstaculo, separar } from "../fisicas/fisica.js";
+import { distanciaBorde, integrar, limitarArena, normalFuera, puntoDentroObstaculo, resolverObstaculos, separar } from "../fisicas/fisica.js";
 import { actualizarLuchador, crearLuchador, despuesDeFisica, esLibre } from "../personajes/Luchador.js";
 import { esferaContraCapsula, hitboxesActivas, hurtbox } from "../combate/colisiones.js";
 import { resolverContacto } from "../combate/impactos.js";
@@ -11,7 +11,7 @@ import { iniciarAtaque } from "../personajes/Luchador.js";
 import { actualizarObjetos, crearObjetos, danarObjeto, impulsar } from "../mecanicas/objetos.js";
 import { actualizarOndas, actualizarZonas, crearOnda } from "../mecanicas/acciones.js";
 import { sumarRecurso } from "../mecanicas/recursos.js";
-import { actualizarEntidades, danarDron, escudoIntercepta, golpesADrones } from "../poderes/entidades.js";
+import { actualizarEntidades, colisionadoresEstructuras, danarDron, mejorAncla, danarEstructura, escudoIntercepta, estructuraEn, golpesADrones } from "../poderes/entidades.js";
 import { socketMundo } from "../poderes/sockets.js";
 
 const VACIA = entradaVacia();
@@ -20,6 +20,9 @@ const VACIA = entradaVacia();
 // de render. El cliente la avanza a 60 Hz fijos; un servidor podría hacer lo mismo.
 export class Simulacion {
   constructor({ equipos, escenario, semilla = 1234, saltarIntro = false }) {
+    // 0.7: `escenarioBase` es el escenario fijo; `escenario` es el mundo físico del frame
+    // (escenario + estructuras creadas por poderes). Todo el código de física lo usa.
+    this.escenarioBase = escenario;
     this.escenario = escenario;
     this.semilla = semilla;
     this.configEquipos = equipos;
@@ -50,6 +53,16 @@ export class Simulacion {
     this.reloj = COMBATE.framesRonda;
     this.ronda = 1;
     this.luchadores = this.equipos.map((eq, i) => this.instanciar(eq, eq.activos[0], this.escenario.aparicion[i]));
+    this.actualizarMundo();
+  }
+
+  // Mundo físico del frame: obstáculos fijos + estructuras vivas (losas, muros de chatarra).
+  actualizarMundo() {
+    const est = colisionadoresEstructuras(this);
+    if (!est.length) { this.escenario = this.escenarioBase; return; }
+    const m = Object.create(this.escenarioBase);
+    m.obstaculos = this.escenarioBase.obstaculos.concat(est);
+    this.escenario = m;
   }
 
   instanciar(equipo, slot, pos) {
@@ -79,6 +92,9 @@ export class Simulacion {
     return mejor;
   }
 
+  danarEstructura(e, dano, punto) { danarEstructura(this, e, dano, punto); }
+  mejorAncla(l, dir, opts) { return mejorAncla(this, l, dir, opts); }
+
   emitir(ev) { ev.frame = this.frame; this.eventos.push(ev); }
   drenarEventos() { const e = this.eventos; this.eventos = []; return e; }
 
@@ -91,6 +107,7 @@ export class Simulacion {
   // ------------------------------------------------------------------ paso
   paso(entradas = {}) {
     this.frame++;
+    this.actualizarMundo();
     this.tFase++;
     for (const l of this.luchadores) { l.posPrevia = copiar(l.pos); l.yawPrevio = l.yaw; l.contraPared = false; }
     for (const p of this.proyectiles) p.posPrevia = copiar(p.pos);
@@ -127,10 +144,14 @@ export class Simulacion {
     this.actualizarProyectiles();
     if (!(cin && cin.congelar > 0)) {
       actualizarEntidades(this);
+      this.actualizarMundo();
       actualizarObjetos(this);
       actualizarOndas(this);
       actualizarZonas(this);
     }
+    // 0.7: los empujes entre cuerpos y de objetos contra luchadores no pueden dejar a nadie
+    // dentro de un obstáculo o una estructura: se vuelve a resolver al final del paso.
+    for (const l of this.luchadores) { if (l.estado !== E.AGARRADO) { resolverObstaculos(l, this.escenario); limitarArena(l, this.escenario); } }
     this.actualizarAsistencias();
     if (this.relevoPendiente) {
       const r = this.relevoPendiente;
@@ -176,6 +197,19 @@ export class Simulacion {
       if (a.hitstop > 0) continue;
       const hbs = hitboxesActivas(a);
       if (!hbs.length) continue;
+      // 0.7: golpes contra estructuras de poder (rivales o propias: Hulk rompe las suyas).
+      for (const e of this.entidades) {
+        if (e.tipo !== "estructura") continue;
+        for (const hb of hbs) {
+          const clave = `${hb.indice}:est:${e.id}`;
+          if (a.golpesHechos.includes(clave)) continue;
+          const dh = Math.hypot(hb.centro.x - e.pos.x, hb.centro.z - e.pos.z);
+          if (dh > hb.radio + e.r || hb.centro.y > e.h + hb.radio || hb.centro.y < -hb.radio) continue;
+          if (e.equipo === a.equipo && !(a.def.rompeObjetos > 1.5)) continue;
+          a.golpesHechos.push(clave);
+          danarEstructura(this, e, hb.golpe.dano * (a.def.rompeObjetos ?? 1), hb.centro);
+        }
+      }
       for (const o of this.objetos) {
         if (o.estado === "destruido" || (o.estado === "controlado" && o.controlador === a.id)) continue;
         for (const hb of hbs) {
@@ -334,7 +368,12 @@ export class Simulacion {
       p.pos.x += p.vel.x * DT; p.pos.y += p.vel.y * DT; p.pos.z += p.vel.z * DT;
       p.vida--;
       let destruir = p.vida <= 0 || p.pos.y < 0.05 || Math.hypot(p.pos.x, p.pos.z) > this.escenario.radioArena;
-      if (puntoDentroObstaculo(this.escenario, p.pos, p.radio * 0.5)) destruir = true;
+      if (puntoDentroObstaculo(this.escenario, p.pos, p.radio * 0.5)) {
+        destruir = true;
+        // Las estructuras de poder reciben el daño del proyectil (se agrietan y rompen).
+        const est = estructuraEn(this, p.pos, p.radio * 0.5 + 0.05);
+        if (est && est.equipo !== p.equipo) danarEstructura(this, est, p.golpe.dano * (p.area ? 1.6 : 1), p.pos);
+      }
       if (!destruir) {
         for (const v of this.luchadores) {
           if (v.equipo === p.equipo) continue;
@@ -350,7 +389,21 @@ export class Simulacion {
             direccion: { x: p.vel.x / d, z: p.vel.z / d }, punto: copiar(p.pos), proyectil: true,
           });
           // Telaraña/atadura: el rival queda pegado (visible en su cuerpo).
-          if (r === "impacto" && p.inmoviliza) { v.efectos.atrapado = Math.max(v.efectos.atrapado, p.inmoviliza); v.efectos.atadura = Math.max(v.efectos.atadura, p.inmoviliza); v.ataduraClase = p.tipo === "telaranaBola" ? "telarana" : "atadura"; }
+          if (r === "impacto" && p.inmoviliza) {
+            // 0.7: cerca de una pared, columna o estructura la telaraña lo deja pegado a ella
+            // (más tiempo y sin poder caminar), y lo arrastra hasta la superficie.
+            let frames = p.inmoviliza;
+            if (p.tipo === "telaranaBola") {
+              const pared = this.escenario.obstaculos.find((o) => o.h > v.pos.y + 0.8 && distanciaBorde(o, v.pos.x, v.pos.z) < 1.4);
+              if (pared) {
+                frames = Math.round(p.inmoviliza * 1.6);
+                const n = normalFuera(pared, v.pos.x, v.pos.z), d = distanciaBorde(pared, v.pos.x, v.pos.z) - v.def.hurtbox.radio;
+                v.pos.x -= n.x * Math.max(0, d); v.pos.z -= n.z * Math.max(0, d); v.vel.x = 0; v.vel.z = 0;
+                this.emitir({ tipo: "pegadoPared", luchador: v.id, punto: { x: v.pos.x - n.x * v.def.hurtbox.radio, y: v.pos.y + 1.1, z: v.pos.z - n.z * v.def.hurtbox.radio }, normal: n });
+              }
+            }
+            v.efectos.atrapado = Math.max(v.efectos.atrapado, frames); v.efectos.atadura = Math.max(v.efectos.atadura, frames); v.ataduraClase = p.tipo === "telaranaBola" ? "telarana" : "atadura";
+          }
           if (r !== "nada") { destruir = true; break; }
         }
       }
@@ -543,6 +596,7 @@ export class Simulacion {
     const c = JSON.parse(JSON.stringify(s));
     Object.assign(this, { frame: c.frame, fase: c.fase, tFase: c.tFase, ganador: c.ganador, reloj: c.reloj, ronda: c.ronda, sigIdProyectil: c.sigIdProyectil, cinematica: c.cinematica, equipos: c.equipos, proyectiles: c.proyectiles, objetos: c.objetos, ondas: c.ondas, zonas: c.zonas, sigIdOnda: c.sigIdOnda, entidades: c.entidades ?? [], sigIdEntidad: c.sigIdEntidad ?? 1 });
     this.rng.fijar(c.rng);
+    this.actualizarMundo();
     this.luchadores = c.luchadores.map((l) => {
       const def = personaje(l.def);
       return { ...l, def, ataque: l.ataque ? def.ataques[l.ataque] : null };

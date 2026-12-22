@@ -133,7 +133,7 @@ export function AzoteaNY({ escenario, colisionables, calidad = "alta" }) {
       <MarcasArena radio={escenario.radioArena} />
 
       {escenario.obstaculos.map((o) => <Obstaculo key={o.id} o={o} mats={mats} modelos={modelos} calidad={calidad} />)}
-      <Decoracion L={L} modelos={modelos} mats={mats} calidad={calidad} />
+      <Decoracion L={L} modelos={modelos} mats={mats} calidad={calidad} escenario={escenario} />
       <Horizonte mats={mats} calidad={calidad} modelos={modelos} acimutSol={Math.atan2(sol.dir.x, sol.dir.z)} />
 
       {/* Colisionadores invisibles para la cámara (los mismos volúmenes que usa la simulación). */}
@@ -398,7 +398,7 @@ function ventanasKit(g, o, modelos) {
 }
 
 // Elementos fuera de la zona de combate: reflectores, papeleras, escalera de incendio.
-function Decoracion({ L, modelos, mats, calidad }) {
+function Decoracion({ L, modelos, mats, calidad, escenario }) {
   const grupo = useMemo(() => {
     const g = new THREE.Group();
     const r = crearRng(9);
@@ -417,6 +417,21 @@ function Decoracion({ L, modelos, mats, calidad }) {
       t.position.set(L / 2 - 1.2, 0, -6 + i * 1.1 + r() * 0.3);
       t.rotation.y = r() * 6;
       g.add(t);
+    }
+    // 0.7: mástiles de iluminación junto al parapeto (puntos de anclaje de telarañas/tentáculos).
+    for (const a of escenario?.anclajes ?? []) {
+      if (!a.id.startsWith("mastil")) continue;
+      const m = new THREE.Group();
+      const poste = new THREE.Mesh(cilindroMetrico(0.12, 0.17, a.y, 10), mats.oxido); poste.position.y = a.y / 2; m.add(poste);
+      const base = new THREE.Mesh(cajaMetrica(0.7, 0.25, 0.7), mats.hormigon ?? mats.oxido); base.position.y = 0.12; m.add(base);
+      const brazo = new THREE.Mesh(cajaMetrica(1.6, 0.12, 0.12), mats.oxido); brazo.position.y = a.y - 0.2; m.add(brazo);
+      for (const sx of [-0.7, 0.7]) {
+        const foco = new THREE.Mesh(cajaMetrica(0.4, 0.22, 0.3), new THREE.MeshStandardMaterial({ color: "#2a2c30", emissive: "#ffe8c0", emissiveIntensity: 1.6, roughness: 0.4 }));
+        foco.position.set(sx, a.y - 0.38, 0); m.add(foco);
+      }
+      m.position.set(a.x, 0, a.z); m.rotation.y = Math.atan2(-a.x, -a.z) + Math.PI / 2;
+      m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      g.add(m);
     }
     // Props CC0 (3dmodelscc0): contenedor de basura y conos junto al parapeto, fuera del anillo de combate.
     const ad = (nombre, x, z, ry = 0) => { const m = pieza(modelos.props_cc0, nombre); if (m?.userData.tamano) { m.position.set(x, 0, z); m.rotation.y = ry; g.add(m); } };

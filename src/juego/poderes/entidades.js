@@ -14,6 +14,10 @@
 //  - area     zonas persistentes: fuego de Human Torch, tormenta de Thor, prisión dimensional.
 //  - haz      rayos continuos (unibeam, láseres, chorro de llamas): raycast desde el socket
 //             hasta el primer obstáculo o rival; el render usa el mismo largo.
+//  - estructura (0.7) terreno creado por poderes: losas de techo que Hulk levanta, muros de
+//             chatarra de Magneto. Es un obstáculo real del mundo (se pisa, bloquea el paso,
+//             los proyectiles, los haces y los objetos), crece desde el suelo lanzando a
+//             quien esté encima, tiene vida y se rompe en escombros persistentes.
 //
 // Todo es determinista (sin Math.random) y se guarda en el estado de rollback.
 
@@ -21,7 +25,7 @@ import { DT } from "../motor/constantes.js";
 import { copiar, distXZ } from "../motor/vec.js";
 import { esferaContraCapsula, hurtbox } from "../combate/colisiones.js";
 import { distanciaBorde, normalFuera, puntoDentroObstaculo } from "../fisicas/fisica.js";
-import { danarObjeto, impulsar } from "../mecanicas/objetos.js";
+import { controladosPor, crearObjeto, danarObjeto, impulsar, tomarControl } from "../mecanicas/objetos.js";
 import { crearZona, puntoApuntado, puntoMira, registrarAcciones } from "../mecanicas/acciones.js";
 import { golpe as golpeBase } from "../../datos/personajes/utilidades.js";
 import { socketMundo } from "./sockets.js";
@@ -88,6 +92,8 @@ function actualizarCuerda(sim, e) {
       if (!vivo(v) || v.estado === "esquiva") { romper(sim, e, "liberado"); return true; }
       e.punta = pecho(v);
       const d = dist3(o, e.punta);
+      // 0.7 · anti-aéreo: una telaraña, tentáculo o cable enganchado corta el vuelo del rival.
+      if (v.volando && e.efecto !== "zip") { v.volando = false; v.efectos.sinVuelo = Math.max(v.efectos.sinVuelo ?? 0, 110); sim.emitir({ tipo: "vueloInterrumpido", luchador: v.id, punto: copiar(e.punta) }); }
       if (e.efecto === "atraer" || e.efecto === "tirar") {
         // Arrastre: la víctima vuela hacia el dueño (estado de golpe mantenido).
         if (d < 1.7 || e.unida > e.framesUnida) { romper(sim, e, "fin"); return true; }
@@ -498,7 +504,12 @@ function actualizarHaz(sim, e) {
   for (let s = 0.3; s <= objetivoLargo; s += 0.3) {
     const p = { x: e.origen.x + e.dir.x * s, y: e.origen.y + e.dir.y * s, z: e.origen.z + e.dir.z * s };
     const r = e.radio + (e.radioFin - e.radio) * (s / e.largoMax);
-    if (p.y <= 0.02 || puntoDentroObstaculo(sim.escenario, p, 0)) { largo = s; break; }
+    if (p.y <= 0.02 || puntoDentroObstaculo(sim.escenario, p, 0)) {
+      largo = s;
+      const est = estructuraEn(sim, p, 0.05);
+      if (est && e.t % e.cadencia === 0) danarEstructura(sim, est, e.golpe.dano * 0.8, p);
+      break;
+    }
     const v = sim.luchadores.find((x) => x.equipo !== e.equipo && vivo(x) && esferaContraCapsula(p, r, hurtbox(x)));
     if (v) { largo = s; golpeado = v; break; }
   }
@@ -512,6 +523,82 @@ function actualizarHaz(sim, e) {
     if (ob.estado !== "destruido" && dist3(ob.pos, e.punta) < ob.radio + e.radioFin + 0.3) { danarObjeto(sim, ob, e.golpe.dano * 0.8, e.punta); impulsar(ob, e.dir.x * 8, 3, e.dir.z * 8, e.equipo, e.duenio); }
   }
   return true;
+}
+
+// ---------------------------------------------------------------------- estructuras (0.7)
+const MAX_ESTRUCTURAS = 14;
+export function crearEstructura(sim, l, cfg, x, z, extra = {}) {
+  // Límite global: la más vieja se derrumba (presupuesto de colisión y render).
+  const propias = sim.entidades.filter((e) => e.tipo === "estructura");
+  if (propias.length >= MAX_ESTRUCTURAS) romperEstructura(sim, propias[0], "limite");
+  const r = Math.max(0.3, Math.min(2, cfg.r ?? 0.6));
+  return nuevaEntidad(sim, "estructura", l, {
+    clase: cfg.clase, pos: { x, y: 0, z }, r, hMax: cfg.h ?? 1.8, h: 0, subir: cfg.subir ?? 8,
+    hp: cfg.hp ?? 150, hpMax: cfg.hp ?? 150, vida: cfg.vida ?? 900, golpe: cfg.golpe ?? null, golpeados: [],
+    rotY: extra.rotY ?? 0, inclina: extra.inclina ?? 0, semilla: (sim.frame * 31 + sim.sigIdEntidad * 17) % 997,
+  });
+}
+
+function actualizarEstructura(sim, e) {
+  if (e.h < e.hMax) {
+    e.h = Math.min(e.hMax, (e.hMax * e.t) / e.subir);
+    // Al brotar, lanza a los rivales que estén encima o pegados (no a su dueño).
+    if (e.golpe) for (const v of sim.luchadores) {
+      if (v.equipo === e.equipo || !vivo(v) || e.golpeados.includes(v.id)) continue;
+      const d = Math.hypot(v.pos.x - e.pos.x, v.pos.z - e.pos.z);
+      if (d > e.r + v.def.hurtbox.radio * 0.8 || v.pos.y > e.h + 0.3) continue;
+      e.golpeados.push(v.id);
+      const n = d > 0.05 ? { x: (v.pos.x - e.pos.x) / d, z: (v.pos.z - e.pos.z) / d } : { x: 0, z: 1 };
+      sim.resolver(sim.luchador(e.duenio), v, e.golpe, { direccion: n, punto: { x: v.pos.x, y: v.pos.y + 0.3, z: v.pos.z }, proyectil: true });
+    }
+  }
+  if (--e.vida <= 0) romperEstructura(sim, e, "tiempo");
+}
+
+export function danarEstructura(sim, e, dano, punto = null) {
+  if (!sim.entidades.includes(e) || dano <= 0) return;
+  e.hp -= dano;
+  sim.emitir({ tipo: "estructuraGolpe", entidad: e.id, clase: e.clase, dano, punto: copiar(punto ?? { x: e.pos.x, y: e.h * 0.6, z: e.pos.z }) });
+  if (e.hp <= 0) romperEstructura(sim, e, "rota");
+}
+
+export function romperEstructura(sim, e, motivo) {
+  if (!sim.entidades.includes(e)) return;
+  sim.entidades = sim.entidades.filter((x) => x !== e);
+  sim.emitir({ tipo: "estructuraRota", entidad: e.id, clase: e.clase, motivo, r: e.r, h: e.h, semilla: e.semilla, punto: { x: e.pos.x, y: e.h * 0.5, z: e.pos.z } });
+}
+
+// Estructura que contiene el punto (con margen), o null.
+export function estructuraEn(sim, p, margen = 0) {
+  for (const e of sim.entidades) {
+    if (e.tipo !== "estructura" || p.y > e.h || p.y < -0.1) continue;
+    if (Math.hypot(p.x - e.pos.x, p.z - e.pos.z) < e.r + margen) return e;
+  }
+  return null;
+}
+
+// Colisionadores de las estructuras (cilindros) para el mundo físico de este frame.
+export function colisionadoresEstructuras(sim) {
+  const out = [];
+  for (const e of sim.entidades) if (e.tipo === "estructura" && e.h > 0.05) out.push({ id: `est-${e.id}`, x: e.pos.x, z: e.pos.z, r: e.r, h: e.h, estructura: e.id, escalable: false });
+  return out;
+}
+
+// Puntos de anclaje (telarañas, tentáculos, cables): topes de obstáculos altos del
+// escenario y de estructuras de poder. Se elige el mejor hacia adelante y arriba.
+export function mejorAncla(sim, l, dir, { alcance = 12, alturaMin = 2 } = {}) {
+  let mejor = null, puntaje = -Infinity;
+  const considerar = (x, y, z) => {
+    const dx = x - l.pos.x, dz = z - l.pos.z, dh = Math.hypot(dx, dz), dy = y - l.pos.y;
+    if (dh < 3 || dh > alcance * 1.6 || dy < alturaMin) return;
+    const alineado = (dx * dir.x + dz * dir.z) / dh;
+    if (alineado < 0.45) return;
+    const p = alineado * 3 - Math.abs(dh - alcance) * 0.25 + Math.min(dy, 10) * 0.15;
+    if (p > puntaje) { puntaje = p; mejor = { x, y, z }; }
+  };
+  for (const o of sim.escenario.obstaculos) if (o.h >= 2.4 && !o.estructura) considerar(o.x, o.h, o.z);
+  for (const a of sim.escenario.anclajes ?? []) considerar(a.x, a.y, a.z);
+  return mejor;
 }
 
 // ---------------------------------------------------------------------- pasivas
@@ -539,6 +626,7 @@ export function actualizarEntidades(sim) {
     else if (e.tipo === "portal") actualizarPortal(sim, e);
     else if (e.tipo === "area") actualizarArea(sim, e);
     else if (e.tipo === "haz") actualizarHaz(sim, e);
+    else if (e.tipo === "estructura") actualizarEstructura(sim, e);
   }
 }
 
@@ -549,8 +637,10 @@ export function escudoIntercepta(v, direccionGolpe) {
   return fx * -direccionGolpe.x + fz * -direccionGolpe.z > 0.35;
 }
 
+const sobreCabeza = (l) => ({ x: l.pos.x + Math.sin(l.yaw) * 0.2, y: l.pos.y + l.def.hurtbox.alto + 0.75, z: l.pos.z + Math.cos(l.yaw) * 0.2 });
+
 // ---------------------------------------------------------------------- acciones
-registrarAcciones({
+const ACCIONES_PODER = {
   cuerda(sim, l, ac, obj) { lanzarCuerda(sim, l, ac, obj); },
   lanzarArma(sim, l, ac, obj) {
     if (l.armaFuera?.[ac.clase] != null) { llamarArma(sim, l, ac.clase); return; }
@@ -577,6 +667,58 @@ registrarAcciones({
   estado(sim, l, ac) { l.efectos[ac.efecto] = Math.max(l.efectos[ac.efecto] ?? 0, ac.frames); sim.emitir({ tipo: "efecto", luchador: l.id, efecto: ac.efecto, frames: ac.frames }); },
   // Cambio de arma (Deadpool): katanas ↔ pistolas.
   cambiarArma(sim, l) { l.armaActiva = l.armaActiva === "pistolas" ? "katanas" : "pistolas"; sim.emitir({ tipo: "cambioArma", luchador: l.id, arma: l.armaActiva }); },
+  // ---- 0.7: terreno de poder
+  // Levanta estructuras: "anillo" alrededor del luchador (Hulk al caer) o "linea"
+  // perpendicular a la mira delante de él (muro de chatarra de Magneto).
+  alzarEstructuras(sim, l, ac, obj) {
+    const n = ac.n ?? 5;
+    const yaw = ac.patron === "linea" && l.apunte ? Math.atan2(l.apunte.x, l.apunte.z) : l.yaw;
+    for (let i = 0; i < n; i++) {
+      const j = ((sim.frame * 13 + i * 29) % 17) / 17;   // variación determinista
+      let x, z;
+      if (ac.patron === "linea") {
+        const lado = (i - (n - 1) / 2) * (ac.separacion ?? 1.15);
+        x = l.pos.x + Math.sin(yaw) * (ac.adelante ?? 2.4) + Math.cos(yaw) * lado;
+        z = l.pos.z + Math.cos(yaw) * (ac.adelante ?? 2.4) - Math.sin(yaw) * lado;
+      } else {
+        const a = yaw + (i / n) * Math.PI * 2 + j * 0.4;
+        const r = (ac.radio ?? 2.8) + j * 0.6;
+        x = l.pos.x + Math.sin(a) * r; z = l.pos.z + Math.cos(a) * r;
+      }
+      if (Math.hypot(x, z) > sim.escenario.radioArena - 0.8) continue;
+      if (sim.escenarioBase.obstaculos.some((o) => o.h > 0.5 && distanciaBorde(o, x, z) < (ac.r ?? 0.6))) continue;
+      crearEstructura(sim, l, { ...ac, h: (ac.h ?? 1.8) * (0.8 + j * 0.4), r: (ac.r ?? 0.6) * (0.85 + j * 0.3) }, x, z, { rotY: yaw + j * 2.4, inclina: (j - 0.5) * (ac.clase === "chatarra" ? 0.15 : 0.5) });
+    }
+    sim.emitir({ tipo: "grieta", clase: ac.clase, punto: { x: l.pos.x, y: 0, z: l.pos.z }, radio: (ac.radio ?? 2.8) + 1.2 });
+  },
+  // Hulk: toma el objeto lanzable más cercano delante; si no hay, arranca una losa del
+  // techo (deja un cráter persistente). La pieza queda sobre su cabeza hasta arrojarla.
+  arrancarLosa(sim, l, ac) {
+    const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw);
+    let o = sim.objetos.filter((x) => x.estado !== "destruido" && x.estado !== "controlado" && x.lanzable)
+      .map((x) => ({ x, d: Math.hypot(x.pos.x - (l.pos.x + fx * 1.2), x.pos.z - (l.pos.z + fz * 1.2)) }))
+      .filter(({ x, d }) => d < (ac.alcance ?? 2.6) && x.pos.y < 2).sort((a, b) => a.d - b.d)[0]?.x;
+    if (!o) {
+      // Máximo 4 losas vivas: la más vieja se deshace.
+      const losas = sim.objetos.filter((x) => x.tipo === "losa" && x.estado !== "destruido");
+      if (losas.length >= 4) danarObjeto(sim, losas[0], 9999, losas[0].pos);
+      const p = { x: l.pos.x + fx * 1.5, y: 0.2, z: l.pos.z + fz * 1.5 };
+      o = crearObjeto({ tipo: "losa", x: p.x, y: p.y, z: p.z, rotY: l.yaw }, `losa-${sim.frame}-${l.id}`);
+      sim.objetos.push(o);
+      sim.emitir({ tipo: "grieta", clase: "losa", punto: { x: p.x, y: 0, z: p.z }, radio: 1.5, crater: true });
+    }
+    tomarControl(o, l, 0, sobreCabeza(l));
+    o.equipo = l.equipo;
+    sim.emitir({ tipo: "losaArrancada", luchador: l.id, objeto: o.id, clase: o.tipo, punto: copiar(o.pos) });
+  },
+  sostenerSobreCabeza(sim, l) { for (const o of controladosPor(sim, l)) o.objetivo = sobreCabeza(l); },
+  // Magneto: funde los objetos que controla en un muro de chatarra delante de él.
+  muroChatarra(sim, l, ac, obj) {
+    const lista = controladosPor(sim, l);
+    if (!lista.length) return;
+    for (const o of lista) { o.estado = "destruido"; o.reaparece = o.temporal ? 0 : 600; sim.emitir({ tipo: "objetoDisuelto", objeto: o.id, punto: copiar(o.pos) }); }
+    ACCIONES_PODER.alzarEstructuras(sim, l, { ...ac, n: Math.min(5, 2 + lista.length) }, obj);
+  },
   recargar(sim, l, ac) { l.recurso = ac.cantidad ?? 12; sim.emitir({ tipo: "recarga", luchador: l.id }); },
   // Descarga de energía almacenada (Black Panther): radio y daño escalan con la carga.
   descarga(sim, l, ac) {
@@ -586,4 +728,5 @@ registrarAcciones({
     sim.emitir({ tipo: "descarga", luchador: l.id, carga: k, punto: copiar(l.pos) });
     l.recurso = 0;
   },
-});
+};
+registrarAcciones(ACCIONES_PODER);

@@ -92,6 +92,10 @@ const EFECTOS = {
   dron: (t) => { tono(t, 0.12, { f: 1300, fFin: 900, tipo: "square", pico: 0.03 }); },
   reparacion: (t) => { tono(t, 0.5, { f: 300, fFin: 900, tipo: "square", pico: 0.03 }); },
   sentido: (t) => { tono(t, 0.25, { f: 1500, tipo: "sine", pico: 0.05 }); tono(t + 0.06, 0.25, { f: 2250, tipo: "sine", pico: 0.04 }); },
+  // 0.7: terreno de poder
+  brotar: (t, k) => { tono(t, 0.35, { f: 48, fFin: 90, pico: 0.7 * k }); ruido(t, 0.4, { f: 300, fFin: 900, pico: 0.45 * k }); ruido(t + 0.05, 0.2, { tipo: "highpass", f: 2500, pico: 0.2 * k }); },
+  arrancar: (t) => { ruido(t, 0.5, { f: 1500, fFin: 200, pico: 0.7 }); tono(t, 0.4, { f: 75, fFin: 40, pico: 0.6 }); ruido(t + 0.12, 0.3, { tipo: "highpass", f: 3000, pico: 0.25 }); },
+  derrumbe: (t, k) => { ruido(t, 0.7, { f: 800, fFin: 90, pico: 0.8 * k }); for (let i = 0; i < 4; i++) ruido(t + 0.08 + i * 0.07, 0.08, { tipo: "bandpass", f: 900 + i * 300, q: 3, pico: 0.3 * k }); },
   rugido: (t) => { tono(t, 0.9, { f: 70, fFin: 52, tipo: "sawtooth", pico: 0.22 }); ruido(t, 0.9, { tipo: "bandpass", f: 300, q: 1.5, pico: 0.5 }); },
 };
 

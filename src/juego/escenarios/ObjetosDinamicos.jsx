@@ -27,6 +27,20 @@ function geometrias() {
       return new THREE.ExtrudeGeometry(f, { depth: 2.0, bevelEnabled: false }).translate(0, 0, -1.0).rotateY(Math.PI / 2);
     })(),
     tubo: cilindroMetrico(0.22, 0.22, 2.4, 18).rotateZ(Math.PI / 2),
+    // Losa de techo arrancada: bloque con bordes partidos (vértices desplazados deterministas).
+    losa: (() => {
+      const g = new THREE.BoxGeometry(1.7, 0.35, 1.2, 6, 1, 4).toNonIndexed();
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const borde = Math.abs(x) > 0.8 || Math.abs(z) > 0.55;
+        const h = Math.sin(x * 9.1 + z * 5.3) * 0.5 + Math.sin(x * 3.7 - z * 11.2) * 0.5;
+        if (borde) { p.setX(i, x * (1 + h * 0.08)); p.setZ(i, z * (1 + h * 0.1)); p.setY(i, y + h * 0.06); }
+        else if (y < 0) p.setY(i, y - Math.abs(h) * 0.12);   // cara inferior irregular (hormigón roto)
+      }
+      g.computeVertexNormals();
+      return g;
+    })(),
     _viga: viga,
   };
 }
@@ -52,7 +66,7 @@ function mezclar(lista) {
 
 // Desplazamiento vertical del centro visual respecto de la esfera de colisión.
 // (centro visual en reposo − centro de la esfera física en reposo: radio·0,55)
-const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0, barrera: -0.6, tubo: -0.08 };
+const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0, barrera: -0.6, tubo: -0.08, losa: -0.24 };
 
 export function ObjetosDinamicos({ juego }) {
   const { gl } = useThree();
@@ -96,6 +110,7 @@ export function ObjetosDinamicos({ juego }) {
         nucleo: base("#3c3f47", 0.25, 1.0),
         barrera: kit ? kit.m.clone() : base("#a9a49a", 0.9, 0.0),
         tubo: (oxido ?? base("#6b6f74", 0.45, 0.9)).clone(),
+        losa: base("#76726b", 0.95, 0.0),
       };
       // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
       m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");
@@ -122,7 +137,8 @@ export function ObjetosDinamicos({ juego }) {
       m.position.set(lerp(o.posPrevia.x, o.pos.x), lerp(o.posPrevia.y, o.pos.y), lerp(o.posPrevia.z, o.pos.z));
       m.rotation.set(lerp(o.rotPrevia.x, o.rot.x), lerp(o.rotPrevia.y, o.rot.y), lerp(o.rotPrevia.z, o.rot.z));
       const mat = m.material;
-      const controlado = o.estado === "controlado";
+      // El brillo magnético solo aparece con control magnético (Magneto), no al sostener a mano (Hulk).
+      const controlado = o.estado === "controlado" && o.magnetico;
       mat.emissiveIntensity = controlado ? 0.55 + Math.sin(t * 9 + o.ranura) * 0.25 : o.estado === "lanzado" && o.metalico ? 0.25 : 0;
       // Daño visible: se oscurece con la pérdida de resistencia.
       if (o.destructible && o.hpMax < 900) {

@@ -174,9 +174,14 @@ export default {
   ia: {
     estilo: "mixto", rangoPreferido: [1.2, 2.8], agresividad: 0.9,
     reaccion: 15, probBloqueo: 0.3, probEsquiva: 0.3, probSalto: 0.25,
-    combos: [["L", "L", "L"], ["L", "L", "M"], ["H", "L", "L", "L"]],
+    combos: [["L", "L", "L"], ["L", "L", "M"], ["L", "L", "S"]],
     habilidades: [
-      { boton: "H", rango: [5, 14], prob: 0.15 },
+      // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
+      { boton: "H", rango: [3, 14], prob: 0.6, siArma: "katanas", siRivalVuela: true }, { boton: "L", rango: [2, 14], prob: 0.7, siArma: "pistolas", siRivalVuela: true },
+      // Cambia a pistolas solo lejos con katanas, y vuelve a katanas de cerca.
+      { boton: "H", rango: [6, 14], prob: 0.12, siArma: "katanas" },
+      { boton: "H", rango: [0, 3.5], prob: 0.5, siArma: "pistolas" },
+      { boton: "L", rango: [4, 14], prob: 0.4, siArma: "pistolas" },
       { boton: "S", rango: [2, 7], prob: 0.3 },
       { boton: "A", rango: [0, 4], prob: 0.3, siAmenaza: true },
       { boton: "M", rango: [0, 3], prob: 0.4 },

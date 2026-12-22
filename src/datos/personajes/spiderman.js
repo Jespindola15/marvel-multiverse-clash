@@ -156,6 +156,8 @@ export default {
     reaccion: 13, probBloqueo: 0.3, probEsquiva: 0.45, probSalto: 0.35,
     combos: [["L", "L", "L", "salto", "L", "L"], ["H", "L", "L", "L"], ["A", "L", "L", "M"]],
     habilidades: [
+      // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
+      { boton: "H", rango: [2, 14], prob: 0.8, siRivalVuela: true }, { boton: "S", rango: [4, 20], prob: 0.5, siRivalVuela: true },
       { boton: "H", rango: [4, 13], prob: 0.45 },
       { boton: "S", rango: [8, 20], prob: 0.3 },
       { boton: "A", rango: [3, 12], prob: 0.35 },

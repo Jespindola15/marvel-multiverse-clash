@@ -20,6 +20,10 @@ export function eventoPoder(J, ev, sim, hud, ladoDe) {
       else if (ev.clase === "adamantium" || ev.clase === "corte") sonar("garra");
       else if (ev.clase === "baston") sonar("baston");
       break;
+    case "estructuraGolpe": sonar(ev.clase === "chatarra" ? "metal" : "golpe", 0.45); break;
+    case "estructuraRota": sonar("derrumbe", ev.clase === "chatarra" ? 0.6 : 0.9); if (ev.clase === "chatarra") sonar("metal", 0.6); break;
+    case "losaArrancada": sonar("arrancar"); break;
+    case "pegadoPared": sonar("telarana"); hud.avisar("¡PEGADO A LA PARED!", "info", ladoDe(ev.luchador)); break;
     case "proyectil": if (SONIDO_PROY[ev.clase]) sonar(SONIDO_PROY[ev.clase], 0.8); break;
     case "proyectilFin": if (ev.clase === "misil" || ev.clase === "bolaFuego") sonar(ev.clase === "misil" ? "explosion" : "fuego", 0.7); break;
     case "entidad":
@@ -27,6 +31,7 @@ export function eventoPoder(J, ev, sim, hud, ladoDe) {
       else if (ev.subtipo === "arma") sonar(ev.clase === "mjolnir" ? "electrico" : "baston");
       else if (ev.subtipo === "dron") sonar("dron");
       else if (ev.subtipo === "portal") { sonar("portal"); hud.avisar("PORTAL", "info", ladoDe(ev.luchador)); }
+      else if (ev.subtipo === "estructura") sonar(ev.clase === "chatarra" ? "metal" : "brotar", 0.7);
       else if (ev.subtipo === "area") sonar(ev.clase === "tormenta" ? "trueno" : ev.clase === "dimensional" ? "portal" : "fuego", 0.7);
       else if (ev.subtipo === "haz") sonar(ev.clase === "llamas" ? "fuego" : "repulsor", 1);
       break;

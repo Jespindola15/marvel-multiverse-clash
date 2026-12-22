@@ -17,6 +17,7 @@ import { BibliotecaVFX } from "../../vfx/biblioteca.js";
 import { LightningStrike } from "../../vfx/externos/LightningStrike.js";
 import { Fire } from "../../vfx/externos/Fire.js";
 import { crearPostproceso } from "../../vfx/postproceso.js";
+import { TerrenoPoder } from "./terreno.js";
 
 // Etapa de poderes (0.6). Corre DESPUÉS de que todos los personajes animaron (prioridad 1)
 // y luego dibuja el frame: así cada poder sale del hueso real en el mismo frame.
@@ -157,6 +158,8 @@ class SistemaPoderes {
     // Biblioteca de VFX (three.quarks + texturas CC0): impactos con paleta por personaje,
     // explosiones y humo en flipbook, polvo de suelo, ondas, portales, fogonazos.
     this.vfx = new BibliotecaVFX(this.raiz, { calidad });
+    // 0.7: estructuras de poder, cascotes persistentes y grietas.
+    this.terreno = new TerrenoPoder(this.raiz);
     // Escombros (destrucción localizada): trozos instanciados con física simple, reutilizados.
     this.escombrosMalla = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.1 }), 90);
     this.escombrosMalla.castShadow = true; this.escombrosMalla.frustumCulled = false; this.escombrosMalla.count = 0;
@@ -199,6 +202,13 @@ class SistemaPoderes {
 
   // ------------------------------------------------------------------ eventos
   evento(ev, sim) {
+    this.terreno.evento(ev, sim);
+    if (ev.tipo === "onda" && (ev.clase === "sismica" || ev.clase === "sismicaGamma" || ev.clase === "simbionte")) this.terreno.grieta(ev.punto, Math.min(4, ev.radioMax * 0.4), ev.clase === "sismicaGamma");
+    if (ev.tipo === "estructuraRota") { this.vfx.disparar("polvo", { x: ev.punto.x, y: 0.05, z: ev.punto.z }, ev.clase === "chatarra" ? "#7a6c62" : "#8f8a82", 1.2); if (ev.clase === "chatarra") this.vfx.disparar("chispas", ev.punto, "#ffb0ee"); }
+    if (ev.tipo === "estructuraGolpe") this.vfx.disparar(ev.clase === "chatarra" ? "chispasFinas" : "humoNegro", ev.punto, ev.clase === "chatarra" ? "#ffd2a0" : "#8a857e", 0.6);
+    if (ev.tipo === "entidad" && ev.subtipo === "estructura") this.vfx.disparar("polvo", { x: ev.punto.x, y: 0.05, z: ev.punto.z }, "#8f8577", 0.7);
+    if (ev.tipo === "pegadoPared") { this.salpicadura(ev.punto, 2.2, 5); this.vfx.disparar("tela", ev.punto, "#f4f4f4", 1.4); }
+    if (ev.tipo === "losaArrancada") { this.vfx.disparar("polvo", { x: ev.punto.x, y: 0.05, z: ev.punto.z }, "#8f8577", 1); this.escombros(ev.punto, 8, "#7f7a72", 4, 0.12); }
     switch (ev.tipo) {
       case "impacto": this.vfx.impacto(sim.luchador(ev.atacante)?.def.id, ev.punto, { fuerte: ev.fuerte, clase: ev.clase }); break;
       case "zonaImpacto": if (ev.clase === "rayo") {
@@ -594,6 +604,7 @@ class SistemaPoderes {
     for (const r of this.rayosCielo) if (r.vida > 0) { r.vida -= dtV; r.t += dtV; r.geo.update(r.t); r.m.visible = r.vida > 0; }
     if (!this.vfxPrecargado) { this.vfx.precargar(sim.luchadores.map((l) => l.def.id)); this.vfxPrecargado = true; }
     this.vfx.actualizar(dtV);
+    this.terreno.actualizar(sim, dtV);
     for (const r of this.rayos) { if (r.vida > 0) { r.vida -= dt; r.l.material.opacity = Math.max(0, r.vida / r.max) * (Math.random() < 0.3 ? 0.4 : 1); r.l.visible = r.vida > 0; } }
     this.luzRayo.intensity = Math.max(0, this.luzRayo.intensity - dt * 900);
     this.luzFuego.intensity = Math.max(0, this.luzFuego.intensity - dt * 200);

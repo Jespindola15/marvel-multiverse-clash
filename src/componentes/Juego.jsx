@@ -73,8 +73,8 @@ function crearContexto(dificultad, config) {
 
 // Expone renderer/escena para medir rendimiento en pruebas automatizadas.
 function GanchoDepuracion() {
-  const { gl, scene, camera, setFrameloop } = useThree();
-  useEffect(() => { window.__three = { gl, scene, camera, setFrameloop }; }, [gl, scene, camera, setFrameloop]);
+  const { gl, scene, camera, setFrameloop, invalidate } = useThree();
+  useEffect(() => { window.__three = { gl, scene, camera, setFrameloop, invalidate }; }, [gl, scene, camera, setFrameloop, invalidate]);
   return null;
 }
 

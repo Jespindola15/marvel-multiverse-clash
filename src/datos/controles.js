@@ -48,7 +48,7 @@ export const CONFIG_POR_DEFECTO = {
   teclas: TECLAS_POR_DEFECTO,
   sensibilidadX: 1, sensibilidadY: 1, invertirX: false, invertirY: false,
   distanciaCamara: 5.4, lockInicial: false, estiloComic: false,
-  calidad: "alta", escalaHUD: 1, opacidadHUD: 1,
+  calidad: "alta", escalaHUD: 1, opacidadHUD: 1, vibracionCamara: 1,
 };
 
 // Acciones que no son botones del comando de combate.

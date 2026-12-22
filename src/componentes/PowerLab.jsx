@@ -36,7 +36,7 @@ export function PanelLab({ juego }) {
     yo.estado = yo.enSuelo ? "idle" : "caida"; yo.ataque = null;
     if (def.ataques[id].aereo && yo.enSuelo) { yo.pos.y = 2.5; yo.enSuelo = false; yo.estado = "caida"; }
     iniciarAtaque(yo, id, sim, obj);
-    lab.ultimo = id; lab.trayectorias = {};
+    lab.ultimo = id; lab.rastros = {};
     setAtk(id); setJson(JSON.stringify(editable(def.ataques[id]), null, 1));
   };
   const aplicarJson = () => {
@@ -50,7 +50,7 @@ export function PanelLab({ juego }) {
   const ce = a ? clipEnFrame(a, l.f) : null;
   return (
     <aside className="power-lab">
-      <h2>POWER LAB <small>0.6</small></h2>
+      <h2>POWER LAB <small>0.7</small></h2>
       <div className="fila">
         <label>Personaje <select value={jugador} onChange={(e) => useHud.getState().set({ jugador: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>
         <label>Rival <select value={rival} onChange={(e) => useHud.getState().set({ rival: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>
@@ -84,7 +84,10 @@ export function PanelLab({ juego }) {
           <BarraFrames a={a} f={l.f} />
           <div>clip <b>{ce?.clip ?? "—"}</b> @ {ce ? ce.t.toFixed(2) : "—"} s</div>
         </> : <div>Elegí una habilidad. Teclado y ratón siguen activos (WASD, clic, Q/E/F/R…).</div>}
-        <div>entidades: {sim.entidades.map((e) => `${e.tipo}:${e.clase}${e.estado ? "/" + e.estado : ""}`).join(" · ") || "ninguna"}</div>
+        <div>entidades: {sim.entidades.filter((e) => e.tipo !== "estructura").map((e) => `${e.tipo}:${e.clase}${e.estado ? "/" + e.estado : ""}`).join(" · ") || "ninguna"}</div>
+        <div>terreno: {sim.entidades.filter((e) => e.tipo === "estructura").map((e) => `${e.clase} ${Math.max(0, Math.round(e.hp))}/${e.hpMax}`).join(" · ") || "sin estructuras"}
+          {" "}<button className="mini" onClick={() => { for (const e of sim.entidades.filter((x) => x.tipo === "estructura")) e.vida = 1; }}>Derrumbar</button></div>
+        <div>objetos en movimiento: {sim.objetos.filter((o) => o.estado === "lanzado" || o.estado === "controlado").map((o) => `${o.tipo}/${o.estado}`).join(" · ") || "ninguno"}</div>
         <div>proyectiles: {sim.proyectiles.length} · vida rival {Math.round(sim.luchador("1:0")?.hp ?? 0)} · recurso {Math.round(l?.recurso ?? 0)}</div>
         {lab.desvio != null && <div>desvío socket simulación↔hueso: <b>{lab.desvio.toFixed(3)} m</b></div>}
       </div>
@@ -103,7 +106,7 @@ function editable(a) {
   return {
     golpes: a.golpes.map((g) => pick(g, ["desde", "hasta", "radio", "dano", "hitstun", "adelante", "alto", "extension"])),
     proyectiles: (a.proyectiles ?? []).map((p) => pick(p, ["frame", "velocidad", "vida", "radio", "guiado", "arco", "inmoviliza"])),
-    acciones: (a.acciones ?? []).map((x) => pick(x, ["frame", "vel", "largoMax", "fuerza", "frames", "radio", "radioMax", "largo", "alcance", "vida", "cadencia"])),
+    acciones: (a.acciones ?? []).map((x) => pick(x, ["frame", "vel", "largoMax", "fuerza", "frames", "radio", "radioMax", "largo", "alcance", "vida", "cadencia", "n", "h", "r", "hp", "subir", "adelante", "separacion"])),
   };
 }
 function aplicar(a, n) {
@@ -150,16 +153,19 @@ export function AyudasLab({ juego }) {
       if (h) { desvio += h.distanceTo(m.position); n++; } else recursos.hueso[i].visible = false;
     });
     lab.desvio = lab.sockets && n ? desvio / n : null;
-    // Trayectorias.
-    lab.trayectorias ??= {};
-    if (lab.trayectorias && !lab.pausado) {
-      for (const p of sim.proyectiles) (lab.trayectorias[`p${p.id}`] ??= []).push([p.pos.x, p.pos.y, p.pos.z]);
-      for (const e of sim.entidades) { const q = e.pos ?? e.punta; if (q) (lab.trayectorias[`e${e.id}`] ??= []).push([q.x, q.y, q.z]); }
+    // Trayectorias: `lab.trayectorias` es el interruptor; los puntos se guardan en `lab.rastros`
+    // una vez por frame de simulación (también al avanzar de a un frame en pausa).
+    lab.rastros ??= {};
+    if (lab.trayectorias && sim.frame !== lab.frameRastro) {
+      lab.frameRastro = sim.frame;
+      for (const p of sim.proyectiles) (lab.rastros[`p${p.id}`] ??= []).push([p.pos.x, p.pos.y, p.pos.z]);
+      for (const e of sim.entidades) { const q = e.pos ?? e.punta; if (q) (lab.rastros[`e${e.id}`] ??= []).push([q.x, q.y, q.z]); }
+      for (const o of sim.objetos) if (o.estado === "lanzado" || o.estado === "controlado") (lab.rastros[`o${o.id}`] ??= []).push([o.pos.x, o.pos.y, o.pos.z]);
     }
-    const claves = Object.keys(lab.trayectorias).slice(-16);
+    const claves = Object.keys(lab.rastros).slice(-16);
     recursos.lineas.forEach((ln, i) => {
-      const pts = lab.trayectorias[claves[i]];
-      ln.visible = !!(lab.trayectorias && lab.trayectorias !== null && lab.trayectoriasVisibles !== false && lab["trayectorias"] && pts && pts.length > 1);
+      const pts = lab.rastros[claves[i]];
+      ln.visible = !!(lab.trayectorias && pts && pts.length > 1);
       if (!ln.visible) return;
       const arr = ln.geometry.attributes.position.array, k = Math.min(240, pts.length);
       for (let j = 0; j < k; j++) arr.set(pts[pts.length - k + j], j * 3);

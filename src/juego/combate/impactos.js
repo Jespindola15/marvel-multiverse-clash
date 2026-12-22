@@ -93,7 +93,10 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   const minEsc = atacante?.ataque?.definitivo ? 0.55 : COMBATE.escaladoDanoMin;
   const escala = Math.max(minEsc, 1 - COMBATE.escaladoDanoPorGolpe * (victima.combo - 1));
   const multCounter = counter ? COMBATE.multiplicadorCounter : 1;
-  const dano = Math.round(g.dano * escala * multCounter * mult);
+  // 0.7 · castigo aéreo: un golpe cuerpo a cuerpo limpio a quien vuela o levita hace +20 % y
+  // siempre corta el vuelo (los voladores pagan el riesgo de dejarse alcanzar).
+  const castigoAereo = !proyectil && !!victima.volando;
+  const dano = Math.round(g.dano * escala * multCounter * mult * (castigoAereo ? 1.2 : 1));
   // Anti-infinitos: repetir el mismo ataque dentro de un combo reduce su hitstun.
   const repetido = victima.historialCombo[idAtaque] > COMBATE.repeticionesMax ? 0.5 : 1;
   const resistencia = victima.def.resistenciaGolpes ?? 1;   // Hulk: los golpes lo desestabilizan menos
@@ -136,9 +139,9 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
 
   // Interrupción del vuelo: golpes fuertes derriban a quien vuela/levita.
   const fuerte = g.hitstop >= 8 || Math.abs(g.empuje.h) >= 5 || g.lanza || g.derriba;
-  if (victima.volando && (fuerte || romper)) {
+  if (victima.volando && (fuerte || romper || castigoAereo)) {
     victima.volando = false;
-    victima.efectos.sinVuelo = 75;
+    victima.efectos.sinVuelo = castigoAereo ? 100 : 75;
     sim.emitir({ tipo: "vueloInterrumpido", luchador: victima.id, punto });
   }
   // Efectos de estado sobre la víctima (tentáculos que atrapan, ralentizan…).
@@ -155,7 +158,7 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   // Orientar a la víctima hacia el golpe para que las reacciones se lean bien.
   victima.yaw = Math.atan2(-direccion.x, -direccion.z);
 
-  const quedaEnAire = victima.volando && !fuerte;
+  const quedaEnAire = victima.volando && !fuerte && !castigoAereo;
   if (quedaEnAire) {
     victima.estado = ESTADOS.GOLPEADO;     // en vuelo: retrocede sin caer
     victima.vel.y = 0;

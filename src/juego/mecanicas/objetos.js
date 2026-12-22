@@ -30,6 +30,8 @@ export const TIPOS_OBJETO = {
   // 0.6: barrera de hormigón (cobertura destructible, pesada, no magnética) y tubo de acero.
   barrera: { nombre: "Barrera de hormigón", radio: 0.62, largo: 2.0, alto: 0.85, masa: 240, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 230, danoBase: 90 },
   tubo: { nombre: "Tubo de acero", radio: 0.3, largo: 2.4, alto: 0.3, masa: 45, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 55 },
+  // 0.7: losa de hormigón arrancada del techo por Hulk (pesada, rompe barreras y estructuras).
+  losa: { nombre: "Losa de hormigón", radio: 0.75, largo: 1.7, alto: 0.35, masa: 210, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 150, danoBase: 100, temporal: 1500 },
   nucleo: { nombre: "Núcleo de metal forjado", radio: 0.55, alto: 1.1, masa: 90, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 70, temporal: 420 },
 };
 
@@ -133,7 +135,11 @@ export function actualizarObjetos(sim) {
         const n = normalFuera(ob, o.pos.x, o.pos.z);
         o.pos.x += n.x * (o.radio - d); o.pos.z += n.z * (o.radio - d);
         const vn = o.vel.x * n.x + o.vel.z * n.z;
-        if (vn < 0) { o.vel.x -= 1.4 * vn * n.x; o.vel.z -= 1.4 * vn * n.z; impactoContraEscenario(sim, o, -vn); }
+        if (vn < 0) {
+          o.vel.x -= 1.4 * vn * n.x; o.vel.z -= 1.4 * vn * n.z; impactoContraEscenario(sim, o, -vn);
+          // 0.7: un objeto lanzado contra una estructura de poder la daña según su masa.
+          if (ob.estructura != null && -vn > 7) { const e = sim.entidades.find((x) => x.id === ob.estructura); if (e) sim.danarEstructura?.(e, -vn * o.masa * 0.045, o.pos); }
+        }
       }
     }
     const rMax = escenario.radioArena + 1.5 - o.radio;

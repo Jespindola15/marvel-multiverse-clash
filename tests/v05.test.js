@@ -51,7 +51,7 @@ test("Hulk: agarre sincronizado (levanta, sostiene sobre la cabeza y lanza) cont
     assert.ok(alineado, "la víctima sigue el punto de sujeción");
     const lanz = ev.find((e) => e.tipo === "lanzamiento");
     assert.ok(lanz, "termina con el lanzamiento");
-    assert.ok(ev.some((e) => e.tipo === "impacto" && e.atacante === A && e.dano >= 120), "daño del lanzamiento");
+    assert.ok(ev.some((e) => e.tipo === "impacto" && e.atacante === A && e.dano >= 100), "daño del lanzamiento (150 base × balance 0.7 de Hulk)");
     assert.ok(finito(sim));
   }
 });

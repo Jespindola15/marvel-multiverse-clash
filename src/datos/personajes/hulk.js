@@ -71,7 +71,13 @@ const ataques = {
   S1_IMPACTO: ataque("S1_IMPACTO", {
     nombre: "Impacto sísmico", anim: SALTO_IMP, duracion: SALTO_IMP.frames, invulnerable: [1, 6],
     golpes: [golpe(1, 5, pesado({ adelante: 0.4, alto: 0.6, radio: 2.4, dano: 70, hitstun: 34, empuje: { h: 6, v: 7 }, lanza: true, hitstop: 12 }))],
-    acciones: [{ frame: 1, tipo: "onda", clase: "sismica", radioMax: 7, frames: 14, alto: 1.2, rompe: 160, temblor: 0.9, golpe: golpe(0, 0, { dano: 55, hitstun: 32, blockstun: 14, empuje: { h: 7, v: 6 }, lanza: true, hitstop: 8, clase: "sismica" }) }],
+    acciones: [
+      { frame: 1, tipo: "onda", clase: "sismica", radioMax: 7, frames: 14, alto: 1.2, rompe: 160, temblor: 0.9, golpe: golpe(0, 0, { dano: 55, hitstun: 32, blockstun: 14, empuje: { h: 7, v: 6 }, lanza: true, hitstop: 8, clase: "sismica" }) },
+      // 0.7: el techo se parte y se levantan losas alrededor: cobertura, plataformas y
+      // lanzamiento a quien esté encima al brotar. Se rompen con golpes, proyectiles y ondas.
+      { frame: 3, tipo: "alzarEstructuras", clase: "losaAlzada", patron: "anillo", n: 5, radio: 3.0, r: 0.62, h: 1.7, subir: 7, hp: 140, vida: 780,
+        golpe: golpe(0, 0, { dano: 25, hitstun: 30, empuje: { h: 3, v: 10 }, lanza: true, hitstop: 6, clase: "sismica" }) },
+    ],
   }),
   // E: embestida con armadura contra golpes ligeros.
   A1: ataque("A1", {
@@ -97,6 +103,20 @@ const ataques = {
       { f: soltar, adelante: 1.4, alto: 2.4, agarreAltura: 0.5, giro: 1.57 },
     ],
     acciones: [{ frame: soltar, tipo: "soltarAgarre", direccion: "mira", golpe: golpe(0, 0, pesado({ dano: 150, hitstun: 50, empuje: { h: 15, v: 7 }, lanza: true, derriba: true, hitstop: 14 })) }],
+  }),
+  // G (0.7): arranca una losa del techo (o toma el objeto pesado más cercano), la sostiene
+  // sobre la cabeza y la arroja hacia la mira. Es un objeto físico real: golpea, rompe
+  // barreras y estructuras, y puede esquivarse o bloquearse.
+  G1: ataque("G1", {
+    nombre: "Arrancar y arrojar", cooldown: 300, anim: [TOMAR, LEVANTAR, ARROJAR], duracion: TOMAR.frames + LEVANTAR.frames + ARROJAR.frames, rastreo: TOMAR.frames + LEVANTAR.frames + 20,
+    armadura: [TOMAR.frames, TOMAR.frames + LEVANTAR.frames], movil: 0.15,
+    acciones: [
+      { frame: Math.round(TOMAR.frames * 0.62), tipo: "arrancarLosa", alcance: 2.8 },
+      { frame: Math.round(TOMAR.frames * 0.62) + 1, tipo: "temblor", fuerza: 0.35 },
+      { desde: Math.round(TOMAR.frames * 0.62) + 1, hasta: TOMAR.frames + LEVANTAR.frames + Math.round((0.75 - 0.3) * 60) - 1, tipo: "sostenerSobreCabeza" },
+      { frame: TOMAR.frames + LEVANTAR.frames + Math.round((0.75 - 0.3) * 60), tipo: "lanzarPieza", vel: 25 },
+    ],
+    cancelaEn: ["esquiva"],
   }),
   // R: transformación en furia gamma (más daño, armadura y velocidad) + impacto sísmico.
   DEF: ataque("DEF", {
@@ -178,10 +198,11 @@ export default {
   },
   asistencia: { boton: "A", nombre: "Embestida imparable" },
   inicio: {
-    suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "S1", U: "DEF" },
   },
   habilidades: {
+    G: "Arranca una losa del techo (o toma el objeto pesado más cercano) y la arroja hacia la mira.",
     L: "Cadena de 4 puñetazos (el último con armadura y lanzamiento).",
     H: "Aplauso sónico: onda frontal que empuja y rompe objetos.",
     S: "Salto sísmico hacia el punto apuntado; onda al caer.",
@@ -195,6 +216,8 @@ export default {
     reaccion: 18, probBloqueo: 0.25, probEsquiva: 0.15, probSalto: 0.1,
     combos: [["L", "L", "L", "L"], ["L", "L", "A"], ["L", "L", "L", "M"]],
     habilidades: [
+      // 0.7: arranca losas y las arroja a media distancia (también contra voladores).
+      { boton: "G", rango: [4, 13], prob: 0.35 },
       { boton: "S", rango: [6, 17], prob: 0.35 },
       { boton: "A", rango: [4, 11], prob: 0.4 },
       { boton: "M", rango: [0, 2.4], prob: 0.6, siBloquea: true },

@@ -1,4 +1,5 @@
 import { aplicarRitmo, ajustarImpactos } from "./utilidades.js";
+import { aplicarBalance } from "./balance.js";
 import { socketEnTiempo, socketLocal } from "../../juego/poderes/sockets.js";
 import spiderman from "./spiderman.js";
 import ironman from "./ironman.js";
@@ -29,7 +30,7 @@ export const ROSTER = {
 // Ritmo artístico de los golpes (anticipación / impacto / retención / recuperación).
 // Antes, el impacto de cada golpe anclado a un hueso se mueve a su máxima extensión.
 export const AVISOS_IMPACTO = [];
-for (const def of Object.values(ROSTER)) if (def.ataques && def.modelo?.url) { AVISOS_IMPACTO.push(...ajustarImpactos(def, socketEnTiempo, socketLocal)); aplicarRitmo(def); }
+for (const def of Object.values(ROSTER)) if (def.ataques && def.modelo?.url) { AVISOS_IMPACTO.push(...ajustarImpactos(def, socketEnTiempo, socketLocal)); aplicarRitmo(def); aplicarBalance(def); }
 
 export const personaje = (id) => {
   const p = ROSTER[id];
