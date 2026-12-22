@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.9 (Animation & Combat Movement Overhaul)
+# Marvel Multiverse Clash — Build 0.10 (Dynamic Combat Engine)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -7,13 +7,25 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ```bash
 npm install
 npm run dev          # juego: http://localhost:5173 · Power Lab: /?lab · Animation Studio: /studio.html · visor: /visor.html
-npm test             # 92 tests (motor 0.5, poderes 0.6, VFX, terreno de poder y física 0.7)
+npm test             # 104 tests
 npm run build
+npm run escritorio   # versión de escritorio (Electron) sobre el build
+npm run empaquetar:win   # genera dist-escritorio/MarvelMultiverseClash-win32-x64
+npm run importar     # revisa recursos locales; --cmu --convertir --construir para regenerar bibliotecas
 ```
 Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y pausa el juego.
 
 ## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+
+## Novedades 0.10
+
+- Root motion real: el desplazamiento de cada clip de ataque mueve al luchador dentro de la física (con colisiones y control del jugador), sin doble aplicación ni pies patinando.
+- Mezcla de caminar/correr/quieto según la velocidad real, con sincronía de fase, e IK de pies en tiempo real (apoyo y anclaje).
+- Cero golpes cuerpo a cuerpo con esfera genérica: cada golpe sale de la mano, el pie o el arma que impacta, con detección continua a lo largo de la trayectoria.
+- Remates direccionales, recuperación activa desde el suelo, IA que adapta la estrategia al rival (voladores, pesados, ágiles), con memoria de ataques y sin repeticiones.
+- Bibliotecas de combate separadas de las del Animation Studio (roster de combate: 120 → 62 MB), carga diferida opcional (`?precarga=minima`), rutas portables y versión de escritorio para Windows.
+- Detalle: `docs/CAMBIOS-0.10.md`, `docs/HABILIDADES-0.10.md`, `docs/PENDIENTES-0.10.md`, `docs/RENDIMIENTO-0.10.md`.
 
 ## Novedades 0.9
 
@@ -71,6 +83,7 @@ Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o 
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.10:** `docs/CAMBIOS-0.10.md`, `docs/HABILIDADES-0.10.md`, `docs/PENDIENTES-0.10.md`, `docs/RENDIMIENTO-0.10.md`, grabaciones en `docs/capturas-0.10/`.
 - **0.9:** `docs/CAMBIOS-0.9.md`, `docs/HABILIDADES-0.9.md`, `docs/PENDIENTES-0.9.md`, grabaciones en `docs/capturas-0.9/`.
 - **0.8:** `docs/CAMBIOS-0.8.md`, `docs/PENDIENTES-0.8.md`, grabaciones en `docs/capturas-0.8/`.
 - **0.7:** `docs/CAMBIOS-0.7.md`, `docs/HABILIDADES-0.7.md`, `docs/PENDIENTES-0.7.md`, capturas y grabaciones en `docs/capturas-0.7/`.

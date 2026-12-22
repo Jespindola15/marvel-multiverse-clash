@@ -62,7 +62,8 @@ test("0.6: golpes anclados a huesos — la hitbox sigue al hueso y el impacto qu
     const s = g.socket ?? g.barrido;
     if (!s) return;
     let z = -9;
-    for (let f = g.desde; f <= g.hasta; f++) z = Math.max(z, socketLocal(ROSTER[id], s, a, f).z);
+    // 0.10: los giratorios alcanzan alrededor (se mide el alcance horizontal).
+    for (let f = g.desde; f <= g.hasta; f++) { const p = socketLocal(ROSTER[id], s, a, f); z = Math.max(z, a.tipoMovimiento === "giratorio" ? Math.hypot(p.x, p.z) - 0.1 : p.z); }
     assert.ok(z >= 0.35, `${id}.${a.id}: ${s} delante (${z.toFixed(2)})`);
   });
   // Los que no cumplían pasaron a esfera frontal y quedan documentados.

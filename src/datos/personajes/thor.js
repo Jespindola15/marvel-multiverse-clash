@@ -16,7 +16,8 @@ const M1 = C("combo1", 0, 0.5, 1.0);
 const M2 = C("combo2", 0, 0.63, 1.0);
 const M3 = C("combo3", 0.3, 1.25, 1.0);
 const PU1 = C("contraataque", 0, 0.5, 1.15);
-const PU2 = C("golpeLigero", 0, 0.33, 0.7);
+// 0.10: antes usaba un clip de reacción a golpe; ahora un volado de boxeo (mocap CMU).
+const PU2 = C("p_volado", 0.15, 0.85, 1.15);
 const LANZAR = C("lanzarMartillo", 0, 1.0, 1.1);
 const LLAMAR = C("recibirMartillo", 0, 0.6, 0.8);
 const RAYOS = C("invocarRayos", 0.5, 1.6, 1.1);
@@ -57,7 +58,7 @@ const ataques = {
   }),
   L2_P: ataque("L2_P", {
     nombre: "Gancho del trueno", anim: PU2, duracion: PU2.frames + 8, movil: 0.3,
-    golpes: [golpe(6, 9, elec({ socket: "manoI", extension: 0.2, radio: 0.5, dano: 42, hitstun: 22, blockstun: 12, empuje: { h: 3, v: 2 } }))],
+    golpes: [golpeEn(PU2, 0.48, 4, elec({ socket: "manoD", extension: 0.2, radio: 0.5, dano: 42, hitstun: 22, blockstun: 12, empuje: { h: 3, v: 2 } }))],
     cancelaEn: ["S", "A", "U", "esquiva"],
   }),
   // RMB: golpe de trueno — martillazo al suelo con onda eléctrica y rayo sobre el impacto.
@@ -66,8 +67,8 @@ const ataques = {
     alternativa: { si: "sinMartillo", ataque: "S1_LLAMAR" },
     golpes: [golpeEn(M3, 0.7, 5, elec({ socket: "martillo", radio: 0.9, dano: 70, hitstun: 34, empuje: { h: 6, v: 6 }, lanza: true, hitstop: 10 }))],
     acciones: [
-      { frame: fr(M3, 0.72), tipo: "onda", clase: "electrica", radioMax: 5.2, frames: 12, alto: 1.5, adelante: 1.4, rompe: 90, temblor: 0.6, golpe: golpe(0, 0, elec({ dano: 40, hitstun: 30, empuje: { h: 7, v: 5 }, lanza: true })) },
-      { frame: fr(M3, 0.6), tipo: "rayoCielo", radio: 1.8, retardo: 6, alcance: 3, alcanceMin: 1.6, golpe: golpe(0, 0, elec({ dano: 35, hitstun: 30, empuje: { h: 2, v: 6 }, lanza: true, imbloqueable: false })) },
+      { frame: fr(M3, 0.72), tipo: "onda", clase: "electrica", radioMax: 5.2, frames: 12, alto: 1.5, adelante: 1.4, rompe: 90, temblor: 0.6, golpe: golpe(0, 0, elec({ dano: 40, hitstun: 26, empuje: { h: 7, v: 2 } })) },   // 0.10: la onda empuja, ya no relanza
+      { frame: fr(M3, 0.6), tipo: "rayoCielo", radio: 1.8, retardo: 6, alcance: 3, alcanceMin: 1.6, golpe: golpe(0, 0, elec({ dano: 35, hitstun: 26, empuje: { h: 2, v: 2 }, imbloqueable: false })) },
     ],
   }),
   // Q: lanzar Mjolnir (si ya está fuera, lo llama de vuelta).
@@ -76,7 +77,7 @@ const ataques = {
     alternativa: { si: "sinMartillo", ataque: "S1_LLAMAR" },
     acciones: [{ frame: fr(LANZAR, 0.36), tipo: "lanzarArma", clase: "mjolnir", socket: "martillo", vel: 34, alcance: 19, radio: 0.55, velRetorno: 38,
       golpe: golpe(0, 0, elec({ dano: 70, hitstun: 34, blockstun: 14, empuje: { h: 7, v: 4 }, lanza: true, hitstop: 9 })),
-      golpeRetorno: golpe(0, 0, elec({ dano: 45, hitstun: 30, blockstun: 12, empuje: { h: -6, v: 5 }, lanza: true })) }],
+      golpeRetorno: golpe(0, 0, elec({ dano: 45, hitstun: 26, blockstun: 12, empuje: { h: -6, v: 2 } })) }],   // 0.10: el regreso tira hacia Thor sin relanzar
     cancelaEn: ["L", "A", "U"],
   }),
   S1_LLAMAR: ataque("S1_LLAMAR", {
@@ -198,6 +199,7 @@ export default {
   },
   seleccion: { rol: "Vanguardia · martillo y rayo", estadisticas: { vida: 4, poder: 5, velocidad: 3, alcance: 4, dificultad: 3 }, color: "#9fd3ff" },
   ia: {
+    amenazaDistancia: true,   // 0.10: martillo, rayos y ondas: los rivales cuerpo a cuerpo lo presionan de cerca
     estilo: "bruto", rangoPreferido: [1.8, 3.4], agresividad: 0.75,
     tactica: { distancia: 3.6, presion: [60, 120], acecho: [30, 70], entradas: ["carrera", "salto", "habilidad", "caminar"], salidas: ["lateral", "saltoAtras"], vertical: 0.3 },
     reaccion: 16, probBloqueo: 0.35, probEsquiva: 0.2, probSalto: 0.15,

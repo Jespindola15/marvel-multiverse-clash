@@ -97,3 +97,32 @@ export function socketEnTiempo(def, nombre, clip, t) {
   const h = alturaModelo(def);
   return { x: out.x * h, y: out.y * h, z: out.z * h };
 }
+
+// 0.10 · Root motion: desplazamiento horizontal (m, espacio del personaje: x izquierda,
+// z adelante) que la animación del ataque recorre entre los frames f-1 y f.
+function raizEn(c, hz, t) {
+  const d = c.raiz, n = d.length / 2;
+  const x = Math.max(0, Math.min(n - 1, t * hz)), i = Math.floor(x), j = Math.min(n - 1, i + 1), k = x - i;
+  return { x: d[i * 2] + (d[j * 2] - d[i * 2]) * k, z: d[i * 2 + 1] + (d[j * 2 + 1] - d[i * 2 + 1]) * k };
+}
+export function deltaRaiz(def, ataque, f) {
+  const tabla = SOCKETS[def.id];
+  if (!tabla || f < 2) return null;
+  const a = clipEnFrame(ataque, f - 1), b = clipEnFrame(ataque, f);
+  if (!a || !b || a.clip !== b.clip) return null;           // cambio de segmento: sin salto
+  const c = tabla.clips[b.clip];
+  if (!c?.raiz) return null;
+  const h = alturaModelo(def);
+  const p0 = raizEn(c, tabla.hz, a.t), p1 = raizEn(c, tabla.hz, b.t);
+  return { x: (p1.x - p0.x) * h, z: (p1.z - p0.z) * h };
+}
+// Recorrido total (m) de la raíz durante un ataque: decide si usa root motion.
+export function recorridoRaiz(def, ataque) {
+  let total = 0, adelante = 0;
+  for (let f = 2; f <= ataque.duracion; f++) {
+    const d = deltaRaiz(def, ataque, f);
+    if (!d) continue;
+    total += Math.hypot(d.x, d.z); adelante += d.z;
+  }
+  return { total, adelante };
+}

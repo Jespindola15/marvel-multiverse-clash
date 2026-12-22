@@ -14,6 +14,7 @@ import { retargetClip } from "./retarget.mjs";
 import { crearOriginal } from "./originales.mjs";
 import { escribirClip } from "./escribir.mjs";
 import { BIBLIOTECAS, FUENTES, UNIVERSALES } from "./bibliotecas.mjs";
+import { trabajo } from "../rutas.mjs";
 import { DERIVADAS, ORIGINALES as ORIG_BASE } from "./originales-def.mjs";
 import { ORIGINALES_09 } from "./originales-09.mjs";
 const ORIGINALES = { ...ORIG_BASE, ...ORIGINALES_09 };
@@ -24,7 +25,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const [id, salidaArg] = process.argv.slice(2);
 const bib = BIBLIOTECAS[id];
 if (!bib) throw new Error(`Personaje sin biblioteca: ${id}`);
-const salida = salidaArg ?? `/home/claude/trabajo/${id}-biblioteca.glb`;
+const salida = salidaArg ?? trabajo(`${id}-biblioteca.glb`);
 const t0 = Date.now();
 const doc = await io.read(bib.archivo);
 const tieneClips = doc.getRoot().listAnimations().length > 0;

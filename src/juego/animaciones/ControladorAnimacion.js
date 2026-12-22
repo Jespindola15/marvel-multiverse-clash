@@ -160,6 +160,52 @@ export class ControladorAnimacion {
     return true;
   }
 
+  // 0.10 · Locomoción mezclada por la velocidad REAL: caminar y correr (8 direcciones cada
+  // uno) suenan a la vez con pesos según la rapidez, sincronizados por fase (los pies de
+  // ambos ciclos caen juntos) y con la cadencia ajustada a la velocidad. Por debajo de
+  // ~0,4 m/s se funde con la guardia. Así arrancar, frenar o rodear al rival no cambia de
+  // clip de golpe ni patina.
+  locomocionMezcla(dirLocal, vh, mov, dt) {
+    const P = this.perfil;
+    if (!P.caminar || !P.correr) return false;
+    const cl = "loco:mezcla";
+    if (this.actual?.clave !== cl) {
+      const grupos = {};
+      for (const tipo of ["caminar", "correr"]) for (const [d, spec] of Object.entries(P[tipo])) {
+        const a = this.accion(spec); if (!a) continue;
+        a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; a.setEffectiveWeight(0); a.play();
+        grupos[`${tipo}:${d}`] = a;
+      }
+      const quieto = this.accion(P.idle);
+      if (quieto) { quieto.reset(); quieto.setLoop(THREE.LoopRepeat, Infinity); quieto.play(); }
+      const lista = [...Object.values(grupos), quieto].filter(Boolean);
+      for (const prev of this.actual?.acciones ?? []) if (!lista.includes(prev)) prev.fadeOut(0.2);
+      this.actual = { clave: cl, acciones: lista, quieto, inicio: performance.now() };
+      this.grupos = grupos;
+      this.fase ??= 0;
+    }
+    const caminar = mov.caminar, correr = mov.correr;
+    const kCorrer = THREE.MathUtils.smoothstep(vh, caminar * 0.95, Math.max(caminar * 1.05, correr * 0.75));
+    const kMover = THREE.MathUtils.smoothstep(vh, 0.15, 0.6);
+    // Cadencia: ciclos por segundo mezclados (velocidad / velocidad de diseño del ciclo).
+    const durC = this.grupos["caminar:F"]?.getClip().duration ?? 1, durR = this.grupos["correr:F"]?.getClip().duration ?? 0.7;
+    const ritmoC = THREE.MathUtils.clamp(vh / caminar, 0.55, 1.5) / durC, ritmoR = THREE.MathUtils.clamp(vh / correr, 0.65, 1.4) / durR;
+    this.fase = (this.fase + dt * (ritmoC * (1 - kCorrer) + ritmoR * kCorrer)) % 1;
+    const n = Math.hypot(dirLocal.x, dirLocal.y) || 1, dx = dirLocal.x / n, dy = dirLocal.y / n;
+    const pesosDir = {};
+    let total = 0;
+    for (const d of Object.keys(DIRS)) { const [vx, vy] = DIRS[d]; pesosDir[d] = Math.max(0, dx * vx + dy * vy) ** 4; total += pesosDir[d]; }
+    const entrada = Math.min(1, (performance.now() - this.actual.inicio) / 200);
+    for (const [k, a] of Object.entries(this.grupos)) {
+      const [tipo, d] = k.split(":");
+      const w = (total > 0 ? (pesosDir[d] ?? 0) / total : 0) * (tipo === "correr" ? kCorrer : 1 - kCorrer) * kMover * entrada;
+      a.setEffectiveWeight(w);
+      a.time = this.fase * a.getClip().duration;
+    }
+    if (this.actual.quieto) this.actual.quieto.setEffectiveWeight((1 - kMover) * entrada + (1 - entrada) * 0);
+    return true;
+  }
+
   actualizar(dt, congelado) {
     this.mixer.update(congelado ? 0 : dt);
   }
@@ -221,6 +267,7 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     M.estado = l.estado;
   }
   M.velPrev = vh;
+  M.dt = Math.min(0.05, Math.max(0.001, (performance.now() - (M.t ?? performance.now() - 16)) / 1000)); M.t = performance.now();
   const quieto = vh < 0.6;
   // Giro en el sitio: el cuerpo rota rápido sin desplazarse (seguir al rival que rodea).
   if (quieto && (l.estado === "idle") && Math.abs(dYaw) > 0.045) { M.giroAcum += dYaw; if (Math.abs(M.giroAcum) > 0.6 && P.giro && M.giro <= 0) { M.giro = 20; M.giroLado = M.giroAcum > 0 ? "L" : "R"; M.giroAcum = 0; } }
@@ -229,14 +276,15 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
   if (M.giro > 0) M.giro--;
 
   switch (l.estado) {
-    case "idle":
-      if (vh > 0.6) this.locomover("caminar", dl, vh / m.caminar);
-      else if (M.frenado > 0) unaVez("frenado", P.frenado, { fundido: 0.1, duracion: 0.45 });
-      else if (M.giro > 0 && P.giro) unaVez(`giro:${M.giroLado}`, P.giro[M.giroLado], { fundido: 0.12, duracion: 0.45 });
-      else this.reproducir("idle", P.idle, { fundido: 0.25 });
+    case "idle": case "mover": case "correr":
+      if (M.frenado > 0 && vh < 1.2) unaVez("frenado", P.frenado, { fundido: 0.1, duracion: 0.45 });
+      else if (vh < 0.4 && M.giro > 0 && P.giro) unaVez(`giro:${M.giroLado}`, P.giro[M.giroLado], { fundido: 0.12, duracion: 0.45 });
+      else if (!this.locomocionMezcla(dl, vh, m, M.dt ?? 1 / 60)) {
+        if (l.estado === "correr") this.locomover("correr", dl, vh / m.correr, 0.15);
+        else if (vh > 0.6) this.locomover("caminar", dl, vh / m.caminar);
+        else this.reproducir("idle", P.idle, { fundido: 0.25 });
+      }
       break;
-    case "mover": this.locomover("caminar", dl, vh / m.caminar); break;
-    case "correr": this.locomover("correr", dl, vh / m.correr, 0.15); break;
     case "salto": unaVez(`salto:${l.saltosUsados}`, elegir(P.saltoInicio, dir), { fundido: 0.08 }); break;
     case "caida": this.reproducir("caida", elegir(P.caida, dir), { fundido: 0.3 }); break;
     case "vuelo":
@@ -261,6 +309,8 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     case "recuperacionAerea": unaVez("recAerea", P.recuperacionAerea, { fundido: 0.05 }); break;
     case "aterrizaje": unaVez("aterrizaje", elegir(P.aterrizaje, dir), { fundido: 0.06, duracion: Math.max(0.15, l.framesAterrizaje / 60 * 2) }); break;
     case "esquiva": {
+      // 0.10: rodada desde el suelo (recuperación activa).
+      if (l.rodadaSuelo && P.rodadaSuelo) { unaVez("rodadaSuelo", P.rodadaSuelo, { fundido: 0.06, duracion: m.esquiva.frames / 60 + 0.1 }); break; }
       const d = aLocal(l.esquivaDir.x, l.esquivaDir.z, l.yaw);
       const lado = d.x >= 0 ? "L" : "R";
       const frames = m.esquiva.frames;

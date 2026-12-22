@@ -4,13 +4,14 @@
 // Salida: JSON por clip con picos (t, extremidad, velocidad, altura) y eventos de pelvis.
 import { NodeIO } from "@gltf-transform/core";
 import * as THREE from "three";
+import { cmuGlb } from "../rutas.mjs";
 import { analizarEsqueleto, crearEvaluador } from "./esqueleto.mjs";
 
 const io = new NodeIO();
 const FPS = 30;
 const resultado = {};
 for (const id of process.argv.slice(2)) {
-  const doc = await io.read(`/home/claude/descargas/cmu-glb/cmu_${id}.glb`);
+  const doc = await io.read(cmuGlb(id));
   const esq = analizarEsqueleto(doc);
   const anim = doc.getRoot().listAnimations()[0];
   const ev = crearEvaluador(esq, anim);

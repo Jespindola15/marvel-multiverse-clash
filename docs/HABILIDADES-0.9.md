@@ -69,7 +69,7 @@ Animaciones en biblioteca: 82 (sin contar direcciones derivadas). Ataques defini
 
 - **Cadena L**: Repulsor derecho (L1) ⟶ Repulsor izquierdo (L2) → H: Directo blindado (LH2, medio) ⟶ Puño propulsado (L3)
 - **Tras esquivar (contraataque)**: L = Patada propulsada (XL1, contra) · H = Uppercut propulsado (XH1, ascendente)
-- **Alejándose del rival**: L = Ráfaga en retirada (BL1) · H = Sobrecarga corta (BH1, fuerte)
+- **Alejándose del rival**: L = Ráfaga en retirada (BL1) · H = Sobrecarga corta (BH1)
 - **En el aire**: L = Repulsor aéreo (AL1) · H = Unibeam (H1)
 
 ## WOLVERINE
@@ -100,7 +100,7 @@ Animaciones en biblioteca: 83 (sin contar direcciones derivadas). Ataques defini
 
 - **Cadena L**: Rayo de Vishanti (L1) ⟶ Rayo de Vishanti (izq.) (L2) ⟶ Sello de Hoggoth (L3)
 - **Tras esquivar (contraataque)**: L = Latigazo místico (XL1, contra) · H = Mandala defensivo (XH1, giratorio)
-- **Alejándose del rival**: L = Retirada arcana (BL1) · H = Elevación arcana (BH1, ascendente)
+- **Alejándose del rival**: L = Retirada arcana (BL1) · H = Elevación arcana (BH1)
 - **En el aire**: L = Rayo aéreo (AL1) · H = Ataduras de Cyttorak (H1)
 
 ## HUMAN TORCH
@@ -141,5 +141,5 @@ Animaciones en biblioteca: 79 (sin contar direcciones derivadas). Ataques defini
 
 - **Cadena L**: Puño de vibranium (L1) ⟶ Martillo de puño (L2) → H: Directo de vibranium (LH2, medio) ⟶ Ráfaga encefálica (L3)
 - **Tras esquivar (contraataque)**: L = Puño de adamantio (XL1, contra) · H = Doble martillo (XH1, barrido)
-- **Alejándose del rival**: L = Ráfaga en retirada (BL1) · H = Pulso de repulsión (BH1, fuerte)
+- **Alejándose del rival**: L = Ráfaga en retirada (BL1) · H = Pulso de repulsión (BH1)
 - **En el aire**: L = Disparo aéreo (AL1) · H = Rayo de aniquilación (H1)

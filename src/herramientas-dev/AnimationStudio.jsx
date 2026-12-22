@@ -14,7 +14,7 @@ import { analizarImpactos } from "../juego/animaciones/analisisImpactos.js";
 const PERSONAJES = [
   ["venom", "VENOM", "./modelos/venom-completo.glb"], ["hulk", "HULK", "./modelos/hulk-completo.glb"], ["magneto", "MAGNETO", "./modelos/magneto-completo.glb"],
   ...["thor", "human_torch", "black_panther", "wolverine", "iron_man", "spider_man", "doctor_strange", "deadpool", "daredevil", "ultron"]
-    .map((id) => [id, id.replace("_", " ").toUpperCase(), `./modelos/roster/${id}.glb`]),
+    .map((id) => [id, id.replace("_", " ").toUpperCase(), `./modelos/roster-completo/${id}.glb`]),
 ];
 const FPS = 30;
 // Biblioteca → id de personaje del juego (para abrir el laboratorio de combate).

@@ -8,7 +8,9 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 const [entrada, salida, id] = process.argv.slice(2);
-const mod = await import(pathToFileURL(resolve(`src/datos/personajes/${id}.js`)).href);
+// 0.10: id de biblioteca o de juego → archivo de datos del personaje.
+const ARCHIVO = { spider_man: "spiderman", iron_man: "ironman", black_panther: "blackpanther", doctor_strange: "doctorstrange", human_torch: "humantorch" };
+const mod = await import(pathToFileURL(resolve(`src/datos/personajes/${ARCHIVO[id] ?? id}.js`)).href);
 const usados = new Set(mod.clipsUsados(mod.default));
 await MeshoptEncoder.ready; await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });

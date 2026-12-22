@@ -95,10 +95,16 @@ const mov = crearMovimientos(B);
 Object.assign(ataques, juntar(
   mov("XL1", "contra", { nombre: "Latigazo místico", ranura: "latigoMistico", vel: 1.1, t: 0.36, socket: "manoD", dano: 50, radio: 0.9, golpe: { clase: "mistica", adelante: 1.6 } }),
   mov("XH1", "giratorio", { nombre: "Mandala defensivo", ranura: "mandala", vel: 1.0, t: 0.6, socket: "manoD", dano: 48, radio: 1.6, golpe: { clase: "mistica", alto: 1.2 } }),
-  mov("BH1", "ascendente", { nombre: "Elevación arcana", ranura: "g_taichi2", vel: 1.2, socket: "manoD", dano: 50, golpe: { clase: "mistica" } }),
 ));
 ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Retirada arcana", anim: C("g_taichi1", 0, 1.6, 1.4), duracion: segundosAFrames(1.6, 1.4), movil: 1.0, siguiente: { L: "L2" } };
 
+
+// 0.10: golpe de área cercano representado por su onda (no una esfera invisible).
+ataques.BH1 = ataque("BH1", {
+  nombre: "Elevación arcana", anim: C("g_taichi2", 0, 1.0, 1.0), duracion: segundosAFrames(1.0), rastreo: 8,
+  acciones: [{ frame: 30, tipo: "onda", clase: "mistica", radioMax: 3.0, radioInicial: 0.6, frames: 10, alto: 2.2, rompe: 20, golpe: golpe(0, 0, { dano: 48, hitstun: 30, blockstun: 14, empuje: { h: 9, v: 3 }, hitstop: 7, clase: "mistica" }) }],
+  cancelaEn: ["S", "U", "esquiva"],
+});
 
 export default {
   id: "doctor_strange",

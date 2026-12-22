@@ -50,7 +50,7 @@ export function PanelLab({ juego }) {
   const ce = a ? clipEnFrame(a, l.f) : null;
   return (
     <aside className="power-lab">
-      <h2>POWER LAB · ESTUDIO DE MOVIMIENTOS <small>0.9</small></h2>
+      <h2>POWER LAB · ESTUDIO DE MOVIMIENTOS <small>0.10</small></h2>
       <div className="fila">
         <label>Personaje <select value={jugador} onChange={(e) => useHud.getState().set({ jugador: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>
         <label>Rival <select value={rival} onChange={(e) => useHud.getState().set({ rival: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>

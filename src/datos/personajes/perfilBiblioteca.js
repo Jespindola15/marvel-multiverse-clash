@@ -51,6 +51,8 @@ export function perfilBiblioteca(id, extra = {}) {
   if (fren) p.frenado = { clip: fren, hasta: r.frenado ? undefined : 0.7 };
   if (r.l_giroRapidoI) p.giroRapido = { L: { clip: r.l_giroRapidoI, hasta: 0.6 }, R: { clip: r.l_giroRapidoD, hasta: 0.6 } };
   if (r.l_defensaLateral) p.pasoLateral = { clip: r.l_defensaLateral };
+  // 0.10: rodada en el suelo para la recuperación activa (rodar y levantarse).
+  if (r.r_rodarSuelo || r.rodada || r.r_levantarseLado) p.rodadaSuelo = r.r_rodarSuelo ? { clip: r.r_rodarSuelo } : r.rodada ? { clip: r.rodada } : { clip: r.r_levantarseLado, desdeFinal: 1.0 };
   if (r.giro_L) p.giro = { L: { clip: r.giro_L }, R: { clip: r.giro_R ?? r.giro_L } };
   if (r.vuelo_F) {
     p.vuelo = dir8("vuelo");

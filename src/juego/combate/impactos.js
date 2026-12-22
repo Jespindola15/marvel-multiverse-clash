@@ -138,6 +138,16 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     // 0.6: el tentáculo queda unido a la víctima mientras la arrastra (lo dibuja el render).
     victima.efectos.arrastrado = 18; victima.arrastradoPor = atacante.id;
   } else {
+    // 0.10 · Remates direccionales: en los remates (fuerte/lanzador/barrido/giratorio) el
+    // stick elige la salida: hacia un lado lo despide en esa dirección; hacia atrás lo
+    // levanta en vertical (para perseguirlo en el aire); hacia delante, recto.
+    const tipoAt = atacante?.ataque?.tipoMovimiento;
+    if (atacante?.dirRemate && ["fuerte", "lanzador", "barrido", "giratorio"].includes(tipoAt) && !proyectil) {
+      const fw = { x: Math.sin(atacante.yaw), z: Math.cos(atacante.yaw) }, d = atacante.dirRemate;
+      const dot = d.x * fw.x + d.z * fw.z;
+      if (dot < -0.4) { g = { ...g, empuje: { h: Math.min(g.empuje.h, 1.5), v: Math.max(g.empuje.v, 12) }, lanza: true }; victima.remate = "arriba"; }
+      else if (dot < 0.7) { const mx = d.x + fw.x * 0.6, mz = d.z + fw.z * 0.6, n = Math.hypot(mx, mz) || 1; direccion = { ...direccion, x: mx / n, z: mz / n }; victima.remate = "lado"; }
+    }
     // 0.9: empuje mínimo en suelo para que los combos desplacen a ambos luchadores (el
     // atacante acompaña con su avance) en lugar de intercambiar golpes en el sitio.
     const h = g.empuje.h > 0 && victima.enSuelo && !g.sinEmpujeMin ? Math.max(g.empuje.h, 2.6) : g.empuje.h;
@@ -146,7 +156,9 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   }
   let vy = g.empuje.v;
   if (romper && vy <= 0) vy = 3;
-  if (!victima.enSuelo && vy === 0) vy = 2.5; // mantener a la víctima en el aire
+  // Mantener a la víctima en el aire; 0.10: decae con la longitud del combo y los proyectiles
+  // casi no la sostienen (evita malabares interminables con disparos o rayos).
+  if (!victima.enSuelo && vy === 0) vy = proyectil ? 0.8 : 2.5 * Math.max(0.25, 1 - 0.12 * (victima.combo - 1));
   if (victima.hp <= 0 && vy <= 0 && victima.enSuelo) vy = 4.5; // el golpe final siempre levanta y derriba
   if (vy !== 0) victima.vel.y = vy / Math.sqrt(peso);
 

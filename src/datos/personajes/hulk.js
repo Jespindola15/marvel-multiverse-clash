@@ -227,7 +227,7 @@ export default {
   },
   habilidades: {
     G: "Arranca una losa del techo (o toma el objeto pesado más cercano) y la arroja hacia la mira.",
-    L: "Cadena de 4 puñetazos (el último con armadura y lanzamiento).",
+    L: "Cadena de 4 puñetazos; H en cada paso remata (directo, aplastamiento, lluvia de puños) y la dirección elige hacia dónde sale el rival.",
     H: "Aplauso sónico: onda frontal que empuja y rompe objetos.",
     S: "Salto sísmico hacia el punto apuntado; onda al caer.",
     A: "Embestida con armadura contra golpes ligeros.",

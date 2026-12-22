@@ -131,19 +131,32 @@ export function ajustarImpactos(def, socketEnTiempo, socketLocal) {
     if (!s) continue;
     const rc = g.ritmoClip;
     let mejorZ = -9, mejorT = null;
+    // 0.10: si el hueso declarado no llega delante, se prueba el resto de extremidades y
+    // armas del personaje y se usa la que realmente golpea (antes caía a esfera frontal).
+    // Los giratorios miden el alcance horizontal en cualquier dirección; los barridos
+    // aceptan golpes a ras del suelo.
+    const giratorio = atk.tipoMovimiento === "giratorio", bajo = atk.tipoMovimiento === "barrido";
+    const medida = (p) => (giratorio ? Math.hypot(p.x, p.z) - 0.1 : p.z);
+    const candidatos = [s, ...["manoD", "manoI", "pieD", "pieI", "cabeza", "pecho", ...Object.keys(def.sockets?.huesos ?? {}), ...Object.keys(def.sockets?.virtuales ?? {})].filter((x) => x !== s)];
+    let mejorS = s;
     if (rc) {
       // 0.9: en ataques de varios golpes, cada uno busca su pico cerca de su instante
       // declarado (si no, todos caerían en la misma extensión máxima del clip).
       const multi = atk.golpes.filter((x) => x.ritmoClip?.anim === rc.anim).length > 1;
       const w = g.ventanaAjuste ?? (multi ? 0.16 : Infinity);
       const t0 = Math.max(rc.anim.desde, rc.tImpacto - w), t1 = Math.min(rc.anim.hasta, rc.tImpacto + w);
-      for (let t = t0; t <= t1 + 1e-6; t += 1 / 60) {
-        const p = socketEnTiempo(def, s, rc.anim.clip, t);
-        if (p && p.y > 0.3 && p.z > mejorZ) { mejorZ = p.z; mejorT = t; }
+      for (const cand of candidatos) {
+        for (let t = t0; t <= t1 + 1e-6; t += 1 / 60) {
+          const p = socketEnTiempo(def, cand, rc.anim.clip, t);
+          if (p && p.y > (bajo ? 0.03 : 0.3) && medida(p) > mejorZ + (cand === s ? 0 : 0.08)) { mejorZ = medida(p); mejorT = t; mejorS = cand; }
+        }
+        if (cand === s && mejorZ >= 0.35) break;   // el declarado sirve: no se cambia
       }
     }
     if (rc && mejorT != null && mejorZ >= 0.35) {
-      const nuevo = Math.max(1, segundosAFrames(mejorT - rc.anim.desde, rc.anim.velocidad));
+      if (mejorS !== s) { if (g.socket) g.socket = mejorS; else g.barrido = mejorS; g.socketCambiado = `${s}→${mejorS}`; }
+      // 0.10: un contraataque necesita unos frames para entrar guiado hasta el rival.
+      const nuevo = Math.max(atk.tipoMovimiento === "contra" ? 8 : 1, segundosAFrames(mejorT - rc.anim.desde, rc.anim.velocidad));
       const d = nuevo - g.desde;
       g.desde += d; g.hasta += d;
       rc.tImpacto = mejorT;
@@ -154,6 +167,21 @@ export function ajustarImpactos(def, socketEnTiempo, socketLocal) {
       let z = -9;
       for (let f = g.desde; f <= g.hasta; f++) z = Math.max(z, socketLocal(def, s, atk, f).z);
       if (z >= 0.35) continue;
+      // 0.10: se busca otra extremidad/arma y otro instante (±20 frames) en que el golpe
+      // realmente llegue delante; la ventana activa se mueve ahí.
+      let mejor = null;
+      const largo = g.hasta - g.desde;
+      for (const cand of candidatos) for (let d = -20; d <= 20; d++) {
+        const a0 = g.desde + d; if (a0 < 1 || a0 + largo > atk.duracion) continue;
+        let zz = -9; for (let f = a0; f <= a0 + largo; f++) zz = Math.max(zz, socketLocal(def, cand, atk, f).z);
+        const costo = Math.abs(d) * 0.004 + (cand === s ? 0 : 0.05);
+        if (zz >= 0.35 && (!mejor || zz - costo > mejor.v)) mejor = { cand, d, v: zz - costo };
+      }
+      if (mejor) {
+        g.desde += mejor.d; g.hasta += mejor.d;
+        if (mejor.cand !== s) { if (g.socket) g.socket = mejor.cand; else g.barrido = mejor.cand; g.socketCambiado = `${s}→${mejor.cand}`; }
+        continue;
+      }
       mejorZ = z;
     }
     avisos.push(`${def.id}.${atk.id}: ${s} no queda delante (z máx ${mejorZ.toFixed(2)} m) → esfera frontal`);

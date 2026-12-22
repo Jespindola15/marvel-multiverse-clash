@@ -91,11 +91,17 @@ const mov = crearMovimientos(B);
 Object.assign(ataques, juntar(
   mov("XL1", "contra", { nombre: "Puño de adamantio", ranura: "p_potente", vel: 1.2, socket: "manoD", dano: 56 }),
   mov("XH1", "barrido", { nombre: "Doble martillo", ranura: "golpeDoble", vel: 1.1, t: 0.38, socket: "manoD", dano: 60, radio: 1.0 }),
-  mov("BH1", "fuerte", { nombre: "Pulso de repulsión", ranura: "pulsoDescendente", vel: 1.0, t: 0.42, socket: "pecho", dano: 56, radio: 1.5, golpe: { alto: 1.2 } }),
   mov("LH2", "medio", { nombre: "Directo de vibranium", ranura: "p_directo", vel: 1.2, socket: "manoD", dano: 50, siguiente: { L: "L3" } }),
 ));
 ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Ráfaga en retirada", anim: C("rafagaDoble", 0, 0.9, 1.2), duracion: segundosAFrames(0.9, 1.2), movil: 1.0, siguiente: { L: "L2" } };
 ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+
+// 0.10: golpe de área cercano representado por su onda (no una esfera invisible).
+ataques.BH1 = ataque("BH1", {
+  nombre: "Pulso de repulsión", anim: C("pulsoDescendente", 0, 0.9, 1.0), duracion: segundosAFrames(0.9), rastreo: 8,
+  acciones: [{ frame: 25, tipo: "onda", clase: "disruptiva", radioMax: 3.4, radioInicial: 0.6, frames: 10, alto: 2.2, rompe: 20, golpe: golpe(0, 0, { dano: 52, hitstun: 30, blockstun: 14, empuje: { h: 9, v: 3 }, hitstop: 7, clase: "disruptiva" }) }],
+  cancelaEn: ["S", "U", "esquiva"],
+});
 
 export default {
   id: "ultron",

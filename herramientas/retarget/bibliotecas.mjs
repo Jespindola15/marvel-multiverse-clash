@@ -15,11 +15,12 @@
 //          usuario · misma restricción que los modelos: SOLO USO INTERNO
 //   original  creada para este proyecto (poses clave + IK) · propia
 
+import { RUTAS, cmuGlb } from "../rutas.mjs";
 const U1 = "U1", U2 = "U2";
 export const FUENTES = {
-  U1: { archivo: "/home/claude/descargas/ual/ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb", licencia: "CC0 1.0 · Quaternius UAL1", url: "https://opengameart.org/content/universal-animation-library" },
-  U2: { archivo: "/home/claude/descargas/ual/ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb", licencia: "CC0 1.0 · Quaternius UAL2", url: "https://opengameart.org/content/universal-animation-library-2" },
-  CMU: { archivo: (id) => `/home/claude/descargas/cmu-glb/cmu_${id}.glb`, clip: (id) => `CMU_${id}`, licencia: "CMU mocap · uso libre (también comercial)", url: "http://mocap.cs.cmu.edu/ · https://github.com/Shriinivas/cmubvh" },
+  U1: { archivo: RUTAS.ual1, licencia: "CC0 1.0 · Quaternius UAL1", url: "https://opengameart.org/content/universal-animation-library" },
+  U2: { archivo: RUTAS.ual2, licencia: "CC0 1.0 · Quaternius UAL2", url: "https://opengameart.org/content/universal-animation-library-2" },
+  CMU: { archivo: (id) => cmuGlb(id), clip: (id) => `CMU_${id}`, licencia: "CMU mocap · uso libre (también comercial)", url: "http://mocap.cs.cmu.edu/ · https://github.com/Shriinivas/cmubvh" },
   VEN: { archivo: "public/modelos/venom-completo.glb", licencia: "Marvel Rivals · solo uso interno" },
   HUL: { archivo: "assets-fuente/hulk__marvel_rivals.glb", licencia: "Marvel Rivals · solo uso interno" },
   MAG: { archivo: "public/modelos/magneto-completo.glb", licencia: "Marvel Rivals · solo uso interno" },

@@ -98,11 +98,17 @@ for (const id of ids) {
     const ev = crearEvaluador(e, a);
     const n = Math.max(2, Math.round(dur * HZ) + 1);
     const datos = Object.fromEntries(nombres.map((s) => [s, []]));
+    // 0.10 · root motion: trayectoria horizontal de la pelvis (sin anclar), en espacio del
+    // personaje y normalizada por la altura. La simulación la convierte en desplazamiento
+    // real del luchador; el render ancla la pelvis a la raíz, así no se aplica dos veces.
+    const raiz = [];
     for (let i = 0; i < n; i++) {
       const m = ev(Math.min(dur, i / HZ));
       for (const s of nombres) datos[s].push(...local(anclar(m, posSocket(m, s))));
+      const pv = local(P(m, huesos.pelvis ?? huesos.pecho));
+      raiz.push(pv[0], pv[2]);
     }
-    clips[nombre] = { dur: +dur.toFixed(3), ...datos };
+    clips[nombre] = { dur: +dur.toFixed(3), ...datos, raiz };
   }
   salida[id] = { alto: +alto.toFixed(4), rotacionY: +(-ang).toFixed(4), hz: HZ, reposo, clips };
   console.log(`[${id}] alto ${alto.toFixed(3)} (unidades del modelo) · orientación ${(ang * 180 / Math.PI).toFixed(0)}° · ${Object.keys(clips).length} clips · sockets ${nombres.join(",")} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);

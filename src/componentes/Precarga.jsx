@@ -14,13 +14,18 @@ import "../estilos/precarga.css";
 const WEB = import.meta.env?.VITE_FORMATO_RECURSOS === "web";
 const urlsPersonajes = [...new Set(Object.values(ROSTER).filter((d) => d.jugable && !d.oculto).map((d) => d.modelo?.url).filter(Boolean))];
 
+// 0.10 · Carga diferida opcional (?precarga=minima o Opciones): solo escenario y VFX antes
+// del menú; cada personaje se descarga al elegirlo (el combate espera a sus dos modelos).
+// Por defecto se mantiene la precarga completa pedida en la 0.6.
+const MINIMA = typeof location !== "undefined" && (new URLSearchParams(location.search).get("precarga") === "minima" || (() => { try { return JSON.parse(localStorage.getItem("mmc.config") ?? "{}").precargaMinima; } catch { return false; } })());
 function lista() {
   const m = new Map();
   for (const a of MANIFIESTO) {
     if (WEB && /\.(ktx2|hdr)$/i.test(a.url)) continue;
+    if (MINIMA && a.url.includes("/modelos/")) continue;
     m.set(a.url, a.bytes);
   }
-  for (const u of urlsPersonajes) if (!m.has(u)) m.set(u, 0); // falta en el build: se intentará y se informará
+  if (!MINIMA) for (const u of urlsPersonajes) if (!m.has(u)) m.set(u, 0); // falta en el build: se intentará y se informará
   return [...m.entries()].map(([url, bytes]) => ({ url, bytes }));
 }
 

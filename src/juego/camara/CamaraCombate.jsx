@@ -93,7 +93,8 @@ export function CamaraCombate({ juego, colisionables }) {
       const sep = Math.hypot(t.x - p.x, t.z - p.z);
       const k = Math.min(0.22, sep * 0.025);
       objetivoPivote.x += (t.x - p.x) * k; objetivoPivote.z += (t.z - p.z) * k;
-      objetivoPivote.y += Math.max(0, (t.y - p.y) * 0.3);
+      // 0.10: también hacia abajo (jugador en el aire o en una cornisa con el rival debajo).
+      objetivoPivote.y += THREE.MathUtils.clamp((t.y - p.y) * 0.3, -1.6, 3);
     }
     if (!S.iniciada) S.pivote.copy(objetivoPivote);
     S.pivote.lerp(objetivoPivote, 1 - Math.exp(-dt * 18));
@@ -180,14 +181,29 @@ export function CamaraCombate({ juego, colisionables }) {
       posObj.y = Math.max(posObj.y, 0.35) + S.alzar * 2.6;
       miraObj = base.clone().addScaledVector(fw, 12);
       miraObj.y -= S.alzar * 1.2;
+      // 0.10: con fijación la mirada se inclina hacia la altura del rival (arriba o abajo).
+      if (lock) {
+        const t = interpolarPos(rival, alpha);
+        S.inclLock = (S.inclLock ?? 0) + (THREE.MathUtils.clamp((t.y - p.y) * 0.6, -3, 3) - (S.inclLock ?? 0)) * (1 - Math.exp(-dt * 4));
+      } else S.inclLock = (S.inclLock ?? 0) * (1 - Math.min(1, dt * 4));
+      miraObj.y += S.inclLock;
       const veloz = ["correr", "esquiva", "dashAereo", "vuelo"].includes(yo.estado) || yo.ataque?.avance3D;
-      fov = 55 + (veloz ? 8 : 0);
+      // 0.10: pelea en altura con fijación: el encuadre se abre para no perder a ninguno.
+      const dyLock = lock && rival ? Math.abs(interpolarPos(rival, alpha).y - p.y) : 0;
+      fov = 55 + (veloz ? 8 : 0) + Math.min(9, Math.max(0, dyLock - 2) * 2.2);
     }
 
     if (!S.iniciada) { S.pos.copy(posObj); S.mira.copy(miraObj); S.iniciada = true; }
     if (cin) {
       const k = 1 - Math.exp(-dt * 9);
       S.pos.lerp(posObj, k); S.mira.lerp(miraObj, k);
+      S.salidaCin = 1;
+    } else if (S.salidaCin > 0.01) {
+      // 0.10: al terminar el definitivo la cámara vuelve en ~0,3 s (sin salto de
+      // perspectiva); el control del personaje ya es del jugador desde el primer frame.
+      S.salidaCin *= Math.exp(-dt * 12);
+      const k = 1 - S.salidaCin;
+      S.pos.lerp(posObj, Math.max(0.35, k)); S.mira.lerp(miraObj, Math.max(0.35, k));
     } else {
       // Sin suavizado de rotación: el ratón debe sentirse directo.
       S.pos.copy(posObj); S.mira.copy(miraObj);

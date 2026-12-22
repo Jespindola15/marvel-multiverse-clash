@@ -18,7 +18,7 @@ const ESTADOS_REACCION = new Set(["golpeado", "lanzado", "derribado", "levantars
 
 export function medir(a, b, n = 4, { semillaBase = 11 } = {}) {
   const tot = {};
-  const nuevo = () => ({ f: 0, quieto: 0, plantado: 0, ataque: 0, vel: 0, aire: 0, hitstop: 0, atk: 0, rep: 0, ultimo: null, tras: [], contTras: null, distCombate: 0 });
+  const nuevo = () => ({ corriendo: 0, netoAtk: [], posAtk: null, f: 0, quieto: 0, plantado: 0, ataque: 0, vel: 0, aire: 0, hitstop: 0, atk: 0, rep: 0, ultimo: null, tras: [], contTras: null, distCombate: 0 });
   const acum = { [A]: nuevo(), [B]: nuevo(), angulo: 0, f: 0, intercambio: 0, cerca: 0 };
   for (let s = 0; s < n; s++) {
     const sim = crearSim({ a, b, distancia: 9, semilla: semillaBase + s * 7 });
@@ -34,19 +34,22 @@ export function medir(a, b, n = 4, { semillaBase = 11 } = {}) {
       angPrev = ang; acum.f++;
       const sep = Math.hypot(lb.pos.x - la.pos.x, lb.pos.z - la.pos.z);
       const ocupado = (l) => l.estado === "ataque" || ESTADOS_REACCION.has(l.estado) || l.estado === "bloqueo";
-      if (sep < 3) { acum.cerca++; if (ocupado(la) && ocupado(lb) && Math.hypot(la.vel.x, la.vel.z) < 1 && Math.hypot(lb.vel.x, lb.vel.z) < 1) acum.intercambio++; }
+      if (sep < 3) { acum.cerca++; if (ocupado(la) && ocupado(lb) && Math.hypot(la.vel.x, la.vel.z) < 1 && Math.hypot(lb.vel.x, lb.vel.z) < 1) { acum.intercambio++; if (process.env.REP) { const k = la.estado + (la.ataque ? "/" + la.ataque.id : "") + " · " + lb.estado + (lb.ataque ? "/" + lb.ataque.id : ""); (globalThis.__est ??= {})[k] = (globalThis.__est[k] ?? 0) + 1; } } }
       for (const l of [la, lb]) {
         const m = acum[l.id]; m.f++;
         const vh = Math.hypot(l.vel.x, l.vel.z);
         m.vel += vh;
         if (!l.enSuelo) m.aire++;
+        if (l.estado === "correr") m.corriendo++;
         if (ESTADOS_REACCION.has(l.estado)) m.reac = (m.reac ?? 0) + 1;
         if (l.hitstop > 0) m.hitstop++;
         const reac = ESTADOS_REACCION.has(l.estado);
         if (l.estado === "ataque") {
           m.ataque++; if (vh < 0.5 && l.enSuelo) m.plantado++;
           if (prevEstado[l.id]?.atk !== l.ataque?.id || prevEstado[l.id]?.f > l.f) {
-            m.atk++; if (m.ultimo === l.ataque?.id) m.rep++; m.ultimo = l.ataque?.id;
+            if (m.posAtk && l.enSuelo) m.netoAtk.push(Math.hypot(l.pos.x - m.posAtk.x, l.pos.z - m.posAtk.z));
+            m.posAtk = { x: l.pos.x, z: l.pos.z };
+            m.atk++; if (m.ultimo === l.ataque?.id) { m.rep++; if (process.env.REP) (globalThis.__rep ??= {})[l.def.id + ":" + l.ataque.id] = (globalThis.__rep[l.def.id + ":" + l.ataque.id] ?? 0) + 1; } m.ultimo = l.ataque?.id;
           }
           m.contTras = 0;
         } else if (!reac && l.enSuelo && vh < 0.5 && l.hitstop <= 0) {
@@ -67,6 +70,10 @@ export function medir(a, b, n = 4, { semillaBase = 11 } = {}) {
       "plantado%": +(100 * m.plantado / Math.max(1, m.ataque)).toFixed(1),
       "m/s": +(m.vel / m.f).toFixed(2),
       "aire%": +(100 * m.aire / m.f).toFixed(1),
+      "corriendo%": +(100 * m.corriendo / m.f).toFixed(1),
+      // Desplazamiento real entre el inicio de un ataque y el del siguiente (m): distingue
+      // moverse peleando de vibrar en el sitio.
+      "neto entre ataques (m)": +(m.netoAtk.reduce((a, b) => a + b, 0) / Math.max(1, m.netoAtk.length)).toFixed(2),
       "hitstop%": +(100 * m.hitstop / m.f).toFixed(1),
       "repetición%": +(100 * m.rep / Math.max(1, m.atk)).toFixed(1),
       "tras ataque (f)": +(m.tras.reduce((x, y) => x + y, 0) / Math.max(1, m.tras.length)).toFixed(1),

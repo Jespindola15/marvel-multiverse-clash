@@ -116,7 +116,7 @@ Object.assign(ataques, juntar(
   mov("XL1", "contra", { nombre: "Contragolpe giratorio", ranura: "k_circularI", vel: 1.35, t: 0.53, socket: "pieI", dano: 56, siguiente: { L: "L4" } }),
   mov("XH1", "lanzador", { nombre: "Patada giratoria en salto", ranura: "a_saltoGiroPatada", vel: 1.3, socket: "pieD", dano: 60, invulnerable: [1, 10] }),
   mov("BL1", "barrido", { nombre: "Patada baja", ranura: "k_baja", vel: 1.25, t: 0.47, socket: "pieD", dano: 44 }),
-  mov("BH1", "ascendente", { nombre: "Patada ascendente", ranura: "k_alta", vel: 1.2, t: 0.47, socket: "pieD", dano: 54 }),
+  mov("BH1", "ascendente", { nombre: "Patada ascendente", ranura: "k_lateralD", vel: 1.25, t: 0.48, socket: "pieD", dano: 54 }),
   mov("AL3", "aereo", { nombre: "Patada aérea con salto", ranura: "a_patadaSalto3", vel: 1.3, socket: "pieD", dano: 50, empuje: { h: 6, v: -4 }, derriba: true }),
   mov("AR1", "remate", { nombre: "Remate en picada", ranura: "patadaDosPies", vel: 1.1, t: 0.26, socket: "pieD", dano: 62 }),
   mov("AP1", "aereo", { nombre: "Persecución con impulso", ranura: "impulsoDoble", vel: 1.2, t: 0.3, socket: "manoD", dano: 30, avance3D: true, avance: [{ desde: 4, hasta: 16, vel: 16 }], empuje: { h: 1, v: 6 }, siguiente: { L: "AL1" } }),

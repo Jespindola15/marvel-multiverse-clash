@@ -30,6 +30,16 @@ export const ROSTER = {
 // Ritmo artístico de los golpes (anticipación / impacto / retención / recuperación).
 // Antes, el impacto de cada golpe anclado a un hueso se mueve a su máxima extensión.
 export const AVISOS_IMPACTO = [];
+// 0.10: contraataques y ataques en carrera sin continuación propia enlazan con la cadena
+// básica (segundo golpe de la cadena L y su remate H), así no cortan el combo.
+for (const def of Object.values(ROSTER)) if (def.ataques && def.inicio?.suelo?.L) {
+  const L1 = def.ataques[def.inicio.suelo.L], L2 = L1?.siguiente?.L;
+  if (!L2 || !def.ataques[L2]) continue;
+  for (const a of Object.values(def.ataques)) if (["contra", "carrera"].includes(a.tipoMovimiento) && !a.siguiente?.L && !a.siguiente?.H) {
+    a.siguiente = { L: L2, ...(L1.siguiente?.H ? { H: def.ataques[L2]?.siguiente?.H ?? L1.siguiente.H } : {}) };
+    if (!a.cancelaEn?.includes("esquiva")) a.cancelaEn = [...(a.cancelaEn ?? []), "esquiva"];
+  }
+}
 for (const def of Object.values(ROSTER)) if (def.ataques && def.modelo?.url) { AVISOS_IMPACTO.push(...ajustarImpactos(def, socketEnTiempo, socketLocal)); aplicarRitmo(def); aplicarBalance(def); }
 
 export const personaje = (id) => {

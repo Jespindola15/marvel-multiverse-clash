@@ -4,7 +4,7 @@ import { ROSTER } from "../src/datos/personajes/roster.js";
 const ids = ["spiderman", "venom", "hulk", "magneto", "thor", "ironman", "wolverine", "black_panther", "doctor_strange", "human_torch", "deadpool", "daredevil", "ultron"];
 const BIB = { spiderman: "spider_man", ironman: "iron_man" };
 const CTX = [["suelo", "Base en suelo"], ["carrera", "En carrera"], ["contra", "Tras esquivar (contraataque)"], ["atras", "Alejándose del rival"], ["aire", "En el aire"], ["persecucion", "Persecución (rival lanzado)"], ["descenso", "Bajando (remate)"]];
-let md = "# Repertorio de combate 0.9 (generado)\n\nGenerado por `herramientas/listar-movimientos.mjs` a partir de los datos del juego. L = clic izquierdo, H = clic derecho, S/A/M/U = Q/E/F/R, G = agarre/esquiva ofensiva.\n";
+let md = "# Repertorio de combate 0.10 (generado)\n\nGenerado por `herramientas/listar-movimientos.mjs` a partir de los datos del juego. L = clic izquierdo, H = clic derecho, S/A/M/U = Q/E/F/R, G = agarre/esquiva ofensiva.\n\n**0.10:** en los remates (fuerte, lanzador, barrido, giratorio) la dirección elige la salida del rival: lateral = despide hacia ese lado, atrás = lo levanta para perseguirlo. Derribado: esquiva + dirección = rodar y levantarse lejos; esquiva sola = levantarse rápido.\n";
 for (const id of ids) {
   const d = ROSTER[id];
   const m = JSON.parse(fs.readFileSync(`public/animaciones/${BIB[id] ?? id}.json`, "utf8"));
@@ -18,5 +18,5 @@ for (const id of ids) {
   for (const [c, t] of CTX.slice(1)) if (d.inicio[c]) md += `- **${t}**: ${Object.entries(d.inicio[c]).filter(([b]) => ["L", "H"].includes(b)).map(([b, x]) => `${b} = ${nombre(x)}`).join(" · ")}\n`;
   if (d.ia?.tactica) md += `- **IA táctica**: distancia ${d.ia.tactica.distancia} m · entradas ${d.ia.tactica.entradas.join(", ")} · salidas ${d.ia.tactica.salidas.join(", ")}\n`;
 }
-fs.writeFileSync("docs/HABILIDADES-0.9.md", md);
+fs.writeFileSync("docs/HABILIDADES-0.10.md", md);
 console.log("ok", md.length);

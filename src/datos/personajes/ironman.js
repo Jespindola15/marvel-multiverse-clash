@@ -99,12 +99,18 @@ const mov = crearMovimientos(B);
 Object.assign(ataques, juntar(
   mov("XL1", "contra", { nombre: "Patada propulsada", ranura: "patadaPropulsada", vel: 1.1, t: 0.3, socket: "pieD", dano: 56, golpe: { clase: "propulsor" } }),
   mov("XH1", "ascendente", { nombre: "Uppercut propulsado", ranura: "golpeAscendente", vel: 1.1, t: 0.3, socket: "manoD", dano: 58, golpe: { clase: "propulsor" } }),
-  mov("BH1", "fuerte", { nombre: "Sobrecarga corta", ranura: "sobrecarga", vel: 1.0, t: 0.42, socket: "pecho", dano: 60, radio: 1.4, golpe: { clase: "repulsor", alto: 1.2 } }),
   mov("LH2", "medio", { nombre: "Directo blindado", ranura: "p_cross", vel: 1.2, socket: "manoD", dano: 50, siguiente: { L: "L3" } }),
 ));
 ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Ráfaga en retirada", anim: C("rafagaRepulsores", 0, 0.9, 1.2), duracion: segundosAFrames(0.9, 1.2), movil: 1.0,
   proyectiles: [repulsor(12, "manoD"), repulsor(22, "manoI"), repulsor(32, "manoD")], siguiente: { L: "L2" } };
 ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+
+// 0.10: golpe de área cercano representado por su onda (no una esfera invisible).
+ataques.BH1 = ataque("BH1", {
+  nombre: "Sobrecarga corta", anim: C("sobrecarga", 0, 0.9, 1.0), duracion: segundosAFrames(0.9), rastreo: 8,
+  acciones: [{ frame: 25, tipo: "onda", clase: "repulsor", radioMax: 3.2, radioInicial: 0.6, frames: 10, alto: 2.2, rompe: 20, golpe: golpe(0, 0, { dano: 55, hitstun: 30, blockstun: 14, empuje: { h: 9, v: 3 }, hitstop: 7, clase: "repulsor" }) }],
+  cancelaEn: ["S", "U", "esquiva"],
+});
 
 export default {
   id: "ironman",

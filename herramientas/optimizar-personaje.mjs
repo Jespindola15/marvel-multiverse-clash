@@ -9,7 +9,7 @@
 // - Texturas a WebP (misma resolución) y geometría/animación con EXT_meshopt_compression.
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, prune, resample, textureCompress, meshopt } from "@gltf-transform/functions";
+import { dedup, prune, resample, textureCompress, meshopt, metalRough } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptDecoder } from "meshoptimizer";
 import sharp from "sharp";
 
@@ -66,6 +66,9 @@ if (!opts.includes("--rapido")) {
   await paso("dedup", dedup());
   await paso("resample", resample({ tolerance: 1e-4 }));
 }
+// 0.10: three.js ya no lee KHR_materials_pbrSpecularGlossiness (Daredevil, Deadpool y Ultron
+// salían sin textura): se convierte a metal/rugosidad antes de comprimir.
+if (doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === "KHR_materials_pbrSpecularGlossiness")) await paso("metalRough", metalRough());
 await paso("prune", prune({ keepAttributes: false, keepLeaves: true }));
 await paso("texturas", textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88, effort: 4, resize: [maxTex, maxTex] }));
 await paso("meshopt", meshopt({ encoder: MeshoptEncoder, level: "medium" }));

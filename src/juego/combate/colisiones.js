@@ -68,9 +68,15 @@ export function hitboxesActivas(l) {
       if (g.base) tramo(socketMundo(l, g.base), p1);
     } else if (g.socket) {
       // Golpe anclado a un hueso (puño, pie, martillo): la esfera sigue a ese hueso.
-      const c = socketMundo(l, g.socket);
-      const ex = g.extension ?? 0;
-      out.push({ indice: i, golpe: g, centro: { x: c.x + Math.sin(l.yaw) * ex, y: c.y, z: c.z + Math.cos(l.yaw) * ex }, radio: g.radio });
+      // 0.10: detección continua — también las posiciones intermedias entre el frame
+      // anterior y el actual (un pie rápido no «atraviesa» al rival entre dos muestras).
+      const ex = g.extension ?? 0, sx = Math.sin(l.yaw) * ex, sz = Math.cos(l.yaw) * ex;
+      const c = socketMundo(l, g.socket), c0 = socketMundo(l, g.socket, Math.max(1, l.f - 1));
+      const d = Math.hypot(c.x - c0.x, c.y - c0.y, c.z - c0.z), n = Math.min(6, Math.max(1, Math.ceil(d / (g.radio * 0.9))));
+      for (let k = n; k >= 0; k--) {
+        const t = k / n;
+        out.push({ indice: i, golpe: g, centro: { x: c0.x + (c.x - c0.x) * t + sx, y: c0.y + (c.y - c0.y) * t, z: c0.z + (c.z - c0.z) * t + sz }, radio: g.radio, barrido: k < n });
+      }
     } else if (g.segmento) {
       const seg = segmentoTentaculo(l, g);
       for (const c of puntosSegmento(seg)) out.push({ indice: i, golpe: g, centro: c, radio: g.radio, punta: seg });

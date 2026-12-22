@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
+import { IKPies } from "./ikPies.js";
+const PIES_APOYADOS = new Set(["idle", "ataque", "bloqueo", "bloqueoStun", "aterrizaje", "golpeado", "levantarse"]);
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as clonarEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -39,6 +41,7 @@ export function PersonajeGLB({ def, obtener }) {
   const ctrl = useMemo(() => {
     const c = new ControladorAnimacion(escena, gltf.animations, def.modelo.animaciones);
     c.prepararHuesos(escena);
+    c.ik = new IKPies(escena);   // 0.10: IK de pies en tiempo real
     return c;
   }, [escena, gltf.animations, def]);
   const estilo = useHud((s) => s.config?.estiloComic ?? false);
@@ -70,6 +73,8 @@ export function PersonajeGLB({ def, obtener }) {
     anclarPelvis(escena, ctrl);
     ctrl.capaReaccion(l);
     ctrl.capaMirada(l, dt);
+    // 0.10: pies apoyados (anti-deslizamiento) en estados con apoyo; nunca bajo el suelo.
+    if (useHud.getState().config?.ikPies !== false) ctrl.ik.aplicar(escena, l.pos.y, l.enSuelo && PIES_APOYADOS.has(l.estado), Math.min(dt, 0.05), def.modelo.altura / 1.8);
     efectoMaterial(escena, l);
     if ((ctrl.cuadro = (ctrl.cuadro ?? 0) + 1) % 10 === 0) ctrl.validar(l);
   });

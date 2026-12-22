@@ -1,0 +1,26 @@
+MARVEL MULTIVERSE CLASH 0.10 - version de escritorio para Windows (x64)
+
+ESTE PAQUETE NO INCLUYE LOS MODELOS DE LOS PERSONAJES.
+Los GLB de los personajes son de uso interno y no se distribuyen. Copialos desde tu carpeta del proyecto:
+
+  1) En la carpeta del proyecto (la del repo), con los modelos en public\modelos:
+       npm run build
+     (o, si tenes que regenerarlos: npm run importar -- --construir)
+  2) Copia el contenido de
+       <proyecto>\public\modelos\venom.glb, hulk.glb, magneto.glb
+       <proyecto>\public\modelos\roster\*.glb
+     a
+       MarvelMultiverseClash-win32-x64\resources\app\dist\modelos\
+       MarvelMultiverseClash-win32-x64\resources\app\dist\modelos\roster\
+     (no hacen falta los *-completo.glb ni roster-completo: son del Animation Studio).
+  3) Ejecuta MarvelMultiverseClash.exe
+
+Opciones (acceso directo o consola):
+  --ventana              arranca en ventana (por defecto, pantalla completa)
+  --resolucion=1920x1080 tamano de ventana
+  --prueba-humo=600      corre 600 frames, guarda prueba-humo.log y una captura en %APPDATA%\marvel-multiverse-clash
+  F11 pantalla completa, F12 herramientas de desarrollo
+
+AVISO: este ejecutable se genero en Linux y NO se probo en Windows. Tampoco se midieron los FPS en
+una GPU real. Si no arranca o va lento, corre --prueba-humo=600 y manda el .log.
+Licencias de Electron/Chromium: LICENSE y LICENSES.chromium.html en esta carpeta.

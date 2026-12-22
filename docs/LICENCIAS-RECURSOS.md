@@ -19,6 +19,9 @@ juego solo llegan versiones optimizadas: GLB con KTX2 y meshopt, y texturas WebP
 | **LightningStrike** | yomboprime — github.com/yomboprime/lightning_strike_demo | MIT © 2018 Juan Jose Luna Espinosa | Libre, conservar aviso (en la cabecera del archivo) | rayos del cielo de Thor (`src/juego/vfx/externos/LightningStrike.js`, portado a ES6) |
 | **THREE.Fire** | mattatz — github.com/mattatz/THREE.Fire | MIT © 2015 mattatz | Libre, conservar aviso (en la cabecera del archivo) | fuego volumétrico de Human Torch (`src/juego/vfx/externos/Fire.js` y `public/vfx/fuego_volumetrico.png`) |
 
+| **Electron** 33.4.11 | OpenJS Foundation (npm) | MIT (Chromium: BSD y otras, ver `LICENSES.chromium.html` dentro del paquete) | Libre, conservar avisos (el paquete de Windows incluye `LICENSE` y `LICENSES.chromium.html`) | versión de escritorio (`escritorio/main.cjs`) |
+| **@electron/packager** | Electron (npm) | BSD-2-Clause | Solo herramienta de empaquetado, no se distribuye | `herramientas/empaquetar-escritorio.mjs` |
+
 Herramientas usadas solo para convertir, que no se distribuyen con el juego: `fbx2gltf`
 (BSD) y `node-unrar-js` (MIT).
 

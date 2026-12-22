@@ -4,6 +4,7 @@
 import { NodeIO } from "@gltf-transform/core";
 import fs from "node:fs";
 import * as THREE from "three";
+import { cmuGlb } from "../rutas.mjs";
 import { analizarEsqueleto, crearEvaluador } from "./esqueleto.mjs";
 
 const HUESOS = ["pelvis", "spine_01", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"];
@@ -15,7 +16,7 @@ for (const spec of specs) {
   const [id, rango] = spec.split(":");
   const [desde, hasta] = rango.split("-").map(Number);
   if (!cache.has(id)) {
-    const doc = await io.read(`/home/claude/descargas/cmu-glb/cmu_${id}.glb`);
+    const doc = await io.read(cmuGlb(id));
     const esq = analizarEsqueleto(doc);
     cache.set(id, { esq, ev: crearEvaluador(esq, doc.getRoot().listAnimations()[0]) });
   }

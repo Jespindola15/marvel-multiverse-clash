@@ -4,6 +4,7 @@ import { acelerarHacia, friccion, radioCuerpo } from "../fisicas/fisica.js";
 import { actualizarRecurso, actualizarRegeneracion, recursoInicial } from "../mecanicas/recursos.js";
 import { actualizarEfectos, efectosVacios, ejecutarAccion } from "../mecanicas/acciones.js";
 import { controladosPor } from "../mecanicas/objetos.js";
+import { deltaRaiz } from "../poderes/sockets.js";
 
 const BOTONES_ATAQUE = ["U", "G", "M", "A", "S", "H", "L"];
 export const BOTONES_HABILIDAD = ["S", "A", "M", "G"];
@@ -64,6 +65,7 @@ export function actualizarLuchador(l, e, sim) {
 
   if (l.hitstop > 0) { l.hitstop--; return null; }
   if (l.trasEsquiva > 0 && l.estado !== E.ESQUIVA) l.trasEsquiva--;
+  l.entradaMov = { x: e.mx ?? 0, z: e.mz ?? 0 };   // 0.10: para los remates direccionales
 
   l.framesDesdeBloqueo++;
   for (const k in l.enfriamiento) if (l.enfriamiento[k] > 0) l.enfriamiento[k]--;
@@ -120,6 +122,7 @@ export function actualizarLuchador(l, e, sim) {
       if (l.f >= cfg.frames - 5 && intentarAccion(l, e, sim, obj, { soloAtaques: true })) break;
       if (l.f >= cfg.frames) {
         const mag = Math.hypot(e.mx, e.mz);
+        l.rodadaSuelo = false;
         setEstado(l, e.correr && mag > 0.3 ? E.CORRER : E.IDLE);
       }
       break;
@@ -170,7 +173,8 @@ export function actualizarLuchador(l, e, sim) {
       break;
     }
     case E.LANZADO:
-      gravedad = COMBATE.gravedadLanzado;
+      // 0.10: cuantos más golpes lleva el combo, más rápido cae (límite natural de malabares).
+      gravedad = COMBATE.gravedadLanzado * (1 + 0.07 * Math.min(10, Math.max(0, (l.combo ?? 0) - 2)));
       // Salvaguarda: un "lanzado" que está apoyado en el suelo se resuelve como aterrizaje.
       if (l.enSuelo && l.f > 2 && l.vel.y <= 0) { l.aterrizo = true; despuesDeFisica(l, sim); break; }
       l.hitstun--;
@@ -186,6 +190,18 @@ export function actualizarLuchador(l, e, sim) {
       break;
     case E.DERRIBADO:
       friccion(l, 18);
+      // 0.10 · Recuperación activa: en el suelo, esquiva + dirección = rodar y levantarse
+      // lejos (intangible). Sin dirección: se levanta en el sitio antes.
+      if (l.f >= 8 && l.buffer.esquiva > 0 && l.hp > 0) {
+        l.buffer.esquiva = 0; l.combo = 0;
+        const mag = Math.hypot(e.mx ?? 0, e.mz ?? 0);
+        if (mag > 0.3) {
+          l.esquivaDir = { x: e.mx / mag, y: 0, z: e.mz / mag };
+          setEstado(l, E.ESQUIVA); l.rodadaSuelo = true;
+          sim.emitir({ tipo: "recuperacionActiva", luchador: l.id, punto: copiar(l.pos) });
+        } else setEstado(l, E.LEVANTARSE);
+        break;
+      }
       if (l.f >= COMBATE.framesDerribado) {
         l.combo = 0;
         setEstado(l, l.hp <= 0 ? E.KO : E.LEVANTARSE);
@@ -539,7 +555,11 @@ export function iniciarAtaque(l, id, sim, obj, boton = null) {
   if (a.costoRecurso) l.recurso -= a.costoRecurso;
 
   if (cd && a.cooldown) l.enfriamiento[cd] = a.cooldown;
+  // 0.10: el golpe que sigue a un contraataque o a un ataque en carrera también entra guiado.
+  l.entradaGuiada = !!l.ataque && ['contra', 'carrera'].includes(l.ataque.tipoMovimiento);
   l.ataque = a;
+  // 0.10 · Remate direccional: la dirección del stick al iniciar decide hacia dónde sale el rival.
+  { const m = l.entradaMov ?? { x: 0, z: 0 }, n = Math.hypot(m.x, m.z); l.dirRemate = n > 0.5 ? { x: m.x / n, z: m.z / n } : null; }
   l.golpesHechos = [];
   l.conectado = false;
   l.lanzo = null;
@@ -629,25 +649,48 @@ function procesarAtaque(l, e, sim, obj) {
   }
 
   const tramo = a.avance.find((t) => f >= t.desde && f <= t.hasta);
-  if (tramo) {
-    const cerca = obj && distXZ(l.pos, obj.pos) < radioCuerpo(l.def) + radioCuerpo(obj.def) + 0.1;
-    // 0.9: pegado al rival, el avance lo acompaña (si retrocede por el golpe, lo sigue)
-    // en lugar de frenarse en seco: los combos se desplazan por el escenario.
-    let v = tramo.vel;
-    if (cerca && !a.atraviesa) {
-      const fw = adelante(l.yaw);
-      v = Math.min(tramo.vel, Math.max(0, obj.vel.x * fw.x + obj.vel.z * fw.z));
+  // 0.10 · Root motion controlado: el desplazamiento horizontal que recorre la pelvis en el
+  // clip (tabla de sockets) mueve al luchador en la simulación (con colisiones). El render
+  // ancla la pelvis a la raíz, así que el movimiento no se aplica dos veces y los pies no
+  // patinan. Los tramos de `avance` fijan una velocidad mínima hacia delante (embestidas,
+  // ataques en carrera) cuando el clip no avanza lo suficiente.
+  const rm = !a.avance3D && !a.sinRootMotion && l.enSuelo ? deltaRaiz(l.def, a, f) : null;
+  const fw = adelante(l.yaw), lat = { x: fw.z, z: -fw.x };   // izquierda del personaje
+  let vAdel = rm ? rm.z * 60 * (a.escalaRaiz ?? 1) : null, vLat = rm ? rm.x * 60 * (a.escalaRaiz ?? 1) : 0;
+  if (tramo && !a.avance3D) vAdel = Math.max(vAdel ?? 0, tramo.vel);
+  // 0.10 · Entrada guiada: contraataques y ataques en carrera cierran la distancia hasta el
+  // rival que tienen delante, para que el primer golpe llegue en el frame que se ve.
+  const g0 = a.golpes[0];
+  if (obj && g0 && l.enSuelo && !a.avance3D && (a.tipoMovimiento === "contra" || a.tipoMovimiento === "carrera" || a.acercar || l.entradaGuiada) && f < g0.desde) {
+    const dx = obj.pos.x - l.pos.x, dz = obj.pos.z - l.pos.z, d = Math.hypot(dx, dz) || 1;
+    const alinea = (dx * fw.x + dz * fw.z) / d;
+    const alcance = radioCuerpo(l.def) + radioCuerpo(obj.def) + (l.entradaGuiada && !["contra", "carrera"].includes(a.tipoMovimiento) ? 0.8 : 0.45);
+    if (alinea > 0.65 && d < 7 && d > alcance && Math.abs(obj.pos.y - l.pos.y) < 1.5) {
+      const vNec = Math.min(13, ((d - alcance) * 60) / Math.max(1, g0.desde - f));
+      vAdel = Math.max(vAdel ?? 0, vNec);
     }
-    if (a.avance3D && l.dirAtaque) {
-      // Habilidad de movilidad: sigue la mira en 3D (permite subir o bajar en el aire).
-      const d = l.dirAtaque;
-      l.vel.x = d.x * v; l.vel.z = d.z * v;
-      l.vel.y = l.enSuelo ? Math.max(0, d.y * v) : d.y * v;
-      if (l.vel.y > 0) l.enSuelo = false;
-    } else {
-      const fw = adelante(l.yaw);
-      l.vel.x = fw.x * v; l.vel.z = fw.z * v;
+  }
+  if (vAdel != null && obj && !a.atraviesa) {
+    // 0.10: cerca del rival no se frena en seco: puede empujar (la separación de cuerpos
+    // resuelve) y acompaña a la víctima si retrocede por el golpe.
+    const d = distXZ(l.pos, obj.pos), contacto = radioCuerpo(l.def) + radioCuerpo(obj.def) + 0.1;
+    if (d < contacto) vAdel = Math.min(vAdel, Math.max(0, obj.vel.x * fw.x + obj.vel.z * fw.z) + 1.2);
+  }
+  if (tramo && a.avance3D && l.dirAtaque) {
+    // Habilidad de movilidad: sigue la mira en 3D (permite subir o bajar en el aire).
+    const d = l.dirAtaque, v = tramo.vel;
+    l.vel.x = d.x * v; l.vel.z = d.z * v;
+    l.vel.y = l.enSuelo ? Math.max(0, d.y * v) : d.y * v;
+    if (l.vel.y > 0) l.enSuelo = false;
+  } else if (vAdel != null && (Math.abs(vAdel) > 0.05 || Math.abs(vLat) > 0.05 || tramo)) {
+    let vx = fw.x * vAdel + lat.x * vLat, vz = fw.z * vAdel + lat.z * vLat;
+    // El jugador conserva parte del control: dirección del stick sumada (ataques móviles).
+    if (a.movil > 0 && e !== entradaNeutra) {
+      const mag = Math.min(1, Math.hypot(e.mx, e.mz)), n = Math.hypot(e.mx, e.mz) || 1;
+      const vm = m.caminar * a.movil * mag * factorVelocidad(l);
+      if (mag > 0.15) { vx += (e.mx / n) * vm; vz += (e.mz / n) * vm; }
     }
+    l.vel.x = vx; l.vel.z = vz;
   } else if (a.movil > 0 && (l.enSuelo || l.volando) && e !== entradaNeutra) {
     // El ataque no bloquea el movimiento: se conserva parte del control de desplazamiento.
     const mag = Math.min(1, Math.hypot(e.mx, e.mz));

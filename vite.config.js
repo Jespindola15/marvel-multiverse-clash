@@ -18,7 +18,7 @@ function precarga() {
     resolveId: (id) => (id === ID ? "\0" + ID : null),
     load(id) {
       if (id !== "\0" + ID) return null;
-      const archivos = [...listar("public/escenario"), ...listar("public/vfx"), ...listar("public/modelos").filter((a) => !/-completo\.glb$/.test(a.url))];
+      const archivos = [...listar("public/escenario"), ...listar("public/vfx"), ...listar("public/modelos").filter((a) => !/-completo(\.glb$|\/)/.test(a.url))];
       return `export default ${JSON.stringify(archivos)};`;
     },
   };

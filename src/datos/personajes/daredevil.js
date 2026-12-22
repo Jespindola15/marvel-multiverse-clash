@@ -125,7 +125,7 @@ Object.assign(ataques, juntar(
   mov("LH2", "medio", { nombre: "Uno-dos ciego", ranura: "p_unoDos", vel: 1.3, t: [0.4, 0.6], socket: ["manoI", "manoD"], dano: 48, siguiente: { L: "L3" } }),
   mov("LH3", "lanzador", { nombre: "Uppercut del Diablo", ranura: "p_uppercut", vel: 1.2, socket: "manoD", dano: 58 }),
   mov("L5", "fuerte", { nombre: "Patada giratoria en salto", ranura: "a_patadaGiroSalto", vel: 1.3, socket: "pieD", dano: 68 }),
-  mov("CL1", "carrera", { nombre: "Patada voladora", ranura: "k_alta", vel: 1.2, t: 0.47, socket: "pieD", dano: 54 }),
+  mov("CL1", "carrera", { nombre: "Patada voladora", ranura: "k_circularD", vel: 1.3, t: 0.53, socket: "pieD", dano: 54 }),
   mov("CH1", "barrido", { nombre: "Bastón giratorio", ranura: "bastonGiro", vel: 1.2, t: 0.4, socket: "manoD", dano: 56, radio: 1.1 }),
   mov("XL1", "contra", { nombre: "Contragancho", ranura: "p_gancho", vel: 1.3, socket: "manoD", dano: 54 }),
   mov("XH1", "lanzador", { nombre: "Patada circular", ranura: "k_circularD", vel: 1.35, t: 0.53, socket: "pieD", dano: 56 }),

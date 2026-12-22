@@ -17,7 +17,7 @@ export const BALANCE_07 = {
   spiderman: { lungeL1: 2.0, cuerpo: 1.75, distancia: 1.3, vida: 1.2, correr: 1.1, salto: 1.06, avance: 1.35 },
   wolverine: { cuerpo: 1.35, distancia: 1.0, vida: 1.05, correr: 1.1, salto: 1.05, avance: 1.35 },
   deadpool: { lungeL1: 2.2, cuerpo: 1.85, distancia: 1.3, vida: 1.2, correr: 1.1, salto: 1.05, avance: 1.35 },
-  daredevil: { lungeL1: 2.4, cuerpo: 1.85, distancia: 1.35, vida: 1.2, correr: 1.1, salto: 1.06, avance: 1.35 },
+  daredevil: { lungeL1: 2.4, cuerpo: 2.0, distancia: 1.35, vida: 1.6, correr: 1.1, salto: 1.06, avance: 1.35 },
   black_panther: { cuerpo: 1.35, distancia: 1.1, vida: 1.05, correr: 1.1, salto: 1.05, avance: 1.3 },
   venom: { cuerpo: 1.2, distancia: 1.1, vida: 1.04, correr: 1.06, avance: 1.2 },
   // Pesados: ya pegan fuerte; solo un poco más de vida para aguantar el acercamiento.
@@ -26,7 +26,7 @@ export const BALANCE_07 = {
   ironman: { cuerpo: 1.0, distancia: 0.8, definitivo: 0.75, vida: 0.92, combustible: 0.85 },
   ultron: { cuerpo: 1.0, distancia: 0.82, definitivo: 0.8, vida: 0.92, combustible: 0.85 },
   human_torch: { cuerpo: 1.0, distancia: 0.8, definitivo: 0.75, vida: 0.92, combustible: 0.85 },
-  thor: { cuerpo: 0.92, distancia: 0.85, definitivo: 0.85, vida: 0.95, combustible: 0.9 },
+  thor: { cuerpo: 0.88, distancia: 0.5, definitivo: 0.7, vida: 0.9, combustible: 0.9, enfriamiento: 1.7 },   // 0.10: dominaba a Daredevil (habilidades encadenadas)
   magneto: { cuerpo: 1.0, distancia: 0.86, definitivo: 0.85, vida: 0.95, combustible: 0.9 },
   doctor_strange: { cuerpo: 1.0, distancia: 0.92, definitivo: 0.9, vida: 1.0 },
 };
@@ -52,6 +52,7 @@ export function aplicarBalance(def) {
   if (b.salto) m.salto *= b.salto;
   if (b.combustible && m.vuelo?.combustible) m.vuelo.combustible = Math.round(m.vuelo.combustible * b.combustible);
   for (const a of Object.values(def.ataques)) {
+    if (b.enfriamiento && a.cooldown) a.cooldown = Math.round(a.cooldown * b.enfriamiento);
     const kDef = a.definitivo ? (b.definitivo ?? 1) * DEFINITIVO_GLOBAL : 1;
     for (const g of a.golpes ?? []) escalar(g, (b.cuerpo ?? 1) * kDef);
     for (const p of a.proyectiles ?? []) escalar(p.golpe, (b.distancia ?? 1) * kDef);

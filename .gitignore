@@ -10,3 +10,8 @@ assets-fuente/vfx/
 docs/capturas-0.7/*.mp4
 docs/capturas-0.8/*.mp4
 docs/capturas-0.9/*.mp4
+public/modelos/roster-completo/
+recursos-fuente/
+dist-escritorio/
+public/modelos/*-completo.glb
+docs/capturas-0.10/*.mp4

@@ -1,7 +1,7 @@
 {
   "name": "marvel-multiverse-clash",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -13,7 +13,10 @@
     "escenario:importar": "node herramientas/importar-escenario.mjs",
     "roster:manifiestos": "node herramientas/manifiesto-personajes.mjs assets-fuente/*.glb",
     "build:web": "VITE_FORMATO_RECURSOS=web vite build",
-    "escenario:web": "node herramientas/variante-web.mjs"
+    "escenario:web": "node herramientas/variante-web.mjs",
+    "escritorio": "vite build && electron escritorio/main.cjs --ventana",
+    "empaquetar:win": "vite build && node herramientas/empaquetar-escritorio.mjs win32",
+    "importar": "node herramientas/importar-local.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.7",
@@ -27,10 +30,12 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.4.11",
     "gl-matrix": "^3.4.3",
     "ktx2-encoder": "0.6.0",
     "meshoptimizer": "^0.22.0",
