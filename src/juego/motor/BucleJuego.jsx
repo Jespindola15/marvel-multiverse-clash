@@ -58,6 +58,7 @@ export function BucleJuego({ juego, onRelevo }) {
       const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: entradaRival };
       if (L && cpu.hp < cpu.def.vida * 0.3) cpu.hp = cpu.def.vida;
       if (L) sim.reloj = 99 * 60;
+      sim.escalaHitstop = useHud.getState().config?.pausaImpacto ?? 1;
       sim.paso(entradas);
       procesarEventos(J, sim.drenarEventos(), onRelevo);
       J.acumulado -= DT;

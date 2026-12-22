@@ -174,7 +174,7 @@ export class TerrenoPoder {
       // Daño visible: se oscurece y (chatarra) brilla el magnetismo al estar intacta.
       const k = Math.max(0, e.hp / e.hpMax);
       s.m.material.color.copy(this.mat[e.clase]?.color ?? this.mat.losaAlzada.color).multiplyScalar(0.55 + 0.45 * k);
-      if (e.clase === "chatarra") s.m.material.emissiveIntensity = 0.25 + Math.sin(sim.frame * 0.15) * 0.1;
+      if (e.clase === "chatarra") s.m.material.emissiveIntensity = 0; // 0.8: metal real, sin brillo violeta
       s.m.visible = true;
     }
     for (; i < this.est.length; i++) { this.est[i].m.visible = false; this.est[i].id = null; }

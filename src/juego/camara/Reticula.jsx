@@ -2,9 +2,10 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { interpolarPos } from "../personajes/interpolacion.js";
 
-// Indicador de lock-on sobre el rival fijado.
+// Indicador de lock-on sobre el rival fijado. 0.8: discreto (sin hexágono rojo en el suelo):
+// un rombo pequeño y tenue sobre la cabeza que se desvanece tras fijar y reaparece al cambiar.
 export function Reticula({ juego }) {
-  const g = useRef(), anillo = useRef(), rombo = useRef();
+  const g = useRef(), rombo = useRef(), est = useRef({ obj: null, desde: 0 });
   useFrame(({ clock }) => {
     const { sim, alpha } = juego.current;
     const yo = sim?.activo(0);
@@ -14,19 +15,18 @@ export function Reticula({ juego }) {
     if (!g.current.visible) return;
     const p = interpolarPos(obj, alpha);
     g.current.position.set(p.x, 0, p.z);
-    anillo.current.rotation.z = clock.elapsedTime * 1.4;
+    if (est.current.obj !== obj.id) est.current = { obj: obj.id, desde: clock.elapsedTime };
+    const edad = clock.elapsedTime - est.current.desde;
+    rombo.current.material.opacity = edad < 1.2 ? 0.9 : 0.35;
+    rombo.current.scale.setScalar(edad < 0.25 ? 1.6 - edad * 2.4 : 1);
     rombo.current.position.y = p.y + obj.def.hurtbox.alto + 0.45 + Math.sin(clock.elapsedTime * 4) * 0.06;
     rombo.current.rotation.y = clock.elapsedTime * 2;
   });
   return (
     <group ref={g}>
-      <mesh ref={anillo} rotation-x={-Math.PI / 2} position-y={0.035}>
-        <ringGeometry args={[0.72, 0.8, 6, 1]} />
-        <meshBasicMaterial color="#ff5b6e" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
-      </mesh>
       <mesh ref={rombo}>
-        <octahedronGeometry args={[0.13]} />
-        <meshBasicMaterial color="#ff5b6e" toneMapped={false} />
+        <octahedronGeometry args={[0.09]} />
+        <meshBasicMaterial color="#ff8a96" transparent depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );

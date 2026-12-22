@@ -4,6 +4,28 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { interpolarPos } from "../personajes/interpolacion.js";
 import { adelanteCamara, derechaCamara, girarPitch, girarYaw } from "./controlCamara.js";
+import { puntoDentroObstaculo } from "../fisicas/fisica.js";
+
+// 0.8: oclusión analítica contra los colisionadores de la simulación (obstáculos del
+// escenario + estructuras de poder): recorre el segmento y devuelve la distancia libre.
+function distanciaLibre(escenario, desde, dir, largo, margen = 0.35) {
+  const p = { x: 0, y: 0, z: 0 };
+  for (let s = 0.4; s <= largo; s += 0.2) {
+    p.x = desde.x + dir.x * s; p.y = desde.y + dir.y * s; p.z = desde.z + dir.z * s;
+    if (puntoDentroObstaculo(escenario, p, margen)) return Math.max(0.9, s - 0.35);
+  }
+  return largo;
+}
+// ¿Algún obstáculo tapa el segmento a→b? (para mantener visible al rival fijado).
+function tapado(escenario, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1;
+  const p = { x: 0, y: 0, z: 0 };
+  for (let s = 0.6; s < d - 0.8; s += 0.3) {
+    p.x = a.x + (dx / d) * s; p.y = a.y + (dy / d) * s; p.z = a.z + (dz / d) * s;
+    if (puntoDentroObstaculo(escenario, p, 0.05)) return true;
+  }
+  return false;
+}
 
 const LIMITE_OFFSET_LOCK = 1.1;
 const ZOOM_MIN = 3.2, ZOOM_MAX = 9;
@@ -21,7 +43,7 @@ const v = new THREE.Vector3();
 //  - Cinemática durante los definitivos y prevención de colisiones con raycast.
 export function CamaraCombate({ juego, colisionables }) {
   const { camera } = useThree();
-  const s = useRef({ pivote: new THREE.Vector3(), pos: new THREE.Vector3(), mira: new THREE.Vector3(), dist: 5.4, fov: 55, temblor: 0, yawLock: 0, iniciada: false, distCol: 99 });
+  const s = useRef({ pivote: new THREE.Vector3(), pos: new THREE.Vector3(), mira: new THREE.Vector3(), dist: 5.4, fov: 55, temblor: 0, yawLock: 0, iniciada: false, distCol: 99, extraLock: 0, alzar: 0, miraLock: new THREE.Vector3() });
 
   useFrame((_, dtReal) => {
     const J = juego.current;
@@ -64,7 +86,15 @@ export function CamaraCombate({ juego, colisionables }) {
     cam.pitch = girarPitch(cam.pitch, dy);
 
     // Pivote que sigue al jugador (suavizado leve: evita tirones sin añadir lag de giro).
+    // 0.8: con fijación, el pivote se corre un poco hacia el rival para encuadrar a los dos.
     const objetivoPivote = v.set(p.x, p.y + alto, p.z);
+    if (lock) {
+      const t = interpolarPos(rival, alpha);
+      const sep = Math.hypot(t.x - p.x, t.z - p.z);
+      const k = Math.min(0.22, sep * 0.025);
+      objetivoPivote.x += (t.x - p.x) * k; objetivoPivote.z += (t.z - p.z) * k;
+      objetivoPivote.y += Math.max(0, (t.y - p.y) * 0.3);
+    }
     if (!S.iniciada) S.pivote.copy(objetivoPivote);
     S.pivote.lerp(objetivoPivote, 1 - Math.exp(-dt * 18));
 
@@ -95,26 +125,61 @@ export function CamaraCombate({ juego, colisionables }) {
       const ap = interpolarPos(atac, alpha);
       const total = atac.ataque?.duracion ?? 60;
       const prog = 1 - cin.restante / total;
-      const ang = atac.yaw + 0.9 + prog * 1.6;
-      const r = (atac.def.camara?.distCinematica ?? 3.4) + prog * 2.5;
-      posObj = new THREE.Vector3(ap.x + Math.sin(ang) * r, ap.y + alto * 0.8 + prog * 1.2, ap.z + Math.cos(ang) * r);
-      miraObj = new THREE.Vector3(ap.x, ap.y + alto * 0.8, ap.z);
-      fov = 42;
+      // 0.8: plano corto que encuadra al atacante y a su objetivo (punto medio ponderado),
+      // gira poco y no atraviesa paredes ni tanques.
+      const altA = atac.def.hurtbox.alto;
+      const obj = sim.objetivoDe(atac);
+      const op = obj ? interpolarPos(obj, alpha) : ap;
+      const sepC = Math.hypot(op.x - ap.x, op.z - ap.z);
+      const k = obj && sepC < 14 ? 0.35 : 0;
+      const centro = new THREE.Vector3(ap.x + (op.x - ap.x) * k, Math.max(ap.y, op.y * k + ap.y * (1 - k)) + altA * 0.7, ap.z + (op.z - ap.z) * k);
+      const ang = atac.yaw + 1.1 + prog * 0.9;
+      const r = (atac.def.camara?.distCinematica ?? 3.4) + prog * 1.6 + sepC * k * 0.6;
+      const dirC = new THREE.Vector3(Math.sin(ang), 0.32 + prog * 0.15, Math.cos(ang)).normalize();
+      const libre = distanciaLibre(sim.escenario, centro, dirC, r, 0.5);
+      posObj = centro.clone().addScaledVector(dirC, Math.max(altA * 1.2 + 0.6, libre));
+      miraObj = centro;
+      fov = 46;
     } else {
       const base = S.pivote.clone().addScaledVector(derecha, HOMBRO * cam.hombro);
-      const distBase = cam.zoom * (yo.def.camara?.escalaDistancia ?? 1);
-      // Colisión: rayo desde el pivote hacia atrás; la cámara se acerca si choca.
+      // 0.8: distancia dinámica: con fijación se aleja según la separación y la altura del
+      // rival (los dos en cuadro); en pleno intercambio cuerpo a cuerpo se acerca un poco.
+      let extra = 0;
+      if (lock) {
+        const t = interpolarPos(rival, alpha);
+        const sep = Math.hypot(t.x - p.x, t.z - p.z);
+        extra = THREE.MathUtils.clamp((sep - 3) * 0.22, -0.4, 2.4) + Math.min(1.5, Math.abs(t.y - p.y) * 0.25);
+      }
+      S.extraLock += (extra - S.extraLock) * (1 - Math.exp(-dt * 3));
+      const distBase = cam.zoom * (yo.def.camara?.escalaDistancia ?? 1) + S.extraLock;
+      // Colisión: rayo contra las mallas registradas y, además, recorrido analítico contra
+      // los colisionadores de la simulación (tanques, torre, depósito, losas, muros).
       let dist = distBase;
+      const atras = fw.clone().negate();
       if (colisionables.current?.length) {
-        ray.set(base, fw.clone().negate()); ray.far = distBase;
+        ray.set(base, atras); ray.far = distBase;
         const hit = ray.intersectObjects(colisionables.current, false)[0];
         if (hit) dist = Math.max(0.9, hit.distance - 0.3);
+      }
+      dist = Math.min(dist, distanciaLibre(sim.escenario, base, atras, distBase));
+      // Rival fijado tapado por un obstáculo: la cámara sube hasta verlo por encima.
+      if (lock) {
+        const t = interpolarPos(rival, alpha);
+        const cand = base.clone().addScaledVector(fw, -dist);
+        const tap = tapado(sim.escenario, cand, { x: t.x, y: t.y + (rival.def.hurtbox.alto ?? 1.8) * 0.6, z: t.z });
+        const cerca = dist < distBase * 0.45; // pegada a un tanque o pared: mejor subir
+        S.alzar += ((tap || cerca ? 1 : 0) - S.alzar) * (1 - Math.exp(-dt * (tap || cerca ? 4 : 1.5)));
+      } else {
+        // 0.8: sin fijación también sube si el obstáculo la deja casi encima del personaje.
+        const cerca = dist < distBase * 0.45;
+        S.alzar += ((cerca ? 0.8 : 0) - S.alzar) * (1 - Math.exp(-dt * (cerca ? 4 : 2)));
       }
       // Entra rápido (para no atravesar) y sale suave.
       S.distCol = dist < S.distCol ? dist : S.distCol + (dist - S.distCol) * (1 - Math.exp(-dt * 4));
       posObj = base.clone().addScaledVector(fw, -S.distCol);
-      posObj.y = Math.max(posObj.y, 0.35);
+      posObj.y = Math.max(posObj.y, 0.35) + S.alzar * 2.6;
       miraObj = base.clone().addScaledVector(fw, 12);
+      miraObj.y -= S.alzar * 1.2;
       const veloz = ["correr", "esquiva", "dashAereo", "vuelo"].includes(yo.estado) || yo.ataque?.avance3D;
       fov = 55 + (veloz ? 8 : 0);
     }

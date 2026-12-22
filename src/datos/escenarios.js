@@ -17,12 +17,14 @@ export const AZOTEA_NY = {
   anclajes: [
     { id: "mastil-e", x: 22.6, y: 9.2, z: -11 }, { id: "mastil-o", x: -22.6, y: 9.2, z: -12 },
     { id: "mastil-n", x: -11, y: 9.2, z: 22.6 }, { id: "mastil-s", x: 16, y: 9.2, z: -22.6 },
-    { id: "cartel-torre", x: -18.1, y: 9.2, z: 5.5 },
+    { id: "cartel-torre", x: -19.1, y: 9.2, z: 5.5 },
   ],
   aparicion: [
     { x: 0, y: 0, z: -4.5 },
     { x: 0, y: 0, z: 4.5 },
   ],
+  // 0.8: torre, terraza y pasarela llegan hasta el borde del anillo: antes quedaba detrás
+  // de ellas una franja más angosta que un cuerpo donde los luchadores quedaban atrapados.
   obstaculos: [
     { id: "caseta-escalera", escalable: true, forma: "caja", x: -9.5, z: -8.5, ancho: 4.2, prof: 3.2, h: 3.0 },
     { id: "tanque-agua", escalable: true, x: 9.2, z: -9.0, r: 1.7, h: 3.6 },
@@ -32,13 +34,13 @@ export const AZOTEA_NY = {
     { id: "claraboya", forma: "caja", x: 4.2, z: 10.2, ancho: 2.8, prof: 1.9, h: 0.8 },
     { id: "caja-electrica", forma: "caja", x: -6.3, z: -10.3, ancho: 0.95, prof: 0.5, h: 1.15 },
     // --- 0.6: azoteas conectadas
-    { id: "terraza-este", escalable: true, forma: "caja", x: 16.2, z: 0, ancho: 6.4, prof: 13, h: 2.6 },
+    { id: "terraza-este", escalable: true, forma: "caja", x: 16.7, z: 0, ancho: 7.4, prof: 13, h: 2.6 },
     { id: "escalon-este-n", forma: "caja", x: 12.3, z: -4.6, ancho: 1.4, prof: 2.6, h: 1.25 },
     { id: "escalon-este-s", forma: "caja", x: 12.3, z: 4.8, ancho: 1.4, prof: 2.6, h: 1.25 },
-    { id: "torre-oeste", escalable: true, forma: "caja", x: -16.0, z: 5.5, ancho: 5.0, prof: 6.0, h: 5.4 },
+    { id: "torre-oeste", escalable: true, forma: "caja", x: -16.5, z: 5.5, ancho: 6.0, prof: 6.0, h: 5.4 },
     { id: "plataforma-oeste", escalable: true, forma: "caja", x: -14.6, z: -3.2, ancho: 4.0, prof: 4.6, h: 2.7 },
     { id: "escalon-oeste", forma: "caja", x: -11.9, z: -3.4, ancho: 1.4, prof: 2.4, h: 1.3 },
-    { id: "pasarela-norte", escalable: true, forma: "caja", x: 4.6, z: 16.8, ancho: 11.5, prof: 2.2, h: 3.2 },
+    { id: "pasarela-norte", escalable: true, forma: "caja", x: 4.6, z: 17.65, ancho: 11.5, prof: 3.9, h: 3.2 },
     { id: "escalon-norte", forma: "caja", x: 11.4, z: 16.6, ancho: 2.2, prof: 2.0, h: 1.6 },
     { id: "deposito-sur", escalable: true, x: 3.5, z: -16.4, r: 2.1, h: 4.2 },
     { id: "muro-sur", forma: "caja", x: -6.0, z: -16.4, ancho: 5.0, prof: 0.7, h: 1.4 },

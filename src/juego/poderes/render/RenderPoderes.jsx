@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { actualizarMatrices, posSocket, registro } from "./registro.js";
 import { actualizarModelo, hojaArma, restaurarModelos } from "./modelos.js";
 import { Tubo, puntosCuerda } from "./tubo.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Estela } from "./estela.js";
 import {
   aditivo, crearBaston, crearDron, crearMisil, materialFuego, materialHaz, materialMistico, materialPortal,
@@ -29,7 +30,7 @@ import { TerrenoPoder } from "./terreno.js";
 // proyectiles propios de cada personaje. Presupuestos fijos (pools), sin crear geometría
 // por frame.
 
-const MAX_TUBOS = 18, MAX_DRONES = 8, MAX_PORTALES = 2, MAX_AREAS = 10, MAX_HACES = 6, MAX_RAYOS = 6;
+const MAX_TUBOS = 34, MAX_DRONES = 8, MAX_PORTALES = 2, MAX_AREAS = 10, MAX_HACES = 6, MAX_RAYOS = 6;
 const MAX_PROY = 48, MAX_LLAMAS = 160, MAX_SALPICADURAS = 10, MAX_ESTELAS = 8;
 const TIPOS_PROPIOS = new Set(["telaranaBola", "repulsor", "misil", "bolaFuego", "mistico", "misticoPesado", "bala", "laserUltron", "laserDron", "repulsorTorreta"]);
 export const TIPOS_PROYECTIL_PODERES = TIPOS_PROPIOS;
@@ -39,6 +40,30 @@ const COLOR_ESTELA = { adamantium: "#c9e2ff", corte: "#b07bff", katana: "#ffffff
 const COLOR_PROY = { telaranaBola: "#ffffff", repulsor: "#9ff1ff", bolaFuego: "#ff8a2a", mistico: "#ffb347", misticoPesado: "#ffcf6a", bala: "#ffe27a", laserUltron: "#ff3a2a", laserDron: "#ff5a4a", repulsorTorreta: "#bff6ff", misil: "#ffffff" };
 
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+// 0.8: red de telaraña tridimensional (antes un disco plano con textura): cúpula de 10
+// radios curvos + 3 anillos irregulares, hecha de cilindros finos. Se abre en vuelo.
+function geometriaRed3D() {
+  const partes = [], R = 1, rad = 0.028;
+  const radio = (a, k) => new THREE.Vector3(Math.cos(a) * R * k, -0.35 * k * k, Math.sin(a) * R * k);
+  const N = 10;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + (i % 2) * 0.07;
+    const pts = [0, 0.35, 0.7, 1].map((k) => radio(a, k));
+    const curva = new THREE.CatmullRomCurve3(pts);
+    partes.push(new THREE.TubeGeometry(curva, 6, rad, 4, false));
+  }
+  for (const [k, desv] of [[0.33, 0.04], [0.62, 0.06], [0.92, 0.05]]) {
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const p = radio(a, k + Math.sin(i * 2.7) * desv);
+      if (i < N) { const b = (i + 0.5) / N * Math.PI * 2; pts.push(p, radio(b, (k + Math.sin(i * 2.7) * desv) * 0.93)); } else pts.push(p);
+    }
+    partes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), N * 4, rad * 0.8, 4, true));
+  }
+  return mergeGeometries(partes.map((g) => { g.deleteAttribute("uv"); return g; }));
+}
+const tmpD = new THREE.Vector3(), tmpE = new THREE.Vector3(), tmpF = new THREE.Vector3(), tmpG = new THREE.Vector3();
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 
 class SistemaPoderes {
@@ -56,8 +81,15 @@ class SistemaPoderes {
       telarana: new THREE.MeshStandardMaterial({ color: "#f4f7ff", roughness: 0.6, emissive: "#ffffff", emissiveIntensity: 0.35, transparent: true, opacity: 0.92 }),
       cable: new THREE.MeshStandardMaterial({ color: "#2a2b30", roughness: 0.4, metalness: 0.8 }),
       atadura: new THREE.MeshBasicMaterial({ color: "#ffa83a", ...aditivo, opacity: 0.95 }),
+      // 0.8: líneas de campo magnético (tubos finos y brillantes, sin bloques de color).
+      campo: new THREE.MeshBasicMaterial({ color: "#ffb8f0", ...aditivo, opacity: 0.55 }),
     };
-    this.tubos = Array.from({ length: MAX_TUBOS }, () => { const t = new Tubo(this.matCuerda.telarana); this.raiz.add(t.malla); return t; });
+    // Anillos de campo alrededor de cada objeto bajo control magnético.
+    this.anillosCampo = Array.from({ length: 8 }, () => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 40), new THREE.MeshBasicMaterial({ color: "#ffc8f4", ...aditivo, opacity: 0.5 }));
+      m.visible = false; m.frustumCulled = false; this.raiz.add(m); return m;
+    });
+    this.tubos = Array.from({ length: MAX_TUBOS }, () => { const t = new Tubo(this.matCuerda.telarana, { segmentos: 32, lados: 10 }); t.malla.castShadow = true; this.raiz.add(t.malla); return t; });
     // --- haces
     this.haces = Array.from({ length: MAX_HACES }, () => {
       const mat = materialHaz("#ffffff");
@@ -161,7 +193,12 @@ class SistemaPoderes {
     // 0.7: estructuras de poder, cascotes persistentes y grietas.
     this.terreno = new TerrenoPoder(this.raiz);
     // Escombros (destrucción localizada): trozos instanciados con física simple, reutilizados.
-    this.escombrosMalla = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.1 }), 90);
+    // 0.8: trozos irregulares (icosaedro deformado, facetado) en lugar de cubos perfectos.
+    const geoTrozo = new THREE.IcosahedronGeometry(0.62, 0).toNonIndexed();
+    { const a = geoTrozo.attributes.position, mapa = new Map();
+      for (let i = 0; i < a.count; i++) { const k = `${a.getX(i).toFixed(3)},${a.getY(i).toFixed(3)},${a.getZ(i).toFixed(3)}`; if (!mapa.has(k)) mapa.set(k, 0.7 + ((mapa.size * 7919) % 13) / 13 * 0.55); const f = mapa.get(k); a.setXYZ(i, a.getX(i) * f * 1.25, a.getY(i) * f * 0.7, a.getZ(i) * f); }
+      geoTrozo.computeVertexNormals(); }
+    this.escombrosMalla = new THREE.InstancedMesh(geoTrozo, new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true }), 90);
     this.escombrosMalla.castShadow = true; this.escombrosMalla.frustumCulled = false; this.escombrosMalla.count = 0;
     this.raiz.add(this.escombrosMalla);
     this.trozos = [];
@@ -172,7 +209,9 @@ class SistemaPoderes {
       const nucleo = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ ...aditivo, color: "#fff" }));
       const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ ...aditivo, color: "#fff", opacity: 0.35 }));
       const estela = new THREE.Mesh(new THREE.CylinderGeometry(0, 1, 1, 10, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ ...aditivo, color: "#fff", opacity: 0.45, side: THREE.DoubleSide }));
-      const red = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.tela, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      this.geoRed3D ??= geometriaRed3D();
+      const red = new THREE.Mesh(this.geoRed3D, this.matCuerda.telarana);
+      red.castShadow = true;
       const misil = crearMisil();
       const mandala = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ ...aditivo, map: tex.mandala, color: "#ffb347", side: THREE.DoubleSide }));
       g.add(nucleo, halo, estela, red, misil, mandala);
@@ -253,7 +292,7 @@ class SistemaPoderes {
         if (ev.clase === "supernova") { this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#ffb23a", 10); this.vfx.disparar("anilloFuego", { ...ev.punto, y: ev.punto.y + 1 }, "#ffffff", 2.5); this.vfx.disparar("explosion", { ...ev.punto, y: ev.punto.y + 1 }, "#ffffff", 1.6); this.vfx.disparar("fuego", ev.punto, "#ffffff", 2); }
         if (ev.clase === "cinetica") { this.explosion({ ...ev.punto, y: ev.punto.y + 1 }, "#b07bff", 10); this.vfx.disparar("ondaPurpura", { ...ev.punto, y: ev.punto.y + 1 }, "#d2b0ff", 2.2); }
         if (ev.clase === "electrica") this.vfx.disparar("anilloElectrico", { ...ev.punto, y: ev.punto.y + 1 }, "#d8eeff", 2.4);
-        if (ev.clase === "magnetica" || ev.clase === "disruptiva") this.vfx.disparar("estallido", { ...ev.punto, y: ev.punto.y + 1 }, ev.clase === "magnetica" ? "#ff5ad1" : "#ff4b4b", 2);
+        if (ev.clase === "magnetica" || ev.clase === "disruptiva") this.vfx.disparar("estallido", { ...ev.punto, y: ev.punto.y + 1 }, ev.clase === "magnetica" ? "#e8eef8" : "#ff4b4b", 2);
         break;
       case "proyectilFin":
         // Marcas temporales en superficies: quemaduras de repulsor/misil/fuego.
@@ -342,9 +381,21 @@ class SistemaPoderes {
       tb.malla.material = this.matCuerda[clase] ?? this.matCuerda.telarana;
       tb.actualizar(puntosCuerda(a, b, { t, ...opts }), radio);
     };
+    // 0.8: tentáculos de Venom gruesos y articulados: base de ~0,17 m que se afina hacia la
+    // punta, anillos musculares (protuberancias periódicas que viajan) y punta en garfio.
+    const anillo = (k, fase = 0) => Math.pow(Math.max(0, Math.sin(k * 30 - t * 10 + fase)), 6);
     const R = {
       telarana: () => 0.022, cable: () => 0.014, atadura: (k) => 0.045 + Math.sin(k * 30 - t * 12) * 0.012,
-      tentaculo: (k) => 0.12 * (1 - k * 0.7) + Math.sin(k * 22 - t * 8) * 0.008,
+      tentaculo: (k) => (0.17 * Math.pow(1 - k, 0.8) + 0.018) * (1 + anillo(k) * 0.28) + (k > 0.9 ? (k - 0.9) * 0.4 : 0),
+      zarcillo: (k) => (0.065 * (1 - k * 0.85) + 0.008) * (1 + anillo(k, 1.7) * 0.35),
+      campo: () => 0.012,
+    };
+    // Tentáculo principal + zarcillo secundario enroscado (volumen orgánico).
+    const tentaculo = (a, b, fase, tension = 0.75, onda = 0.55) => {
+      const d = tmpD.subVectors(b, a); const largo = d.length();
+      const curva = tmpE.set(-d.z, largo * 0.35, d.x).normalize().multiplyScalar(0.5 + 0.3 * Math.sin(fase));
+      tubo("tentaculo", a, b, { tension, onda, fase, curvatura: curva, n: 7 }, R.tentaculo);
+      if (largo > 1.2) tubo("tentaculo", a, tmpF.copy(b).lerp(a, 0.25), { tension: tension - 0.1, onda: onda * 1.6, fase: fase + 2.1, curvatura: curva.clone().multiplyScalar(-1.3), n: 6 }, R.zarcillo);
     };
     const socketA = (l, s, out) => posSocket(l.id, s, out) ?? out.copy(socketMundo(l, s));
     // 2) Cuerdas (entidades).
@@ -371,23 +422,60 @@ class SistemaPoderes {
           const base = r ? (posSocket(l.id, "pecho", tmpA) ?? tmpA.set(seg.origen.x, seg.origen.y, seg.origen.z)) : tmpA.set(seg.origen.x, seg.origen.y, seg.origen.z);
           base.y += 0.1;
           tmpB.set(seg.origen.x + seg.dir.x * seg.largo, seg.origen.y + seg.dir.y * seg.largo, seg.origen.z + seg.dir.z * seg.largo);
-          tubo("tentaculo", base, tmpB, { tension: 0.75, onda: 0.55, fase: i * 2.3 }, R.tentaculo);
+          tentaculo(base, tmpB, i * 2.3);
         });
+      }
+      // 0.8 · biomasa: durante sus habilidades y la coraza, zarcillos salen de la espalda y
+      // cambian la silueta de Venom (crecen, ondulan y se retraen).
+      if (l.def.id === "venom" && r) {
+        const activa = (l.estado === "ataque" && /^(A1|G1|DEF|S1|H1|M1)/.test(l.ataque?.id ?? "")) || l.efectos?.coraza > 0;
+        r.extra.biomasa = (r.extra.biomasa ?? 0) + ((activa ? 1 : 0) - (r.extra.biomasa ?? 0)) * Math.min(1, dt * (activa ? 10 : 4));
+        const k = r.extra.biomasa;
+        if (k > 0.05) {
+          const pecho = posSocket(l.id, "pecho", tmpA) ?? tmpA.set(l.pos.x, l.pos.y + 1.6, l.pos.z);
+          const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw);
+          for (let j = 0; j < 4; j++) {
+            const lado = j < 2 ? -1 : 1, alto = j % 2;
+            const ang = l.yaw + Math.PI + lado * (0.55 + alto * 0.35);
+            const largo = (1.0 + alto * 0.5) * k;
+            const base = tmpC.copy(pecho).add(tmpG.set(-fx * 0.25, 0.15 + alto * 0.15, -fz * 0.25));
+            tmpB.set(base.x + Math.sin(ang) * largo, base.y + (0.5 + alto * 0.5) * largo + Math.sin(t * 3 + j) * 0.12 * k, base.z + Math.cos(ang) * largo);
+            tubo("tentaculo", base, tmpB, { tension: 0.6, onda: 0.35, fase: j * 1.9, n: 5 }, (u) => R.tentaculo(u) * 0.55 * Math.max(0.3, k));
+          }
+        }
       }
       // La víctima arrastrada por un tentáculo/agarre sigue unida a Venom.
       if (l.efectos?.arrastrado > 0 && l.arrastradoPor) {
         const a = sim.luchador(l.arrastradoPor);
-        if (a?.def.id === "venom") tubo("tentaculo", socketA(a, "pecho", tmpA), posSocket(l.id, "pecho", tmpB) ?? tmpB.set(l.pos.x, l.pos.y + 1.1, l.pos.z), { tension: 0.9, onda: 0.3 }, R.tentaculo);
+        if (a?.def.id === "venom") tentaculo(socketA(a, "pecho", tmpA), posSocket(l.id, "pecho", tmpB) ?? tmpB.set(l.pos.x, l.pos.y + 1.1, l.pos.z), 5.1, 0.9, 0.3);
       }
       if (l.def.id === "venom" && l.agarrando) {
         const v = sim.luchador(l.agarrando);
-        if (v) tubo("tentaculo", socketA(l, "pecho", tmpA), posSocket(v.id, "pecho", tmpB) ?? tmpB.set(v.pos.x, v.pos.y + 1.1, v.pos.z), { tension: 0.85, onda: 0.35 }, R.tentaculo);
+        if (v) tentaculo(socketA(l, "pecho", tmpA), posSocket(v.id, "pecho", tmpB) ?? tmpB.set(v.pos.x, v.pos.y + 1.1, v.pos.z), 3.3, 0.85, 0.35);
       }
       if (l.estado === "balanceo" && l.ancla) {
         const clase = l.def.id === "venom" ? "tentaculo" : l.def.id === "spiderman" ? "telarana" : "cable";
         tubo(clase, socketA(l, "manoD", tmpA), tmpB.set(l.ancla.x, l.ancla.y, l.ancla.z), { tension: 0.99 }, clase === "tentaculo" ? (k) => 0.09 * (1 - k * 0.6) : R[clase]);
       }
     }
+    // 0.8 · campo magnético de Magneto: dos líneas de campo enroscadas desde su mano a cada
+    // objeto que controla, y un anillo que gira alrededor del objeto.
+    let iAn = 0;
+    for (const o of sim.objetos) {
+      if (o.estado !== "controlado" || !o.magnetico) continue;
+      const l = sim.luchador(o.controlador); if (!l) continue;
+      const mano = socketA(l, "manoD", tmpA);
+      tmpB.set(o.pos.x, o.pos.y, o.pos.z);
+      for (let j = 0; j < 2; j++) tubo("campo", mano, tmpB, { tension: 0.95, onda: 0.35, fase: j * Math.PI + o.ranura, n: 6 }, R.campo);
+      const an = this.anillosCampo[iAn++];
+      if (an) {
+        an.visible = true; an.position.copy(tmpB);
+        an.scale.setScalar(o.radio * 1.7 + Math.sin(t * 6 + o.ranura) * 0.06);
+        an.rotation.set(t * 1.7 + o.ranura, t * 2.3, 0);
+        an.material.opacity = 0.35 + Math.sin(t * 9 + o.ranura) * 0.12;
+      }
+    }
+    for (; iAn < this.anillosCampo.length; iAn++) this.anillosCampo[iAn].visible = false;
     for (; it < this.tubos.length; it++) this.tubos[it].malla.visible = false;
 
     // 4) Haces continuos.
@@ -544,11 +632,20 @@ class SistemaPoderes {
         g.children.forEach((an, i) => { an.scale.setScalar(esc * k); an.position.y = (0.35 + i * 0.32) * (l.def.hurtbox.alto / 1.9); an.material.color.set(l.ataduraClase === "atadura" ? "#ffa83a" : "#ffffff"); an.material.blending = l.ataduraClase === "atadura" ? THREE.AdditiveBlending : THREE.NormalBlending; });
       }
       // Sentido arácnido (sólo el del jugador para no saturar).
+      // 0.8: aviso breve (10 frames, que se desvanece) y como mucho uno cada 1,5 s: antes
+      // se veía casi todo el tiempo en el cuerpo a cuerpo.
       if (l.def.sentidoAracnido && l.efectos?.sentido > 0) {
-        this.sentido.visible = true;
-        this.sentido.position.set(p.x, p.y + l.def.hurtbox.alto + 0.45, p.z);
-        this.sentido.quaternion.copy(camara.quaternion);
-        this.sentido.scale.setScalar(1 + Math.sin(t * 30) * 0.08);
+        this.sentidoDesde ??= {};
+        const ini = this.sentidoDesde[l.id];
+        if (ini == null || sim.frame - ini > 90) this.sentidoDesde[l.id] = sim.frame;
+        const edad = sim.frame - this.sentidoDesde[l.id];
+        if (edad < 10) {
+          this.sentido.visible = true;
+          this.sentido.position.set(p.x, p.y + l.def.hurtbox.alto + 0.35, p.z);
+          this.sentido.quaternion.copy(camara.quaternion);
+          this.sentido.scale.setScalar(0.7 + edad * 0.03);
+          this.sentido.material.opacity = 1 - edad / 10;
+        }
       }
       // Radar de Daredevil: pulsos y siluetas de amenazas (visibles a través de paredes).
       if (l.efectos?.radar > 0 && l === jugadorEq0) {
@@ -591,7 +688,12 @@ class SistemaPoderes {
       const largo = Math.min(tipo === "bala" ? 2.2 : tipo === "misil" ? 1.6 : 1.4, Math.hypot(pos.x - pr.origen.x, pos.y - pr.origen.y, pos.z - pr.origen.z));
       P.estela.scale.set(r * (tipo === "misil" ? 0.6 : 0.9), largo, r * (tipo === "misil" ? 0.6 : 0.9)); P.estela.material.color.set(tipo === "misil" ? "#d8d8d8" : col);
       if (P.misil.visible) P.misil.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ARRIBA);
-      if (P.red.visible) { P.red.quaternion.copy(camara.quaternion); P.g.quaternion.identity(); P.red.scale.setScalar(r * 2.6); P.red.rotation.z = t * 4; }
+      if (P.red.visible) {
+        // La cúpula mira hacia donde vuela (convexa hacia delante), gira y se abre al viajar.
+        const abre = Math.min(1, 0.35 + Math.hypot(pos.x - pr.origen.x, pos.y - pr.origen.y, pos.z - pr.origen.z) / 4);
+        P.red.quaternion.setFromAxisAngle(ARRIBA, t * 5); P.red.position.set(0, 0, 0);
+        P.red.scale.set(r * 2.2 * abre, r * 2.2, r * 2.2 * abre);
+      }
       if (P.mandala.visible) { P.mandala.quaternion.copy(camara.quaternion); P.g.quaternion.identity(); P.mandala.scale.setScalar(r * 2.4); P.mandala.rotateZ(t * 6); P.estela.visible = false; }
       if (tipo === "bolaFuego" && Math.random() < 0.7) this.particulas.push({ p: new THREE.Vector3(pos.x, pos.y, pos.z), v: new THREE.Vector3((Math.random() - 0.5), 0.8, (Math.random() - 0.5)), vida: 0.3, max: 0.3, escala: r * 1.8, color: new THREE.Color("#ffffff"), llama: true });
       if (tipo === "misil" && Math.random() < 0.8) this.particulas.push({ p: new THREE.Vector3(pos.x, pos.y, pos.z), v: new THREE.Vector3(0, 0.3, 0), vida: 0.5, max: 0.5, escala: 0.22, color: new THREE.Color("#9a9a9a") });

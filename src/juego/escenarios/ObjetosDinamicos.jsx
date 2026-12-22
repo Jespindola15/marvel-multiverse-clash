@@ -6,7 +6,7 @@ import { TIPOS_OBJETO } from "../mecanicas/objetos.js";
 
 // Render de los objetos dinámicos de la simulación (bidones, vigas, placas, tanques,
 // cajas y núcleos forjados). La forma visual es propia de cada tipo; la colisión es la
-// esfera de la simulación. Los objetos bajo control magnético brillan en violeta.
+// esfera de la simulación. El campo magnético se dibuja aparte (líneas y anillos en RenderPoderes).
 
 function geometrias() {
   const viga = new THREE.Group();
@@ -20,7 +20,23 @@ function geometrias() {
     placa: cajaMetrica(1.6, 0.05, 1.0),
     tanqueGas: mezclar([cilindroMetrico(0.3, 0.3, 1.0, 20), new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.5, 0), cilindroMetrico(0.06, 0.06, 0.16, 10).translate(0, 0.86, 0)]),
     caja: cajaMetrica(0.85, 0.85, 0.85),
-    nucleo: new THREE.IcosahedronGeometry(0.55, 1),
+    // 0.8: núcleo forjado = chatarra compactada (placas, perfiles y tubos aplastados
+    // alrededor de un centro), no una esfera lisa.
+    nucleo: (() => {
+      const partes = [new THREE.IcosahedronGeometry(0.4, 0)];
+      let sem = 7; const rnd = () => ((sem = (sem * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 14; i++) {
+        const tipo = i % 3;
+        const g = tipo === 0 ? cajaMetrica(0.55 + rnd() * 0.3, 0.04, 0.3 + rnd() * 0.2)
+          : tipo === 1 ? mezclar([cajaMetrica(0.7, 0.12, 0.025), cajaMetrica(0.7, 0.025, 0.1).translate(0, 0.06, 0)])
+          : cilindroMetrico(0.05, 0.05, 0.6 + rnd() * 0.2, 8);
+        g.rotateX(rnd() * 6.28).rotateY(rnd() * 6.28).rotateZ(rnd() * 6.28);
+        const a = rnd() * 6.28, b = Math.acos(rnd() * 2 - 1), r = 0.34 + rnd() * 0.1;
+        g.translate(Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r);
+        partes.push(g);
+      }
+      return mezclar(partes);
+    })(),
     // Barrera tipo "New Jersey": perfil trapezoidal extruido a lo largo de X.
     barrera: (() => {
       const f = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.22, 0.18], [0.1, 0.85], [-0.1, 0.85], [-0.22, 0.18]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -114,7 +130,7 @@ export function ObjetosDinamicos({ juego }) {
       };
       // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
       m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");
-      for (const k in m) { m[k].emissive = new THREE.Color("#8a3cff"); m[k].emissiveIntensity = 0; }
+      for (const k in m) { m[k].emissive = new THREE.Color("#ffd6f2"); m[k].emissiveIntensity = 0; }
       setMats(m);
     });
     return () => { vivo = false; };
@@ -139,7 +155,9 @@ export function ObjetosDinamicos({ juego }) {
       const mat = m.material;
       // El brillo magnético solo aparece con control magnético (Magneto), no al sostener a mano (Hulk).
       const controlado = o.estado === "controlado" && o.magnetico;
-      mat.emissiveIntensity = controlado ? 0.55 + Math.sin(t * 9 + o.ranura) * 0.25 : o.estado === "lanzado" && o.metalico ? 0.25 : 0;
+      // 0.8: el metal conserva su aspecto (sin bloques violetas); el campo se ve en las líneas y
+      // anillos de RenderPoderes, aquí sólo un leve reflejo frío al vibrar.
+      mat.emissiveIntensity = controlado ? 0.04 + Math.max(0, Math.sin(t * 9 + o.ranura)) * 0.05 : 0;
       // Daño visible: se oscurece con la pérdida de resistencia.
       if (o.destructible && o.hpMax < 900) {
         mat.userData.base ??= mat.color.clone();

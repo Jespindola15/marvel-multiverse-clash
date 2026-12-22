@@ -202,6 +202,7 @@ export function HUD({ onReiniciar, juego }) {
               <div className="deslizadores">
                 <label>Escala del HUD <b>{(config?.escalaHUD ?? 1).toFixed(2)}</b><input type="range" min="0.7" max="1.3" step="0.05" value={config?.escalaHUD ?? 1} onChange={(e) => cambiar({ escalaHUD: +e.target.value })} /></label>
                 <label>Vibración de cámara <b>{Math.round((config?.vibracionCamara ?? 1) * 100)}%</b><input type="range" min="0" max="1.5" step="0.1" value={config?.vibracionCamara ?? 1} onChange={(e) => cambiar({ vibracionCamara: +e.target.value })} /></label>
+                <label>Pausa de impacto (hitstop) <b>{Math.round((config?.pausaImpacto ?? 1) * 100)}%</b><input type="range" min="0" max="1.5" step="0.25" value={config?.pausaImpacto ?? 1} onChange={(e) => cambiar({ pausaImpacto: +e.target.value })} /></label>
                 <label>Opacidad del HUD <b>{Math.round((config?.opacidadHUD ?? 1) * 100)}%</b><input type="range" min="0.4" max="1" step="0.05" value={config?.opacidadHUD ?? 1} onChange={(e) => cambiar({ opacidadHUD: +e.target.value })} /></label>
                 <label className="check"><input type="checkbox" checked={!!config?.estiloComic} onChange={(e) => cambiar({ estiloComic: e.target.checked })} /> Estilo cómic en personajes (cel shading + contorno)</label>
               </div>

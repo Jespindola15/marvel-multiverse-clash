@@ -16,7 +16,7 @@ const MAX_TENT = 14, SEG = 12;
 const MAX_ONDAS = 8, MAX_GRIETAS = 8, MAX_ZONAS = 3, MAX_LINEAS = 8;
 
 const COLOR_ONDA = {
-  sismica: "#e6d3b0", sismicaGamma: "#7dff6a", sonica: "#dff6ff", simbionte: "#1a1d26", magnetica: "#c792ff", explosion: "#ffb25a",
+  sismica: "#e6d3b0", sismicaGamma: "#7dff6a", sonica: "#dff6ff", simbionte: "#1a1d26", magnetica: "#dfe8ff", explosion: "#ffb25a",
   // 0.6
   electrica: "#a8dcff", fuego: "#ff7a1a", supernova: "#ffd36b", cinetica: "#a66bff", disruptiva: "#ff3b3b", polvo: "#cbbfae", rugido: "#ffcf4a",
 };
@@ -46,7 +46,7 @@ function texturaGrieta(semilla = 1) {
 
 const materialCampo = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  uniforms: { uColor: { value: new THREE.Color("#b67bff") }, uT: { value: 0 }, uFuerza: { value: 0 } },
+  uniforms: { uColor: { value: new THREE.Color("#cdd8ea") }, uT: { value: 0 }, uFuerza: { value: 0 } },
   vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
     void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uColor; uniform float uT; uniform float uFuerza; varying vec3 vN; varying vec3 vV; varying vec3 vP;
@@ -155,7 +155,7 @@ export function EfectosPersonajes({ juego }) {
         const m = R.campos[iCampo++];
         m.visible = true; m.position.set(p.x, p.y + 1.1, p.z);
         m.scale.setScalar(2.6 + Math.sin(t * 5) * 0.05);
-        m.material.uniforms.uT.value = t; m.material.uniforms.uFuerza.value = Math.min(1, l.efectos.campo / 30);
+        m.material.uniforms.uT.value = t; m.material.uniforms.uFuerza.value = 0.45 * Math.min(1, l.efectos.campo / 30);
       }
       for (const o of sim.objetos) {
         if (o.estado !== "controlado" || o.controlador !== l.id || iLinea >= MAX_LINEAS) continue;
@@ -193,7 +193,7 @@ export function EfectosPersonajes({ juego }) {
       ))}
       {Array.from({ length: MAX_ZONAS }, (_, i) => (
         <mesh key={`z${i}`} ref={(m) => (refs.current.zonas[i] = m)} geometry={recursos.anillo} rotation-x={-Math.PI / 2} visible={false}>
-          <meshBasicMaterial color="#d46bff" {...aditivo} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#e4ddd0" {...aditivo} side={THREE.DoubleSide} />
         </mesh>
       ))}
       {[0, 1].map((i) => (

@@ -1,6 +1,6 @@
 import { COMBATE, DT, ESTADOS as E, ESTADOS_LIBRES } from "../motor/constantes.js";
 import { adelante, anguloHacia, copiar, difAngulo, distXZ, girarHacia, puntoLocal } from "../motor/vec.js";
-import { acelerarHacia, friccion } from "../fisicas/fisica.js";
+import { acelerarHacia, friccion, radioCuerpo } from "../fisicas/fisica.js";
 import { actualizarRecurso, actualizarRegeneracion, recursoInicial } from "../mecanicas/recursos.js";
 import { actualizarEfectos, efectosVacios, ejecutarAccion } from "../mecanicas/acciones.js";
 import { controladosPor } from "../mecanicas/objetos.js";
@@ -601,7 +601,7 @@ function procesarAtaque(l, e, sim, obj) {
 
   const tramo = a.avance.find((t) => f >= t.desde && f <= t.hasta);
   if (tramo) {
-    const cerca = obj && distXZ(l.pos, obj.pos) < l.def.hurtbox.radio + obj.def.hurtbox.radio + 0.15;
+    const cerca = obj && distXZ(l.pos, obj.pos) < radioCuerpo(l.def) + radioCuerpo(obj.def) + 0.1;
     const v = cerca && !a.atraviesa ? 0 : tramo.vel;
     if (a.avance3D && l.dirAtaque) {
       // Habilidad de movilidad: sigue la mira en 3D (permite subir o bajar en el aire).

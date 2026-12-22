@@ -187,6 +187,7 @@ export default {
   camara: { altura: 2.25, escalaDistancia: 1.32, distCinematica: 5.2 },
   estilo: { anticipacion: 2.0, retencion: 3, inclinacionCarrera: 0.15, alabeo: 0.2, aterrizaje: 0.25 },
   apariencia: { cuerpo: "#3f8a3a", detalle: "#5b3d8a", brillo: "#8dff7a", altura: 2.6, hombros: 1.5, masa: 1.7 },
+  radioCuerpo: 0.88,   // 0.8: ancho visible del modelo (separación entre cuerpos)
   hurtbox: { radio: 0.72, alto: 2.6 },
   movilidad: {
     caminar: 4.0, correr: 8.6, aceleracion: 17, friccion: 15, controlAereo: 7, giro: 0.7,

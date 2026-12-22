@@ -4,6 +4,10 @@ import { alGolpear, alRecibir, multiplicadorDano, reduccionDano, resisteInterrup
 
 // Resolución de un contacto hitbox→hurtbox. Devuelve el tipo de resultado
 // ("impacto" | "bloqueo" | "parry" | "armadura" | "agarre" | "nada") y emite eventos.
+// 0.8: escala de hitstop configurable (opciones → «Pausa de impacto»). Sólo se aplica a los
+// golpes que congelan (≥ 2 frames); 0 lo desactiva, 1.5 lo alarga.
+const hs = (sim, n) => (sim.escalaHitstop == null || sim.escalaHitstop === 1 ? n : Math.round(n * sim.escalaHitstop));
+
 export function resolverContacto(sim, atacante, victima, g, { direccion, punto, proyectil = false }) {
   if (esInvulnerable(victima)) return "nada";
   if (victima.estado === ESTADOS.AGARRADO && victima.agarradoPor !== atacante?.id) return "nada";
@@ -20,13 +24,13 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   if (bloqueando && deFrente && !g.agarre && !g.imbloqueable) {
     // Contraataque perfecto: bloqueo pulsado justo antes del impacto.
     if (victima.estado === ESTADOS.BLOQUEO && victima.framesDesdeBloqueo <= COMBATE.ventanaParry * (victima.efectos?.radar > 0 ? 2.5 : 1)) {
-      victima.hitstop = 8;
+      victima.hitstop = hs(sim, 8);
       victima.estado = ESTADOS.IDLE; victima.f = 0;
       victima.cancelLibre = 14;      // puede actuar al instante
       victima.energia = Math.min(COMBATE.energiaMax, victima.energia + 12);
       victima.guardia = Math.min(COMBATE.guardiaMax, victima.guardia + 20);
       if (!proyectil && atacante) {
-        atacante.hitstop = 8;
+        atacante.hitstop = hs(sim, 8);
         aturdir(atacante, COMBATE.framesAturdidoParry);
       }
       if (atacante) atacante.conectado = true;
@@ -36,7 +40,7 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     const chip = Math.round(g.dano * g.chip * (atacante ? multiplicadorDano(atacante) : 1));
     victima.hp = Math.max(1, victima.hp - chip); // el chip no mata en esta fase
     victima.guardia -= g.desgasteGuardia * (atacante?.efectos?.furiaGamma > 0 ? 1.5 : 1);
-    victima.hitstop = Math.max(2, g.hitstop - 2);
+    victima.hitstop = hs(sim, Math.max(2, g.hitstop - 2));
     if (atacante && !proyectil) atacante.hitstop = victima.hitstop;
     victima.estado = ESTADOS.BLOQUEO_STUN; victima.f = 0;
     victima.hitstun = g.blockstun;
@@ -61,9 +65,9 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     victima.estado = ESTADOS.AGARRADO; victima.f = 0;
     victima.agarradoPor = atacante.id;
     victima.ataque = null; victima.volando = false;
-    victima.hitstun = 999; victima.hitstop = g.hitstop;
+    victima.hitstun = 999; victima.hitstop = hs(sim, g.hitstop);
     atacante.agarrando = victima.id;
-    atacante.hitstop = g.hitstop;
+    atacante.hitstop = hs(sim, g.hitstop);
     atacante.conectado = true;
     sim.emitir({ tipo: "agarre", victima: victima.id, atacante: atacante.id, punto });
     return "agarre";
@@ -74,7 +78,7 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
   if (resisteInterrupcion(victima, g)) {
     const dano = Math.round(g.dano * mult * 0.75);
     victima.hp = Math.max(0, victima.hp - dano);
-    victima.hitstop = Math.max(2, Math.round(g.hitstop * 0.5));
+    victima.hitstop = hs(sim, Math.max(2, Math.round(g.hitstop * 0.5)));
     if (atacante && !proyectil) { atacante.hitstop = victima.hitstop; atacante.conectado = true; }
     alRecibir(victima, dano);
     if (atacante) alGolpear(atacante, dano);
@@ -104,8 +108,8 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
 
   victima.hp = Math.max(0, victima.hp - dano);
   victima.danoCombo += dano;
-  victima.hitstop = g.hitstop;
-  if (atacante && !proyectil) atacante.hitstop = g.hitstop;
+  victima.hitstop = hs(sim, g.hitstop);
+  if (atacante && !proyectil) atacante.hitstop = victima.hitstop;
   victima.hitstun = hitstun;
   let lanza = g.lanza;
   if (lanza) victima.lanzamientosCombo++;

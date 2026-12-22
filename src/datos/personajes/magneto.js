@@ -157,7 +157,7 @@ export default {
   capa: { huesos: "^([LRM]_Coat(?:_[AB])?)_fk_(\\d+)", cadena: 1, indice: 2, rigidez: 0.09, amortiguacion: 0.86, intensidad: 0.22 },
   estilo: { anticipacion: 1.4, retencion: 2, inclinacionVuelo: 0.3, alabeo: 0.25, inclinacionCarrera: 0.06, aterrizaje: 0.05,
     brazosVuelo: { D: [0.35, -0.6, -0.55], I: [0.35, -0.6, 0.55], peso: 0.35 } },
-  apariencia: { cuerpo: "#7a1f2b", detalle: "#5b2a7a", brillo: "#c792ff", altura: 2.0, hombros: 1.05, masa: 1.0 },
+  apariencia: { cuerpo: "#7a1f2b", detalle: "#5b2a7a", brillo: "#dfe8ff", altura: 2.0, hombros: 1.05, masa: 1.0 },
   hurtbox: { radio: 0.45, alto: 2.0 },
   movilidad: {
     caminar: 4.4, correr: 7.6, aceleracion: 24, friccion: 20, controlAereo: 14,

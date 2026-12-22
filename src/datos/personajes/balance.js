@@ -14,7 +14,7 @@
 // ondas, zonas y cuerdas; definitivo: todo el daño del ataque definitivo; vida; movilidad.
 export const BALANCE_07 = {
   // Cuerpo a cuerpo: más daño por golpe, más alcance de avance, más movilidad para acercarse.
-  spiderman: { lungeL1: 2.0, cuerpo: 1.55, distancia: 1.2, vida: 1.1, correr: 1.1, salto: 1.06, avance: 1.35 },
+  spiderman: { lungeL1: 2.0, cuerpo: 1.75, distancia: 1.3, vida: 1.2, correr: 1.1, salto: 1.06, avance: 1.35 },
   wolverine: { cuerpo: 1.35, distancia: 1.0, vida: 1.05, correr: 1.1, salto: 1.05, avance: 1.35 },
   deadpool: { lungeL1: 2.2, cuerpo: 1.85, distancia: 1.3, vida: 1.2, correr: 1.1, salto: 1.05, avance: 1.35 },
   daredevil: { lungeL1: 2.4, cuerpo: 1.85, distancia: 1.35, vida: 1.2, correr: 1.1, salto: 1.06, avance: 1.35 },

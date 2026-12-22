@@ -2,6 +2,7 @@ import { ESTADOS as E, ESTADOS_CASTIGO } from "../motor/constantes.js";
 import { entradaVacia } from "../motor/comandos.js";
 import { crearRng, distXZ } from "../motor/vec.js";
 import { controladosPor } from "../mecanicas/objetos.js";
+import { puntoDentroObstaculo } from "../fisicas/fisica.js";
 
 const DIFICULTAD = {
   facil: { reaccion: 1.6, precision: 0.55, agresividad: 0.6 },
@@ -45,8 +46,34 @@ export class IACpu {
       const dx = op.pos.x - yo.pos.x, dy = op.pos.y + 1 - (yo.pos.y + 1.3), dz = op.pos.z - yo.pos.z;
       const d = Math.hypot(dx, dy, dz) || 1;
       e.ax = dx / d; e.ay = dy / d; e.az = dz / d;
+      this.evitarObstaculos(sim, e, yo, op);
     }
     return e;
+  }
+
+  // 0.8: navegación local. Si el camino de avance choca con un obstáculo que no conviene
+  // trepar, la CPU lo rodea (prueba giros de 40°, 80° y 120° hacia el lado de su strafe), y
+  // no lanza golpes cuerpo a cuerpo cuando hay una pared entre ella y el rival.
+  evitarObstaculos(sim, e, yo, op) {
+    const esc = sim.escenario; if (!esc?.obstaculos?.length) return;
+    const y = yo.pos.y + 0.9;
+    const libre = (x, z) => !puntoDentroObstaculo(esc, { x, y, z }, yo.def.hurtbox.radio + 0.15);
+    const dx = op.pos.x - yo.pos.x, dz = op.pos.z - yo.pos.z, d = Math.hypot(dx, dz);
+    let tapado = false;
+    for (let k = 0.25; k < 0.95 && d > 1.2; k += 0.2) if (!puntoDentroObstaculo(esc, { x: yo.pos.x + dx * k, y: Math.min(y, op.pos.y + 0.9), z: yo.pos.z + dz * k }, 0)) continue; else { tapado = true; break; }
+    if (tapado) { e.L = e.H = e.G = false; this.navegacion = "rodea pared"; }
+    const m = Math.hypot(e.mx, e.mz);
+    if (m < 0.2 || !yo.enSuelo) return;
+    const ux = e.mx / m, uz = e.mz / m;
+    // Trepar sólo si el personaje sabe (Spider-Man, etc.) y el rival está arriba.
+    if (yo.def.movilidad.pared && op.pos.y > yo.pos.y + 1.5) return;
+    if (libre(yo.pos.x + ux * 1.1, yo.pos.z + uz * 1.1)) return;
+    const lado = this.strafe || 1;
+    for (const ang of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) {
+      const a = ang * lado, c = Math.cos(a), sn = Math.sin(a);
+      const vx = ux * c - uz * sn, vz = ux * sn + uz * c;
+      if (libre(yo.pos.x + vx * 1.1, yo.pos.z + vz * 1.1)) { e.mx = vx * m; e.mz = vz * m; this.navegacion = "esquiva obstáculo"; return; }
+    }
   }
 
   decidirInterno(sim) {
@@ -302,6 +329,18 @@ export class IACpu {
         else this.intencion = "acercarse";
       }
       return;
+    }
+    // 0.8 · acróbata (Spider-Man): golpea y sale. No se queda intercambiando golpes con un
+    // peso pesado: ante su ataque o tras su propio combo se aleja con una esquiva en diagonal y
+    // vuelve a entrar con telarañas o con un salto.
+    if (ia.estilo === "acrobata" && dist < (ia.alcance ?? 2.4) + 0.4 && this.tDecision === 0) {
+      const amenaza = op.estado === E.ATAQUE && op.f <= (op.ataque?.golpes?.[0]?.desde ?? 6);
+      if ((amenaza && r() < 0.55) || (op.peso ?? op.def.movilidad.peso) > 1.1 && r() < 0.18) {
+        const dx = op.pos.x - yo.pos.x, dz = op.pos.z - yo.pos.z, d = Math.hypot(dx, dz) || 1;
+        e.mx = (-dx / d) * 0.8 + (-dz / d) * this.strafe * 0.6; e.mz = (-dz / d) * 0.8 + (dx / d) * this.strafe * 0.6;
+        if (r() < 0.6) e.esquiva = true; else e.salto = true;
+        this.tDecision = 16; this.intencion = "golpea y sale"; return;
+      }
     }
     if (dist < min * 0.7) { this.hacia(e, yo, op, -0.6); }
     this.lateral(e, yo, op, 0.6);

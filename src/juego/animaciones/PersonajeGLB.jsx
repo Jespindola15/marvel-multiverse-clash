@@ -106,7 +106,7 @@ function colorEstado(l, t) {
   const e = l.efectos ?? {};
   if (e.coraza > 0) return [C_CORAZA, 0.35 + Math.sin(t * 6) * 0.15];
   // 0.7: resplandor más contenido (antes tapaba el modelo y la lectura de los golpes).
-  if (e.furiaGamma > 0) return [C_FURIA, 0.12 + Math.sin(t * 9) * 0.06];
+  if (e.furiaGamma > 0) return [C_FURIA, 0.05 + Math.sin(t * 9) * 0.03];
   if (e.berserker > 0) return [C_BERSERKER, 0.35 + Math.sin(t * 12) * 0.2];
   if (l.def.recurso === "cinetica" && l.recurso > 4) return [C_CINETICA, (l.recurso / 100) * (1.4 + Math.sin(t * 5) * 0.3)];
   if (e.electrico > 0) return [C_ELECTRICO, 0.25 + Math.max(0, Math.sin(t * 31)) * 0.35];

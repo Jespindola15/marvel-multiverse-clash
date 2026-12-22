@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.7 (Dynamic Combat & Environmental Physics)
+# Marvel Multiverse Clash — Build 0.8 (Combat Overhaul, primera tanda)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -14,6 +14,15 @@ Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y p
 
 ## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+
+## Novedades 0.8
+
+- Cámara que esquiva paredes y tanques, encuadre con fijación según separación y altura, y cinemática del definitivo que encuadra a ambos.
+- Cuerpos que no se superponen (radio de cuerpo por personaje) y pausa de impacto configurable.
+- Venom con tentáculos gruesos y articulados y biomasa que cambia la silueta; Spider-Man con red 3D y una IA que golpea y sale.
+- Magneto sin bloques violetas: líneas y anillos de campo, y núcleo de chatarra compactada; escombros irregulares.
+- IA que rodea obstáculos y no golpea contra paredes.
+- Detalle y pendientes: `docs/CAMBIOS-0.8.md` y `docs/PENDIENTES-0.8.md`.
 
 ## Novedades 0.7
 - Terreno creado por poderes: losas que Hulk levanta al caer y arranca del techo para arrojarlas, muros de chatarra de Magneto. Son obstáculos físicos reales (se pisan, cubren, frenan proyectiles y haces) y se rompen en escombros que quedan durante la ronda.
@@ -52,6 +61,7 @@ Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o 
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.8:** `docs/CAMBIOS-0.8.md`, `docs/PENDIENTES-0.8.md`, grabaciones en `docs/capturas-0.8/`.
 - **0.7:** `docs/CAMBIOS-0.7.md`, `docs/HABILIDADES-0.7.md`, `docs/PENDIENTES-0.7.md`, capturas y grabaciones en `docs/capturas-0.7/`.
 - **0.6:** `docs/CAMBIOS-0.6.md`, `docs/HABILIDADES-0.6.md`, `docs/VFX-0.6.md`, `docs/ESCENARIO-0.6.md`, `docs/POWER-LAB.md`, `docs/LICENCIAS-RECURSOS.md`, `docs/PENDIENTES-0.6.md`.
 - `docs/CAMBIOS-0.5.md`, `docs/HABILIDADES-0.5.md`, `docs/PIPELINE-ANIMACION.md`, `docs/ANIMACIONES-ROSTER.md`, `docs/ANIMACIONES-USADAS.md`.

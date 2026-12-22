@@ -100,13 +100,17 @@ export function limitarArena(l, escenario) {
   }
 }
 
+// 0.8: radio del cuerpo visible para no superponerse (los modelos anchos como Venom o Hulk
+// ocupan más que su cápsula de daño); por defecto un 15 % más que la cápsula.
+export const radioCuerpo = (def) => def.radioCuerpo ?? def.hurtbox.radio * 1.15;
+
 // Empuje entre cuerpos para que no se superpongan (solo si se solapan en altura).
 export function separar(a, b) {
   const altoA = a.def.hurtbox.alto, altoB = b.def.hurtbox.alto;
   if (a.pos.y > b.pos.y + altoB * 0.8 || b.pos.y > a.pos.y + altoA * 0.8) return;
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
   const d = Math.hypot(dx, dz);
-  const min = (a.def.hurtbox.radio + b.def.hurtbox.radio) * 0.92;
+  const min = radioCuerpo(a.def) + radioCuerpo(b.def);
   if (d >= min) return;
   const nx = d > 1e-4 ? dx / d : Math.sin(a.yaw), nz = d > 1e-4 ? dz / d : Math.cos(a.yaw);
   const solape = min - d;
