@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useModeloPersonaje, prepararMallas } from "./cargadorPersonajes.js";
 import * as THREE from "three";
 import { clone as clonarEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { ControladorAnimacion } from "./ControladorAnimacion.js";
@@ -12,30 +12,12 @@ import { desregistrar, registrarModelo } from "../../juego/poderes/render/regist
 // Personaje definitivo (GLB con esqueleto). La simulación manda: el controlador
 // solo elige y escala clips; la posición/orientación vienen de VistaLuchador.
 export function PersonajeGLB({ def, obtener }) {
-  const gltf = useGLTF(def.modelo.url);
+  const gltf = useModeloPersonaje(def.modelo.url);
   const escena = useMemo(() => {
     const c = clonarEsqueleto(gltf.scene);
-    const ocultar = def.sockets?.ocultarMallas ? new RegExp(def.sockets.ocultarMallas, "i") : null;
-    c.traverse((o) => {
-      if (!o.isMesh) return;
-      // Mallas del GLB que no son geometría del personaje (tarjetas de efectos) o armas
-      // que el juego reemplaza por las suyas (katanas/pistolas de Deadpool).
-      if (ocultar && ocultar.test(o.name)) { o.visible = false; return; }
-      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      // Materiales propios por instancia (los efectos de estado los modifican: coraza, furia).
-      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [o.material].flat()) { m.userData.emisivo0 = m.emissive?.clone(); m.userData.intensidad0 = m.emissiveIntensity ?? 1; }
-      // Algunos GLB del roster (Human Torch: cabeza, ojos, pelo) referencian canales UV que la
-      // malla no tiene (texCoord 4) y el shader no compila (la cara desaparecía). Se remapean
-      // al canal 0 si el atributo no existe.
-      const canales = ["uv", "uv1", "uv2", "uv3"];
-      for (const m of [o.material].flat()) for (const k in m) {
-        const t = m[k];
-        if (t?.isTexture && t.channel > 0 && !o.geometry.attributes[canales[t.channel] ?? "_"]) { m[k] = t.clone(); m[k].channel = 0; }
-      }
-    });
+    prepararMallas(c, { ocultar: def.sockets?.ocultarMallas });
     return c;
-  }, [gltf.scene]);
+  }, [gltf.scene, def.sockets?.ocultarMallas]);
   const ctrl = useMemo(() => {
     const c = new ControladorAnimacion(escena, gltf.animations, def.modelo.animaciones);
     c.prepararHuesos(escena);

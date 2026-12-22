@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { cargarConfiguracion } from "../juego/motor/configuracion.js";
 
 // Estado de INTERFAZ únicamente. La lógica del combate vive en la simulación;
 // el bucle publica aquí instantáneas a ~20 Hz y avisos puntuales.
@@ -21,7 +22,7 @@ export const useHud = create((set) => ({
   pantalla: "seleccion",     // "seleccion" | "combate"
   jugador: URLP.get("jugador") ?? "venom",
   rival: URLP.get("rival") ?? "hulk",
-  config: null,              // controles y sensibilidad (persistidos en localStorage)
+  config: cargarConfiguracion(), // se inicializa fuera del render; persistida en localStorage
   punteroBloqueado: false,
   rendimiento: { fps: 0, msSim: 0, llamadas: 0 },
   reloj: 0,

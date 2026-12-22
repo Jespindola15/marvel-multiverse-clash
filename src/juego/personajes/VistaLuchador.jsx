@@ -36,7 +36,7 @@ export function VistaLuchador({ juego, id, def, color }) {
   return (
     <group ref={grupo}>
       {def.modelo?.url && import.meta.env?.VITE_FORMATO_RECURSOS !== "web" ? (
-        <RespaldoModelo respaldo={procedural}><Suspense fallback={procedural}><PersonajeGLB def={def} obtener={obtener} /></Suspense></RespaldoModelo>
+        <RespaldoModelo key={def.modelo.url} respaldo={procedural}><Suspense fallback={procedural}><PersonajeGLB def={def} obtener={obtener} /></Suspense></RespaldoModelo>
       ) : procedural}
     </group>
   );

@@ -21,7 +21,7 @@ import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
 import { AZOTEA_NY } from "../datos/escenarios.js";
 import { useHud } from "../store/gameStore.js";
 import { HUD } from "./HUD.jsx";
-import { useGLTF } from "@react-three/drei";
+import { precargarModeloPersonaje } from "../juego/animaciones/cargadorPersonajes.js";
 import { ROSTER } from "../datos/personajes/roster.js";
 import { CapaComic } from "./CapaComic.jsx";
 import { cargarConfiguracion } from "../juego/motor/configuracion.js";
@@ -34,7 +34,7 @@ export function equiposPara(jugador, rival) {
   const libres = ORDEN_RESERVAS.filter((id) => id !== jugador && id !== rival);
   const a = [jugador, libres[0], libres[2], libres[4]];
   const b = [rival, libres[1], libres[3], libres[5]];
-  for (const id of new Set([...a, ...b])) { const url = ROSTER[id]?.modelo?.url; if (url) useGLTF.preload(url); }
+  for (const id of new Set([...a, ...b])) { const url = ROSTER[id]?.modelo?.url; if (url && import.meta.env?.VITE_FORMATO_RECURSOS !== "web") precargarModeloPersonaje(url); }
   return [{ nombre: "TEAM MULTIVERSE", miembros: a }, { nombre: "TEAM RIVAL", miembros: b }];
 }
 const COLOR_EQUIPO = ["#3fd6ff", "#ff9b3d"];
@@ -44,7 +44,7 @@ function crearContexto(dificultad, config) {
   // Power Lab: 1 contra 1 sin reloj ni relevos, rival controlado por el laboratorio.
   const R = ["relleno", "relleno", "relleno"];
   const equipos = LAB ? [{ nombre: "LAB", miembros: [jugador, ...R] }, { nombre: "OBJETIVO", miembros: [rival, ...R] }] : equiposPara(jugador, rival);
-  if (LAB) for (const id of [jugador, rival]) { const url = ROSTER[id]?.modelo?.url; if (url) useGLTF.preload(url); }
+  if (LAB) for (const id of [jugador, rival]) { const url = ROSTER[id]?.modelo?.url; if (url && import.meta.env?.VITE_FORMATO_RECURSOS !== "web") precargarModeloPersonaje(url); }
   const sim = new Simulacion({ equipos, escenario: AZOTEA_NY, semilla: (Math.random() * 1e9) | 0, saltarIntro: LAB });
   sim.luchadores[0].lockOn = config.lockInicial; // Arena Fighter: mira libre por defecto
   let lab = null;
@@ -132,7 +132,6 @@ export function Juego() {
 
   if (!juego.current) {
     const config = useHud.getState().config ?? cargarConfiguracion();
-    useHud.getState().set({ config });
     juego.current = crearContexto(dificultad, config);
   }
 

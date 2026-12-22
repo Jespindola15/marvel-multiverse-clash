@@ -1,6 +1,7 @@
 import { Component, Suspense, useEffect, useMemo, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, useGLTF } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
+import { useModeloPersonaje, prepararMallas } from "../juego/animaciones/cargadorPersonajes.js";
 import * as THREE from "three";
 import { clone as clonarEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { ROSTER } from "../datos/personajes/roster.js";
@@ -19,11 +20,11 @@ const iniciales = (n) => n.split(/[ -]/).filter(Boolean).map((p) => p[0]).join("
 const estadoDe = (def) => def.jugable ? "completo" : "biblioteca";
 
 // Modelo animado de vitrina: idle en bucle, escala normalizada por los huesos.
-function Vitrina({ url, clip, altura = 1.9, rotacion = 0, lado }) {
-  const gltf = useGLTF(url);
+function Vitrina({ url, clip, altura = 1.9, rotacion = 0, lado, ocultar, onEstado }) {
+  const gltf = useModeloPersonaje(url);
   const { escena, mixer, k } = useMemo(() => {
     const e = clonarEsqueleto(gltf.scene);
-    e.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+    prepararMallas(e, { ocultar, recibirSombras: false });
     const mixer = new THREE.AnimationMixer(e);
     const c = gltf.animations.find((a) => a.name === clip) ?? gltf.animations.find((a) => /idle/i.test(a.name)) ?? gltf.animations[0];
     if (c) mixer.clipAction(c).play();
@@ -34,8 +35,8 @@ function Vitrina({ url, clip, altura = 1.9, rotacion = 0, lado }) {
     e.traverse((o) => { if (o.isBone && /^(head|foot|ball)/i.test(o.name)) { o.getWorldPosition(v); min = Math.min(min, v.y); max = Math.max(max, v.y); } });
     const alto = Number.isFinite(max) ? (max - Math.min(min, 0)) * 1.1 : 2;
     return { escena: e, mixer, k: altura / alto };
-  }, [gltf, clip, altura]);
-  useEffect(() => () => mixer.stopAllAction(), [mixer]);
+  }, [gltf, clip, altura, ocultar]);
+  useEffect(() => { onEstado({ tipo: "listo", url, clips: gltf.animations.length }); return () => mixer.stopAllAction(); }, [mixer, gltf.animations.length, onEstado, url]);
   useFrame((_, dt) => { mixer.update(Math.min(dt, 0.05)); escena.rotation.y = rotacion + Math.sin(performance.now() / 2600) * 0.35 + (lado ? -0.35 : 0.35); });
   return <primitive object={escena} scale={k} />;
 }
@@ -43,31 +44,41 @@ function Vitrina({ url, clip, altura = 1.9, rotacion = 0, lado }) {
 class Respaldo extends Component {
   state = { fallo: false };
   static getDerivedStateFromError() { return { fallo: true }; }
+  componentDidCatch(error) { this.props.onEstado({ tipo: "error", url: this.props.url, mensaje: error?.message ?? String(error) }); }
   render() { return this.state.fallo ? <mesh position={[0, 1, 0]}><capsuleGeometry args={[0.4, 1.2, 6, 12]} /><meshStandardMaterial color="#444b58" /></mesh> : this.props.children; }
 }
 
 function Escenario3D({ def, lado }) {
   const url = def.modelo?.url ?? def.biblioteca;
   const formatoWeb = import.meta.env?.VITE_FORMATO_RECURSOS === "web";
-  return (
+  const [estado, setEstado] = useState(null);
+  const estadoVisible = estado?.url === url ? estado : null;
+  return (<>
     <Canvas camera={{ position: [0, 1.25, 4.2], fov: 32 }} dpr={[1, 1.5]} shadows gl={{ antialias: true }}
       onCreated={({ gl, camera }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; camera.lookAt(0, 1.0, 0); }}>
       <hemisphereLight args={["#cfe0ff", "#2a2230", 1.1]} />
       <directionalLight position={[2.5, 4, 3]} intensity={2.6} castShadow />
       <directionalLight position={[-3, 2, -2]} intensity={1.4} color={def.seleccion?.color ?? "#9ab"} />
       <mesh rotation-x={-Math.PI / 2} receiveShadow><circleGeometry args={[1.6, 48]} /><meshStandardMaterial color="#1b1f27" roughness={0.9} /></mesh>
-      <Suspense fallback={null}><Environment preset="city" environmentIntensity={0.45} /></Suspense>
+      <Environment resolution={128} frames={1} environmentIntensity={0.65}>
+        <Lightformer intensity={1.8} color="#c8dfff" position={[0, 2, 4]} scale={[4, 3, 1]} />
+        <Lightformer intensity={1.2} color="#ffffff" position={[-3, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[2, 5, 1]} />
+        <Lightformer intensity={0.8} color={def.seleccion?.color ?? "#b5cfff"} position={[0, 3, -3]} rotation={[0, Math.PI, 0]} scale={[3, 3, 1]} />
+      </Environment>
       {url && !formatoWeb ? (
-        <Respaldo key={url}>
+        <Respaldo key={url} url={url} onEstado={setEstado}>
           <Suspense fallback={null}>
-            <Vitrina url={url} clip={def.modelo?.animaciones?.idle ?? "MMC_idle"} altura={def.apariencia?.altura ?? 1.9} rotacion={def.modelo?.rotacionY ?? 0} lado={lado} />
+            <Vitrina url={url} clip={def.modelo?.animaciones?.idle ?? "MMC_idle"} altura={def.apariencia?.altura ?? 1.9} rotacion={def.modelo?.rotacionY ?? 0} lado={lado} ocultar={def.sockets?.ocultarMallas} onEstado={setEstado} />
           </Suspense>
         </Respaldo>
       ) : (
         <mesh position={[0, 1, 0]}><capsuleGeometry args={[0.4, 1.2, 6, 12]} /><meshStandardMaterial color={def.apariencia?.cuerpo ?? "#555"} /></mesh>
       )}
     </Canvas>
-  );
+    <div className={`estado-modelo ${estadoVisible?.tipo === "error" ? "error" : ""}`} role="status" title={estadoVisible?.mensaje ?? url}>
+      {formatoWeb ? "Vista de prueba web" : !url ? "Sin modelo 3D" : estadoVisible?.tipo === "listo" ? `Modelo 3D · ${estadoVisible.clips} animaciones` : estadoVisible?.tipo === "error" ? "Error de carga del modelo (ver consola)" : "Cargando modelo 3D…"}
+    </div>
+  </>);
 }
 
 function Ficha({ def, titulo, lado }) {

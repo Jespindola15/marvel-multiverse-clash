@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Grid, OrbitControls, useGLTF } from "@react-three/drei";
+import { Grid, OrbitControls } from "@react-three/drei";
+import { useModeloPersonaje, prepararMallas } from "../juego/animaciones/cargadorPersonajes.js";
 import * as THREE from "three";
 import { clone as clonarEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { analizarImpactos } from "../juego/animaciones/analisisImpactos.js";
@@ -20,10 +21,10 @@ const FPS = 30;
 const CLAVE_IMPACTOS = "mmc.studio.impactos.v1";
 
 function useModelo(url) {
-  const gltf = useGLTF(url);
+  const gltf = useModeloPersonaje(url);
   return useMemo(() => {
     const escena = clonarEsqueleto(gltf.scene);
-    escena.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+    prepararMallas(escena);
     const mixer = new THREE.AnimationMixer(escena);
     const huesos = []; escena.traverse((o) => o.isBone && huesos.push(o));
     // Escala normalizada a 1,9 m (cada exportación usa unidades distintas).
@@ -102,6 +103,7 @@ export function AnimationStudio() {
   };
   const elegirA = (n) => { setClipA(n); tocar(mA, n, accA); setDef(null); const c = mA?.clips.find((x) => x.name === n); setImpactos(c ? analizarImpactos(mA.escena, c) : null); };
   const elegirB = (n) => { setClipB(n); tocar(mB ?? mA, n, accB); };
+  const alListoB = useCallback((m) => { setMB(m); if (clipB) tocar(m, clipB, accB); }, [clipB]);
   useEffect(() => { if (mA && !clipA) elegirA(mA.clips.find((c) => /idle/i.test(c.name))?.name ?? mA.clips[0]?.name); }, [mA]);
   useEffect(() => { const id = setInterval(() => accA.current && setT(accA.current.time), 60); return () => clearInterval(id); }, []);
   useEffect(() => { window.__studio = { mA, mB, elegirA, elegirB, ctl: ctl.current, manifiesto, analizarDeformaciones }; });
@@ -160,7 +162,7 @@ export function AnimationStudio() {
           <directionalLight position={[-4, 3, -3]} intensity={1.0} color="#8fb0ff" />
           <Grid args={[20, 20]} cellColor="#2a3448" sectionColor="#3e5072" fadeDistance={25} infiniteGrid />
           <Suspense fallback={null}><Actor key={urlA} url={urlA} x={idB || clipB ? -0.9 : 0} ctl={ctl} onListo={setMA} /></Suspense>
-          {(urlB || clipB) && <Suspense fallback={null}><Actor key={`b-${urlB ?? urlA}`} url={urlB ?? urlA} x={0.9} ctl={ctl} onListo={(m) => { setMB(m); if (clipB) tocar(m, clipB, accB); }} /></Suspense>}
+          {(urlB || clipB) && <Suspense fallback={null}><Actor key={`b-${urlB ?? urlA}`} url={urlB ?? urlA} x={0.9} ctl={ctl} onListo={alListoB} /></Suspense>}
           <OrbitControls target={[0, 1.0, 0]} makeDefault />
         </Canvas>
         {!mA && <div className="studio-cargando">Cargando {idA}…</div>}
