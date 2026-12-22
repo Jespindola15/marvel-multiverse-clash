@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // IRON MAN (0.6) — armadura tecnológica (modelo Endgame / Mark 85 de Marvel Rivals).
 // Emisores en palmas, reactor del pecho y botas (sockets medidos sobre el esqueleto).
@@ -90,6 +91,21 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("XL1", "contra", { nombre: "Patada propulsada", ranura: "patadaPropulsada", vel: 1.1, t: 0.3, socket: "pieD", dano: 56, golpe: { clase: "propulsor" } }),
+  mov("XH1", "ascendente", { nombre: "Uppercut propulsado", ranura: "golpeAscendente", vel: 1.1, t: 0.3, socket: "manoD", dano: 58, golpe: { clase: "propulsor" } }),
+  mov("BH1", "fuerte", { nombre: "Sobrecarga corta", ranura: "sobrecarga", vel: 1.0, t: 0.42, socket: "pecho", dano: 60, radio: 1.4, golpe: { clase: "repulsor", alto: 1.2 } }),
+  mov("LH2", "medio", { nombre: "Directo blindado", ranura: "p_cross", vel: 1.2, socket: "manoD", dano: 50, siguiente: { L: "L3" } }),
+));
+ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Ráfaga en retirada", anim: C("rafagaRepulsores", 0, 0.9, 1.2), duracion: segundosAFrames(0.9, 1.2), movil: 1.0,
+  proyectiles: [repulsor(12, "manoD"), repulsor(22, "manoI"), repulsor(32, "manoD")], siguiente: { L: "L2" } };
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+
 export default {
   id: "ironman",
   nombre: "IRON MAN",
@@ -121,6 +137,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Repulsores alternando palmas (desde la palma que dispara); 3.º golpe: puño propulsado.",

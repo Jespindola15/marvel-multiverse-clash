@@ -1,4 +1,5 @@
 import { ataque, duracionSecuencia, golpe, golpeEn, segundosAFrames, ventanaAnim as V } from "./utilidades.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // VENOM — primer personaje con modelo definitivo (GLB con esqueleto y 190 clips).
 // Toda la frame data se deriva de las ventanas de animación y de los instantes de
@@ -46,10 +47,10 @@ const ataques = {
     nombre: "Garra extendida", anim: A2, duracion: A2.frames, movil: 0.35,
     avance: [{ desde: 3, hasta: 11, vel: 6 }],
     golpes: [golpeEn(A2, 0.18, 3, { adelante: 1.6, alto: 1.4, radio: 0.6, dano: 55, hitstun: 22, blockstun: 13, empuje: { h: 2, v: 0 }, hitstop: 6 })],
-    siguiente: { L: "L3", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "G", "esquiva"],
+    siguiente: { L: "L3", H: "LH2" }, cancelaEn: ["S", "A", "M", "U", "G", "esquiva"],
   }),
   // Lanzador: el tercer golpe levanta al rival (salto = persecución aérea).
-  L3: ataque("L3", {
+  L5: ataque("L5", {
     nombre: "Ráfaga simbionte", anim: A3, duracion: A3.frames, movil: 0.2,
     avance: [{ desde: 4, hasta: 24, vel: 2.5 }],
     golpes: [
@@ -73,7 +74,7 @@ const ataques = {
   AL2: ataque("AL2", {
     nombre: "Garra aérea", anim: AIRE2, aereo: true, duracion: AIRE2.frames,
     golpes: [golpeEn(AIRE2, 0.18, 3, { adelante: 1.5, alto: 1.2, radio: 0.7, dano: 45, hitstun: 26, blockstun: 11, empuje: { h: 1, v: 5.2 }, hitstop: 6 })],
-    siguiente: { H: "AH1" }, cancelaEn: ["S", "M", "salto"],
+    siguiente: { L: "AL3", H: "AH1" }, cancelaEn: ["S", "M", "salto"],
   }),
   // Ataque descendente (remate aéreo).
   AH1: ataque("AH1", {
@@ -134,6 +135,28 @@ const ataques = {
       golpe: golpe(0, 0, { dano: 90, hitstun: 50, blockstun: 24, chip: 0.25, empuje: { h: 10, v: 8 }, lanza: true, derriba: true, hitstop: 12, clase: "simbionte" }) }],
   }),
 };
+
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Bestia simbionte: zarpazos agachados de gran arco, mordida, azote con ambos brazos,
+// embestida a ras del suelo, salto bestial, golpes de oso y de simio (mocap CMU), y los
+// tentáculos del modelo. Cada tramo de la cadena tiene un remate distinto con H.
+const mov = crearMovimientos("venom");
+const mv = (clip, desde, hasta, vel = 1) => V(clip, desde, hasta, vel);
+Object.assign(ataques, juntar(
+  mov("L3", "medio", { nombre: "Zarpazo bestial", ranura: "zarpazoBestialD", vel: 1.15, t: 0.26, socket: "manoD", dano: 52, siguiente: { L: "L4", H: "LH3" } }),
+  mov("L4", "medio", { nombre: "Contrazarpazo", ranura: "zarpazoBestialI", vel: 1.2, t: 0.26, socket: "manoI", dano: 54, siguiente: { L: "L5", H: "LH4" } }),
+  mov("LH2", "fuerte", { nombre: "Mordida", ranura: "mordida", vel: 1.0, t: 0.27, socket: "cabeza", dano: 68, golpe: { adelante: 1.2, alto: 1.7 } }),
+  mov("LH3", "barrido", { nombre: "Azote doble", ranura: "azoteDoble", vel: 1.05, t: 0.38, socket: "manoD", dano: 66, radio: 0.95 }),
+  mov("LH4", "fuerte", { nombre: "Martillazo simbionte", ranura: "p_martillazo", vel: 1.1, socket: "manoI", dano: 74 }),
+  mov("CL1", "carrera", { nombre: "Embestida a ras del suelo", ranura: "embestidaAgachada", vel: 1.0, t: 0.4, socket: "manoD", dano: 60, siguiente: { L: "L3" } }),
+  mov("CH1", "barrido", { nombre: "Salto bestial", ranura: "saltoBestial", vel: 1.0, t: 0.62, socket: "manoD", dano: 70, radio: 1.0, avance: [{ desde: 8, hasta: 36, vel: 8.5 }] }),
+  mov("XL1", "contra", { nombre: "Zarpazo de oso", ranura: "c_oso", vel: 1.4, socket: "manoD", dano: 58 }),
+  mov("XH1", "ascendente", { nombre: "Latigazo de tentáculos", anim: mv("103511_Attack03", 0.35, 0.85, 1.0), t: 0.45, socket: "manoD", dano: 56, golpe: { clase: "tentaculo" } }),
+  mov("BL1", "barrido", { nombre: "Garra de simio", ranura: "c_mono", vel: 1.4, socket: "manoI", dano: 46 }),
+  mov("BH1", "fuerte", { nombre: "Volado simbionte", ranura: "p_volado", vel: 1.1, socket: "manoD", dano: 62 }),
+  mov("AL3", "aereo", { nombre: "Zarpazo aéreo", ranura: "zarpazoBestialI", vel: 1.25, t: 0.26, socket: "manoI", dano: 48, empuje: { h: 5, v: -3 }, derriba: true }),
+  mov("AP1", "aereo", { nombre: "Tentáculo de persecución", anim: mv("103551_Fire_R", 0, 0.3, 0.8), t: 0.15, socket: "manoD", dano: 28, avance3D: true, avance: [{ desde: 3, hasta: 14, vel: 15 }], golpe: { clase: "tentaculo" }, siguiente: { L: "AL1" } }),
+));
 
 export default {
   id: "venom",
@@ -201,9 +224,11 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
     aire: { L: "AL1", H: "AH1", A: "A1", M: "M1", G: "G1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
+    persecucion: { L: "AP1" }, descenso: { L: "AH1", H: "AH1" },
   },
   habilidades: {
-    L: "Garras y extremidades simbiontes (cadena de 3; el último golpe lanza).",
+    L: "Cadena de 5 (zarpazo, garra, zarpazos bestiales, ráfaga lanzadora) con remates propios; en carrera, embestida a ras del suelo; tras esquivar, zarpazo de oso; hacia atrás, garra de simio; en el aire, 3 golpes, persecución con tentáculo y caída frenética.",
     H: "Tentáculo direccional: atrae al rival hacia Venom.",
     S: "Salto depredador hacia la mira con impacto descendente.",
     A: "Abanico de tentáculos que atrapa y ralentiza.",
@@ -214,8 +239,9 @@ export default {
   seleccion: { rol: "Asaltante · presión y movilidad", estadisticas: { vida: 4, poder: 4, velocidad: 4, alcance: 3, dificultad: 3 }, color: "#d8e2ff" },
   ia: {
     estilo: "rushdown", rangoPreferido: [1.8, 3.4], agresividad: 0.8,
+    tactica: { distancia: 3.4, presion: [80, 160], acecho: [20, 55], entradas: ["carrera", "salto", "habilidad", "dash"], salidas: ["esquiva", "lateral"], vertical: 0.3 },
     reaccion: 15, probBloqueo: 0.45, probEsquiva: 0.3, probSalto: 0.2,
-    combos: [["L", "L", "L", "salto", "L", "L", "H"], ["H", "L", "L", "L"], ["L", "L", "G"]],
+    combos: [["L", "L", "L", "L", "L", "salto", "L", "L", "L", "H"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "L", "L", "L", "H"], ["H", "L", "L", "L"], ["L", "L", "G"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "H", rango: [2, 7], prob: 0.8, siRivalVuela: true }, { boton: "S", rango: [4, 13], prob: 0.6, siRivalVuela: true },

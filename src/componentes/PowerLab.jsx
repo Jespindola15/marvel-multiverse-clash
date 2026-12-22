@@ -50,7 +50,7 @@ export function PanelLab({ juego }) {
   const ce = a ? clipEnFrame(a, l.f) : null;
   return (
     <aside className="power-lab">
-      <h2>POWER LAB <small>0.8</small></h2>
+      <h2>POWER LAB · ESTUDIO DE MOVIMIENTOS <small>0.9</small></h2>
       <div className="fila">
         <label>Personaje <select value={jugador} onChange={(e) => useHud.getState().set({ jugador: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>
         <label>Rival <select value={rival} onChange={(e) => useHud.getState().set({ rival: e.target.value })}>{PERSONAJES.map((p) => <option key={p} value={p}>{ROSTER[p].nombre}</option>)}</select></label>
@@ -70,13 +70,21 @@ export function PanelLab({ juego }) {
           <label key={k} className="check"><input type="checkbox" checked={!!lab[k]} onChange={(e) => { cambiar(k, e.target.checked); if (k === "hitboxes") J.depuracionLab = e.target.checked; }} /> {t}</label>
         ))}
       </div>
+      <div className="fila">
+        <label>Filtro <select value={lab.filtro ?? "todos"} onChange={(e) => cambiar("filtro", e.target.value)}>
+          {["todos", ...GRUPOS.map((g) => g[0])].map((g) => <option key={g} value={g}>{g === "todos" ? `Todos (${ataques.length})` : `${g} (${ataques.filter((x) => grupoDe(def, x) === g).length})`}</option>)}
+        </select></label>
+        <label>Combo <input className="combo" placeholder="L L L H  ·  carrera:L  ·  salto L L" value={lab.comboTexto ?? ""} onChange={(e) => cambiar("comboTexto", e.target.value)} /></label>
+        <button onClick={() => probarCombo(J, lab.comboTexto ?? "")}>▶ Probar combo</button>
+      </div>
       <div className="habilidades">
-        {ataques.map((x) => (
-          <button key={x.id} className={atk === x.id ? "on" : ""} title={x.nombre} onClick={() => ejecutar(x.id)}>
+        {ataques.filter((x) => (lab.filtro ?? "todos") === "todos" || grupoDe(def, x) === lab.filtro).map((x) => (
+          <button key={x.id} className={atk === x.id ? "on" : ""} title={`${x.nombre} · ${grupoDe(def, x)}${x.tipoMovimiento ? " · " + x.tipoMovimiento : ""}`} onClick={() => ejecutar(x.id)}>
             <b>{x.id}</b><span>{x.nombre}</span>
           </button>
         ))}
       </div>
+      {lab.combo && <div className="estado">combo: {lab.combo.pasos.map((p, i) => <b key={i} style={{ opacity: i < lab.combo.i ? 0.45 : 1 }}>{p} </b>)} · conectados {lab.combo.conectados}</div>}
       <div className="estado">
         {a ? <>
           <div><b>{a.id}</b> · {a.nombre}</div>
@@ -98,6 +106,52 @@ export function PanelLab({ juego }) {
       </div>}
     </aside>
   );
+}
+
+// 0.9 · grupos del estudio de movimientos: por contexto de inicio y por tipo.
+const GRUPOS = [["cadena"], ["remates"], ["carrera"], ["contraataque"], ["atrás"], ["aéreos"], ["habilidades"], ["otros"]];
+function grupoDe(def, a) {
+  const I = def.inicio ?? {};
+  const en = (ctx) => Object.values(I[ctx] ?? {}).includes(a.id);
+  if (en("carrera")) return "carrera";
+  if (en("contra")) return "contraataque";
+  if (en("atras")) return "atrás";
+  if (a.aereo || en("aire") || en("persecucion") || en("descenso") || /^A[LHRP]\d/.test(a.id)) return "aéreos";
+  if (/^L\d$/.test(a.id)) return "cadena";
+  if (/^LH\d$/.test(a.id)) return "remates";
+  if (a.cooldown || a.definitivo || /^(S|A|M|G|H)1/.test(a.id) || a.id === "DEF") return "habilidades";
+  return "otros";
+}
+
+// Prueba de combos: la secuencia se escribe como botones («L L L H»), con contexto
+// opcional («carrera:L», «contra:L», «atras:H») y «salto» para la persecución. Se ejecuta
+// por la simulación real (buffer de entrada + cancelaciones), como si se jugara.
+function probarCombo(J, texto) {
+  const pasos = texto.trim().split(/\s+/).filter(Boolean);
+  if (!pasos.length) return;
+  J.lab.combo = { pasos, i: 0, espera: 0, conectados: 0 };
+}
+export function entradaCombo(J, sim, base) {
+  const c = J.lab?.combo;
+  if (!c) return base;
+  const yo = sim.luchador("0:0"), obj = sim.luchador("1:0");
+  if (!yo) return base;
+  if (c.i >= c.pasos.length) { if (yo.estado !== "ataque") J.lab.combo = null; return base; }
+  const e = { ...base };
+  const paso = c.pasos[c.i];
+  const [ctx, boton] = paso.includes(":") ? paso.split(":") : [null, paso];
+  const hacia = () => { const dx = obj.pos.x - yo.pos.x, dz = obj.pos.z - yo.pos.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d }; };
+  c.espera++;
+  const listo = yo.estado !== "ataque" || (yo.conectado && yo.f >= (yo.ataque?.golpes?.[0]?.hasta ?? 1)) || (yo.ataque && yo.f > yo.ataque.finActivo);
+  if (ctx === "carrera" && c.espera < 26) { const h = hacia(); e.mx = h.x; e.mz = h.z; e.correr = true; return e; }
+  if (ctx === "atras") { const h = hacia(); e.mx = -h.x; e.mz = -h.z; }
+  if (ctx === "contra" && c.espera === 1) { const h = hacia(); e.mx = h.z; e.mz = -h.x; e.esquiva = true; return e; }
+  if (ctx === "contra" && c.espera < 12) return e;
+  if (!listo && c.espera < 90) return e;
+  if (yo.conectado) c.conectados++;
+  if (boton === "salto") e.salto = true; else e[boton] = true;
+  c.i++; c.espera = 0;
+  return e;
 }
 
 // Campos ajustables: golpes (daño, radio, empuje, hitstun) y acciones/proyectiles (velocidades, alcances).

@@ -4,6 +4,8 @@ import { crearRng, distXZ } from "../motor/vec.js";
 import { controladosPor } from "../mecanicas/objetos.js";
 import { puntoDentroObstaculo } from "../fisicas/fisica.js";
 
+const THREE_CLAMP = (v, a, b) => Math.max(a, Math.min(b, v));
+
 const DIFICULTAD = {
   facil: { reaccion: 1.6, precision: 0.55, agresividad: 0.6 },
   normal: { reaccion: 1.0, precision: 0.8, agresividad: 1.0 },
@@ -84,6 +86,7 @@ export class IACpu {
     const op = sim.objetivoDe(yo);
     if (!op || sim.fase !== "combate" || yo.hp <= 0) return e;
     const ia = yo.def.ia;
+    this.simActual = sim;
     const visto = this.percibir(op);
     const dist = distXZ(yo.pos, op.pos);
     const dist3 = Math.hypot(yo.pos.x - op.pos.x, yo.pos.y - op.pos.y, yo.pos.z - op.pos.z);
@@ -104,6 +107,9 @@ export class IACpu {
 
     // 2) Continuar un combo en curso.
     if (this.combo) {
+      // 0.9: durante el combo sigue desplazándose en diagonal alrededor del rival (los
+      // golpes que lo permiten se mueven con el luchador: la pelea cambia de sitio).
+      if (yo.estado === E.ATAQUE && yo.ataque?.movil > 0) { this.lateral(e, yo, op, 0.7); if (dist > (ia.alcance ?? 2.4) * 0.8) this.hacia(e, yo, op, 0.8); }
       if (this.continuarCombo(e, yo, op, dist3)) { this.intencion = "combo"; return e; }
       this.combo = null;
     }
@@ -125,7 +131,10 @@ export class IACpu {
     if (amenaza && this.usarHabilidad(e, sim, yo, op, dist, { amenaza: true })) { this.intencion = "defensa especial"; return e; }
     if (amenaza) {
       const tirada = r();
-      if (tirada < ia.probBloqueo * this.cfg.precision && yo.enSuelo) {
+      // 0.9: los estilos móviles cambian parte de los bloqueos por esquivas laterales
+      // (moverse en lugar de quedarse plantado cubriéndose).
+      const movil = ia.tactica && (ia.tactica.vertical ?? 0) >= 0.25 && r() < 0.5;
+      if (!movil && tirada < ia.probBloqueo * this.cfg.precision && yo.enSuelo) {
         this.defensa = amenaza.frames;
         e.bloqueo = true; this.intencion = "bloquear";
         return e;
@@ -222,7 +231,12 @@ export class IACpu {
     // En el suelo: despegar si el rival es de cuerpo a cuerpo y está cerca o tras saltar.
     if (!yo.enSuelo && yo.saltosUsados >= yo.def.movilidad.saltos && yo.combustible > 120 && yo.estado !== E.ATAQUE) { e.salto = true; this.intencion = "despegue"; return; }
     if (rivalCuerpoACuerpo && dist < 7 && yo.enSuelo && yo.combustible > 200 && r() < 0.04) { e.salto = true; this.intencion = "saltar para volar"; return; }
-    if (dist < min) { this.hacia(e, yo, op, -1); this.lateral(e, yo, op, 0.4); this.intencion = "abrir distancia"; if (dist < 2.5 && r() < 0.06) e.esquiva = true; }
+    if (dist < min) {
+      this.hacia(e, yo, op, -1); this.lateral(e, yo, op, 0.4); this.intencion = "abrir distancia";
+      if (dist < 2.5 && r() < 0.06) e.esquiva = true;
+      else if (this.tDecision === 0 && yo.def.inicio.atras && r() < 0.3) { e.L = true; this.tDecision = 14; this.intencion = "retirada disparando"; }
+      if ((yo.trasEsquiva ?? 0) > 0 && dist < 3 && yo.def.inicio.contra) { e.L = true; this.intencion = "repulsión"; }
+    }
     else if (dist > max) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
     else { this.lateral(e, yo, op, 0.8); this.intencion = "rodear"; }
     if (this.tDecision === 0) {
@@ -257,7 +271,13 @@ export class IACpu {
 
   iniciarCombo(e, ia, castigo = false) {
     const opciones = ia.combos.filter((c) => c[0] !== "S" || this.yo.energia >= 20);
-    let seq = opciones[Math.floor(this.rng() * opciones.length)] ?? ["L"];
+    // 0.9: memoria de los últimos combos: los usados hace poco pesan menos (no repite).
+    this.recientes ??= [];
+    const peso = (c) => { const k = this.recientes.indexOf(c.join(",")); return k < 0 ? 1 : 0.15 + 0.2 * k; };
+    let total = opciones.reduce((a, c) => a + peso(c), 0), x = this.rng() * total;
+    let seq = opciones[0] ?? ["L"];
+    for (const c of opciones) { x -= peso(c); if (x <= 0) { seq = c; break; } }
+    this.recientes.unshift(seq.join(",")); if (this.recientes.length > 3) this.recientes.pop();
     if (castigo) seq = ia.combos[0];
     if (this.bloqueosRecibidos >= 2 && this.rng() < 0.5) { seq = ["G"]; this.bloqueosRecibidos = 0; }
     this.combo = { seq, i: 1, espera: 0 };
@@ -299,63 +319,154 @@ export class IACpu {
     e.mx += (dx / d) * escala; e.mz += (dz / d) * escala;
   }
 
+  // ------------------------------------------------------------------ 0.9 · neutral táctico
+  // Ciclo de combate por fases para los luchadores de cuerpo a cuerpo:
+  //   ACECHO   rodea al rival a su distancia preferida, cambia de lado, amaga entradas.
+  //   ENTRADA  elige cómo entrar (carrera + ataque en carrera, salto, dash con
+  //            contraataque, habilidad de acercamiento o caminando) sin repetir la última.
+  //   PRESIÓN  combos (elegidos con memoria para no repetir la misma secuencia) moviéndose
+  //            entre ellos; dura un tiempo propio del personaje.
+  //   SALIDA   se va: esquiva en diagonal, salto atrás o carrera lateral, y vuelve a acechar.
+  // Así la pelea cambia de sitio todo el tiempo en lugar de quedarse pegada intercambiando.
+  tactica(ia) {
+    const t = ia.tactica ?? {};
+    return {
+      distancia: t.distancia ?? (ia.rangoPreferido?.[1] ?? 4) * 0.9,
+      presion: t.presion ?? [60, 130], acecho: t.acecho ?? [30, 80],
+      entradas: t.entradas ?? ["carrera", "dash", "caminar", "salto"],
+      salidas: t.salidas ?? ["esquiva", "lateral", "saltoAtras"],
+      vertical: t.vertical ?? 0.25,
+    };
+  }
+
+  entrarFase(fase, T) {
+    const r = this.rng;
+    this.fase = fase; this.tFase = 0;
+    if (fase === "acecho") this.durFase = T.acecho[0] + Math.floor(r() * (T.acecho[1] - T.acecho[0]));
+    if (fase === "presion") { this.durFase = T.presion[0] + Math.floor(r() * (T.presion[1] - T.presion[0])); this.golpesRecibidosPresion = 0; }
+    if (fase === "entrada") {
+      const opciones = T.entradas.filter((o) => o !== this.ultimaEntrada);
+      this.entrada = opciones[Math.floor(r() * opciones.length)] ?? "caminar";
+      this.ultimaEntrada = this.entrada; this.durFase = 110;
+    }
+    if (fase === "salida") {
+      const opciones = T.salidas.filter((o) => o !== this.ultimaSalida);
+      this.salida = opciones[Math.floor(r() * opciones.length)] ?? "lateral";
+      this.ultimaSalida = this.salida; this.durFase = 24 + Math.floor(r() * 20);
+    }
+  }
+
   neutralRushdown(e, yo, op, dist, ia) {
     const r = this.rng;
-    const [min, max] = ia.rangoPreferido;
-    const agres = ia.agresividad * this.cfg.agresividad;
+    const T = this.tactica(ia);
+    const alc = ia.alcance ?? 2.4;
     const dy = op.pos.y - yo.pos.y;
-    // 0.6: contra voladores — saltar para disputar el aire en vez de rodear por debajo.
+    if (!this.fase) this.entrarFase("acecho", T);
+    this.tFase++;
+    // Golpes recibidos durante la presión: si lo castigan, se va.
+    if (yo.estado === E.GOLPEADO && yo.f === 1) this.golpesRecibidosPresion = (this.golpesRecibidosPresion ?? 0) + 1;
+
+    // Contra voladores — disputar el aire.
     if (yo.enSuelo && dy > 2.2 && dist < 9 && this.tDecision === 0 && r() < 0.5) { e.salto = true; this.tDecision = 18; this.intencion = "saltar al volador"; return; }
     if (!yo.enSuelo) {
-      // Aproximación aérea: dash de persecución y ataque.
       this.hacia(e, yo, op, 1);
-      if (!yo.enSuelo && dy > 1.2 && yo.saltosUsados < yo.def.movilidad.saltos && yo.vel.y < 2) e.salto = true;
-      if (dist < 2.2 && Math.abs(dy) < 1.8) { this.iniciarCombo(e, { combos: [["L", "L", "H"]] }); this.intencion = "ataque aéreo"; }
+      if (dy > 1.2 && yo.saltosUsados < yo.def.movilidad.saltos && yo.vel.y < 2) e.salto = true;
+      if (dist < 2.2 && Math.abs(dy) < 1.8) { this.iniciarCombo(e, { combos: [["L", "L", "L"], ["L", "L", "H"]] }); this.intencion = "ataque aéreo"; }
+      else if (dist < 3 && dy < -1.2 && yo.def.inicio.descenso && r() < 0.25) { e.descender = true; e.L = true; this.intencion = "remate en picada"; }
       else if (dist > 6 && yo.def.movilidad.balanceo && yo.saltosUsados >= yo.def.movilidad.saltos && yo.balanceos < yo.def.movilidad.balanceo.max && yo.vel.y < 1 && r() < 0.12) { e.salto = true; this.intencion = "balanceo"; }
       else if (dist > 4 && yo.dashesAereos < yo.def.movilidad.dashAereo.maxPorSalto && r() < 0.08) { e.mx = 0; e.mz = 0; e.esquiva = true; this.intencion = "persecución"; }
       return;
     }
-    if (!op.enSuelo && dist < 2.4 && op.pos.y > 0.6 && r() < 0.3) { e.H = true; this.intencion = "antiaéreo"; return; }
-    if (dist > max) {
-      this.hacia(e, yo, op, 1);
-      e.correr = dist > 6;
-      if (this.tDecision === 0) {
-        this.tDecision = 30;
-        const t = r();
-        if (t < ia.probSalto) { e.salto = true; this.intencion = "salto de entrada"; }
-        else if (t < ia.probSalto + 0.2 && dist < 7) { e.esquiva = true; this.intencion = "dash de entrada"; }
-        else if (!ia.habilidades && yo.energia >= 20 && dist > 5 && t > 0.85) { e.S = true; this.intencion = "telaraña"; }
-        else if (!ia.habilidades && yo.energia >= 15 && dist > 4.5 && dist < 11 && t > 0.6) { e.M = true; this.intencion = "impulso"; }
-        else this.intencion = "acercarse";
+    if (!op.enSuelo && dist < 2.4 && op.pos.y > 0.6 && r() < 0.3) { this.atrasDe(e, yo, op); e.H = true; this.intencion = "antiaéreo"; return; }
+
+    switch (this.fase) {
+      case "acecho": {
+        // Distancia preferida ± 0,7 m, rodeando; cambia de sentido a veces y amaga.
+        const err = dist - T.distancia;
+        this.lateral(e, yo, op, 0.85);
+        if (Math.abs(err) > 0.7) this.hacia(e, yo, op, THREE_CLAMP(err * 0.6, -1, 1));
+        if (err < -T.distancia * 0.4) e.correr = true;   // demasiado cerca: se abre corriendo
+        if (this.tDecision === 0) {
+          this.tDecision = 12 + Math.floor(r() * 20);
+          const t = r();
+          if (t < 0.12) { this.strafe *= -1; this.intencion = "cambiar de lado"; }
+          else if (t < 0.22) { this.hacia(e, yo, op, 1); e.mx *= 1.4; e.mz *= 1.4; this.intencion = "amago"; }
+          else if (t < 0.28 && dist < alc + 0.8) { this.defensa = 10 + Math.floor(r() * 10); this.intencion = "guardia"; }
+          else if (t < 0.28 + T.vertical * 0.25) { e.salto = true; this.intencion = "salto de reposicionamiento"; }
+          else this.intencion = "acechar";
+        }
+        if (dist < alc * 0.75 && r() < 0.15) { this.entrarFase("presion", T); }
+        else if (this.tFase > this.durFase) this.entrarFase("entrada", T);
+        return;
       }
-      return;
-    }
-    // 0.8 · acróbata (Spider-Man): golpea y sale. No se queda intercambiando golpes con un
-    // peso pesado: ante su ataque o tras su propio combo se aleja con una esquiva en diagonal y
-    // vuelve a entrar con telarañas o con un salto.
-    if (ia.estilo === "acrobata" && dist < (ia.alcance ?? 2.4) + 0.4 && this.tDecision === 0) {
-      const amenaza = op.estado === E.ATAQUE && op.f <= (op.ataque?.golpes?.[0]?.desde ?? 6);
-      if ((amenaza && r() < 0.55) || (op.peso ?? op.def.movilidad.peso) > 1.1 && r() < 0.18) {
+      case "entrada": {
+        if (this.tFase > this.durFase) { this.entrarFase("acecho", T); return; }
+        const en = this.entrada;
+        if (en === "habilidad") {
+          if (this.cooldownEspecial === 0 && this.usarHabilidad(e, this.simActual, yo, op, dist)) { this.entrarFase("presion", T); return; }
+          this.entrada = "carrera";
+        }
+        if (en === "carrera") {
+          this.hacia(e, yo, op, 1); e.correr = true; this.intencion = "entrar corriendo";
+          if (dist < alc + 1.4 && yo.estado === E.CORRER) { e.L = r() < 0.7; e.H = !e.L; this.combo = { seq: [e.L ? "L" : "H", "L", "L"], i: 1, espera: 0 }; this.entrarFase("presion", T); }
+          return;
+        }
+        if (en === "dash") {
+          this.hacia(e, yo, op, 0.8); this.lateral(e, yo, op, 0.6); this.intencion = "dash de entrada";
+          if (dist < 5 && this.tDecision === 0) { e.esquiva = true; this.tDecision = 10; this.trasDash = 18; }
+          if (this.trasDash > 0 && --this.trasDash < 8 && dist < alc + 1.2) { e.L = true; this.combo = { seq: ["L", "L", "L"], i: 1, espera: 0 }; this.trasDash = 0; this.entrarFase("presion", T); }
+          return;
+        }
+        if (en === "salto") {
+          this.hacia(e, yo, op, 1); this.intencion = "entrar saltando";
+          if (dist < 6.5) { e.salto = true; this.entrarFase("presion", T); }
+          return;
+        }
+        // caminando
+        this.hacia(e, yo, op, 1); this.lateral(e, yo, op, 0.3); this.intencion = "acercarse";
+        if (dist < alc) this.entrarFase("presion", T);
+        return;
+      }
+      case "presion": {
+        if (this.tFase > this.durFase || (this.golpesRecibidosPresion ?? 0) >= 2 || this.bloqueosRecibidos >= 3) { this.bloqueosRecibidos = 0; this.entrarFase("salida", T); return; }
+        if (dist > alc + 2.5) { this.entrarFase("entrada", T); return; }
+        // Entre combos no se queda quieto: se reacomoda en diagonal.
+        this.lateral(e, yo, op, 0.5);
+        if (dist > alc * 0.9) this.hacia(e, yo, op, 0.9);
+        else if (dist < alc * 0.45) this.hacia(e, yo, op, -0.6);
+        if (this.tDecision === 0) {
+          this.tDecision = 6 + Math.floor(r() * 12);
+          if (dist < alc) { this.iniciarCombo(e, ia); this.intencion = "presión"; }
+          else if (r() < 0.3 && yo.def.inicio.atras) { this.atrasDe(e, yo, op); e.L = true; this.intencion = "golpe al retroceder"; }
+        }
+        return;
+      }
+      case "salida": {
+        if ((this.tFase > this.durFase && dist > T.distancia * 0.75) || dist > T.distancia * 1.25) { this.entrarFase("acecho", T); return; }
         const dx = op.pos.x - yo.pos.x, dz = op.pos.z - yo.pos.z, d = Math.hypot(dx, dz) || 1;
-        e.mx = (-dx / d) * 0.8 + (-dz / d) * this.strafe * 0.6; e.mz = (-dz / d) * 0.8 + (dx / d) * this.strafe * 0.6;
-        if (r() < 0.6) e.esquiva = true; else e.salto = true;
-        this.tDecision = 16; this.intencion = "golpea y sale"; return;
+        const sx = (-dx / d) * 0.8 + (-dz / d) * this.strafe * 0.6, sz = (-dz / d) * 0.8 + (dx / d) * this.strafe * 0.6;
+        e.mx = sx; e.mz = sz;
+        if (this.tFase === 1) {
+          if (this.salida === "esquiva") e.esquiva = true;
+          else if (this.salida === "saltoAtras") e.salto = true;
+        }
+        // Sale corriendo en diagonal hasta recuperar su distancia (no caminando: lo alcanzarían).
+        e.correr = dist < T.distancia * 0.9;
+        if (this.salida === "lateral") { this.lateral(e, yo, op, 1); this.hacia(e, yo, op, -0.7); }
+        if (this.salida === "saltoAtras" && !yo.enSuelo && yo.saltosUsados < yo.def.movilidad.saltos && yo.vel.y < 1) e.salto = true;
+        // Si lo persigue de cerca, castiga al retroceder (barrido / antiaéreo «atrás»).
+        if (dist < alc * 0.8 && op.estado !== E.ATAQUE && yo.def.inicio.atras && r() < 0.06) { e.L = true; this.intencion = "barrido al retroceder"; }
+        else this.intencion = "salir";
+        if (this.tFase > 90) this.entrarFase("acecho", T);
+        return;
       }
     }
-    if (dist < min * 0.7) { this.hacia(e, yo, op, -0.6); }
-    this.lateral(e, yo, op, 0.6);
-    if (this.tDecision === 0) {
-      this.tDecision = 8 + Math.floor(r() * 18);
-      const t = r();
-      // 0.7: el combo empieza dentro del alcance real del básico de cada personaje.
-      if (t < 0.55 * agres && dist < (ia.alcance ?? 2.4)) { this.iniciarCombo(e, ia); this.intencion = "presión"; }
-      else if (dist > (ia.alcance ?? 2.4) && t < 0.75 * agres) { this.hacia(e, yo, op, 1); this.intencion = "entrar en alcance"; }
-      else if (t < 0.65 * agres) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
-      else if (!ia.habilidades && t < 0.72 && yo.energia >= 25 && dist < 2.2) { e.A = true; this.intencion = "área"; }
-      else if (t < 0.8) { this.defensa = 14 + Math.floor(r() * 16); this.intencion = "guardia"; }
-      else if (t < 0.9) { e.salto = true; this.intencion = "salto"; }
-      else { this.intencion = "rodear"; }
-    }
+  }
+
+  // Dirección de movimiento alejándose del rival (contexto «atrás» de los ataques).
+  atrasDe(e, yo, op) {
+    const dx = op.pos.x - yo.pos.x, dz = op.pos.z - yo.pos.z, d = Math.hypot(dx, dz) || 1;
+    e.mx = -dx / d; e.mz = -dz / d;
   }
 
   neutralZoner(e, yo, op, dist, ia) {
@@ -382,9 +493,14 @@ export class IACpu {
       }
       return;
     }
-    if (dist < min) { this.hacia(e, yo, op, -1); this.lateral(e, yo, op, 0.4); this.intencion = "abrir distancia"; }
+    if (dist < min) {
+      this.hacia(e, yo, op, -1); this.lateral(e, yo, op, 0.4); this.intencion = "abrir distancia";
+      // 0.9: dispara mientras retrocede (contexto «atrás») o contraataca tras esquivar.
+      if (this.tDecision === 0 && yo.def.inicio.atras && r() < 0.35) { e.L = true; this.tDecision = 14; this.intencion = "disparar al retroceder"; return; }
+      if ((yo.trasEsquiva ?? 0) > 0 && dist < 2.6 && yo.def.inicio.contra) { e.L = true; this.intencion = "contraataque"; return; }
+    }
     else if (dist > max) { this.hacia(e, yo, op, 1); this.intencion = "acercarse"; }
-    else { this.lateral(e, yo, op, 0.8); this.intencion = "rodear"; }
+    else { this.lateral(e, yo, op, 0.8); if (this.tStrafe % 50 === 0) this.strafe *= -1; this.intencion = "rodear"; }
     if (this.tDecision === 0) {
       this.tDecision = 20 + Math.floor(r() * 20);
       const t = r();

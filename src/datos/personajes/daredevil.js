@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // DAREDEVIL (0.6) — artes marciales, bastones y percepción sensorial.
 // Los bastones son objetos: en la mano siguen al hueso del arma; lanzado, el bastón es
@@ -115,6 +116,27 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("LH2", "medio", { nombre: "Uno-dos ciego", ranura: "p_unoDos", vel: 1.3, t: [0.4, 0.6], socket: ["manoI", "manoD"], dano: 48, siguiente: { L: "L3" } }),
+  mov("LH3", "lanzador", { nombre: "Uppercut del Diablo", ranura: "p_uppercut", vel: 1.2, socket: "manoD", dano: 58 }),
+  mov("L5", "fuerte", { nombre: "Patada giratoria en salto", ranura: "a_patadaGiroSalto", vel: 1.3, socket: "pieD", dano: 68 }),
+  mov("CL1", "carrera", { nombre: "Patada voladora", ranura: "k_alta", vel: 1.2, t: 0.47, socket: "pieD", dano: 54 }),
+  mov("CH1", "barrido", { nombre: "Bastón giratorio", ranura: "bastonGiro", vel: 1.2, t: 0.4, socket: "manoD", dano: 56, radio: 1.1 }),
+  mov("XL1", "contra", { nombre: "Contragancho", ranura: "p_gancho", vel: 1.3, socket: "manoD", dano: 54 }),
+  mov("XH1", "lanzador", { nombre: "Patada circular", ranura: "k_circularD", vel: 1.35, t: 0.53, socket: "pieD", dano: 56 }),
+  mov("BL1", "barrido", { nombre: "Patada lateral baja", ranura: "k_lateralD", vel: 1.3, t: 0.48, socket: "pieD", dano: 46 }),
+  mov("BH1", "ascendente", { nombre: "Bastonazo ascendente", ranura: "e_espada1", vel: 1.3, socket: "manoD", dano: 52 }),
+  mov("AR1", "remate", { nombre: "Bastonazo descendente", ranura: "golpeDescendente", vel: 1.1, t: 0.36, socket: "manoD", dano: 60 }),
+));
+ataques.L4.siguiente = { ...(ataques.L4.siguiente ?? {}), L: "L5" };
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), H: "LH3" };
+
 export default {
   id: "daredevil",
   nombre: "DAREDEVIL",
@@ -149,6 +171,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" }, descenso: { L: "AR1", H: "AR1" },
   },
   habilidades: {
     L: "Jab, directo, bastonazo y patada giratoria lanzadora.",
@@ -161,8 +184,9 @@ export default {
   seleccion: { rol: "Duelista · contraataque y bastones", estadisticas: { vida: 3, poder: 3, velocidad: 4, alcance: 3, dificultad: 5 }, color: "#ff6464" },
   ia: {
     estilo: "tecnico", rangoPreferido: [1.2, 2.6], agresividad: 0.9,
+    tactica: { distancia: 3.0, presion: [70, 130], acecho: [25, 60], entradas: ["dash", "carrera", "caminar", "salto"], salidas: ["esquiva", "lateral"], vertical: 0.25 },
     reaccion: 12, probBloqueo: 0.5, probEsquiva: 0.35, probSalto: 0.25,
-    combos: [["L", "L", "L", "L"], ["H", "L", "L", "L"]],
+    combos: [["L", "L", "L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["H", "L", "L", "L"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "S", rango: [3, 18], prob: 0.7, siRivalVuela: true }, { boton: "H", rango: [2, 14], prob: 0.6, siRivalVuela: true },

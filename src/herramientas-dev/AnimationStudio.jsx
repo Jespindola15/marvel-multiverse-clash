@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { clone as clonarEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { analizarImpactos } from "../juego/animaciones/analisisImpactos.js";
 
-// ANIMATION STUDIO (0.5) — herramienta de desarrollo para las bibliotecas de los 13.
+// ANIMATION STUDIO 2.0 (0.9; base 0.5) — herramienta de desarrollo para las bibliotecas de los 13.
 // Elegir personaje, ver todas sus animaciones (ranuras universales, exclusivas y clips
 // originales), reproducir/pausar/repetir, velocidad, cuadro a cuadro, esqueleto,
 // comparar dos clips o dos personajes, probar transiciones con fundido, detectar
@@ -17,6 +17,8 @@ const PERSONAJES = [
     .map((id) => [id, id.replace("_", " ").toUpperCase(), `./modelos/roster/${id}.glb`]),
 ];
 const FPS = 30;
+// Biblioteca → id de personaje del juego (para abrir el laboratorio de combate).
+const ID_JUEGO = { spider_man: "spiderman", iron_man: "ironman" };
 const CLAVE_IMPACTOS = "mmc.studio.impactos.v1";
 
 function useModelo(url) {
@@ -41,12 +43,57 @@ function useModelo(url) {
 function Actor({ url, x = 0, ctl, onListo }) {
   const m = useModelo(url);
   useEffect(() => { onListo?.(m); }, [m, onListo]);
+  // 0.9: rastro de desplazamiento — pelvis (blanco) y pies (rojo/azul) de los últimos 2 s:
+  // muestra el root motion residual y el deslizamiento de pies del clip.
+  const rastro = useMemo(() => {
+    const huesos = ["pelvis", "foot_l", "foot_r"].map((n) => m.huesos.find((b) => new RegExp(`^${n}(_\\d+)?$`, "i").test(b.name)));
+    const lineas = huesos.map((_, i) => {
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(120 * 3), 3));
+      return new THREE.Line(g, new THREE.LineBasicMaterial({ color: ["#ffffff", "#ff5a5a", "#5a8cff"][i] }));
+    });
+    return { huesos, lineas, pts: huesos.map(() => []) };
+  }, [m]);
   useFrame((_, dt) => {
     const c = ctl.current;
     m.mixer.update(c.reproduciendo ? dt * c.velocidad : 0);
     m.esqueleto.visible = c.esqueleto;
+    rastro.lineas.forEach((ln, i) => {
+      ln.visible = !!c.rastro;
+      const h = rastro.huesos[i]; if (!h || !c.rastro) return;
+      const p = h.getWorldPosition(new THREE.Vector3());
+      const lista = rastro.pts[i]; lista.push(p); if (lista.length > 120) lista.shift();
+      const a = ln.geometry.attributes.position;
+      lista.forEach((q, k) => a.setXYZ(k, q.x - x, q.y, q.z)); a.needsUpdate = true; ln.geometry.setDrawRange(0, lista.length);
+    });
   });
-  return (<group position={[x, 0, 0]}><primitive object={m.escena} scale={m.escala} /><primitive object={m.esqueleto} /></group>);
+  return (<group position={[x, 0, 0]}><primitive object={m.escena} scale={m.escala} /><primitive object={m.esqueleto} />{rastro.lineas.map((l, i) => <primitive key={i} object={l} />)}</group>);
+}
+
+// Fuente de una ranura (manifiesto): mocap CMU, Quaternius UAL1/UAL2, clips de los modelos
+// (solo uso interno), originales del proyecto o direcciones derivadas.
+function fuenteDe(v) {
+  if (v.tipo === "derivado") return "derivada";
+  if (v.tipo === "original") return "original del proyecto";
+  if (v.tipo === "nativo") return "clip propio del modelo";
+  const f = v.fuente ?? "";
+  if (f.startsWith("CMU")) return "mocap CMU";
+  if (f.startsWith("U1") || f.startsWith("U2")) return "Quaternius UAL";
+  if (/^(VEN|HUL|MAG|THO|TOR|BPA|WOL):/.test(f)) return "clip de otro modelo";
+  return "otra";
+}
+// Categoría de movimiento por nombre de ranura (prefijos del catálogo 0.9 y nombres clásicos).
+function categoriaDe(r) {
+  if (/^(caminar|correr|vuelo)_|^(idle|idleCombate|hover|giro|frenado|l_)/.test(r)) return "locomoción";
+  if (/^(salto|caida|aterrizaje|s_|despegue)/.test(r)) return "saltos";
+  if (/^(esquiva|dash|rodada|evasiva)/.test(r)) return "esquivas";
+  if (/^p_|pun|golpe(?!Ligero|Fuerte|Espalda|Izq|Der|Medio)|jab|cross|gancho|uppercut/i.test(r)) return "puños";
+  if (/^k_|patada/i.test(r)) return "patadas";
+  if (/^a_|acro|mortal|voltereta|rueda|parkour/i.test(r)) return "acrobacias";
+  if (/^(golpeLigero|golpeFuerte|golpeEspalda|golpeIzquierda|golpeDerecha|golpeMedio|lanzado|derribo|recuperacion|ko|aturdido|rebote)|^r_/.test(r)) return "reacciones";
+  if (/^(victoria|derrota|entrada|asistencia|relevo|emote|provocacion|rugido)/i.test(r)) return "gestos y presentación";
+  if (/^(e_|katana|baston|corte|garra|zarpazo|martillo)/i.test(r)) return "armas y garras";
+  if (/^g_|gesto|control|campo|manip|hechizo|mandala|portal|repuls|unibeam|fuego|llama/i.test(r)) return "poderes y gestos";
+  return "exclusivas";
 }
 
 // Deformaciones: estiramiento de huesos respecto del primer frame del clip de reposo,
@@ -80,6 +127,8 @@ export function AnimationStudio() {
   const [mA, setMA] = useState(null), [mB, setMB] = useState(null);
   const [clipA, setClipA] = useState(null), [clipB, setClipB] = useState(null);
   const [filtro, setFiltro] = useState("");
+  // 0.9: clasificación por fuente y por tipo de movimiento, y rastro de desplazamiento.
+  const [fuenteF, setFuenteF] = useState("todas"), [tipoF, setTipoF] = useState("todos");
   const [t, setT] = useState(0);
   const [, refrescar] = useState(0);
   const [fundido, setFundido] = useState(0.25);
@@ -115,8 +164,12 @@ export function AnimationStudio() {
   const universales = new Set(["idle", "idleCombate", "giro_L", "giro_R", "saltoInicio", "saltoAire", "caida", "aterrizaje", "dash", "esquiva_L", "esquiva_R", "esquiva_F", "esquiva_B", "bloqueo", "contraataque", "golpeLigero", "golpeFuerte", "lanzado", "derribo", "recuperacion", "ko", "victoria", "derrota", "entrada", "asistencia", "relevo"]);
   const esUniversal = (r) => universales.has(r) || /^(caminar|correr)_/.test(r);
   const f = filtro.toLowerCase();
-  const grupoU = Object.entries(ranuras).filter(([r, v]) => esUniversal(r) && (r + v.clip).toLowerCase().includes(f));
-  const grupoE = Object.entries(ranuras).filter(([r, v]) => !esUniversal(r) && (r + v.clip).toLowerCase().includes(f));
+  const pasa = (r, v) => (r + v.clip).toLowerCase().includes(f) && (fuenteF === "todas" || fuenteDe(v) === fuenteF) && (tipoF === "todos" || categoriaDe(r) === tipoF);
+  const grupoU = Object.entries(ranuras).filter(([r, v]) => esUniversal(r) && pasa(r, v));
+  const grupoE = Object.entries(ranuras).filter(([r, v]) => !esUniversal(r) && pasa(r, v));
+  const conteoFuentes = Object.values(ranuras).reduce((m, v) => ((m[fuenteDe(v)] = (m[fuenteDe(v)] ?? 0) + 1), m), {});
+  const conteoTipos = Object.keys(ranuras).reduce((m, r) => ((m[categoriaDe(r)] = (m[categoriaDe(r)] ?? 0) + 1), m), {});
+  const distintas = Object.values(ranuras).filter((v) => v.tipo !== "derivado").length;
   const resto = (mA?.clips ?? []).filter((c) => !porClip.has(c.name) && c.name.toLowerCase().includes(f));
   const info = porClip.get(clipA);
   const marcasClip = marcas[idA]?.[clipA] ?? [];
@@ -140,9 +193,16 @@ export function AnimationStudio() {
         <h1>ANIMATION STUDIO</h1>
         <select value={idA} onChange={(e) => setIdA(e.target.value)}>{PERSONAJES.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
         <input placeholder="Buscar ranura o clip…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+        <select value={fuenteF} onChange={(e) => setFuenteF(e.target.value)}>
+          <option value="todas">Fuente: todas</option>{Object.entries(conteoFuentes).map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+        </select>
+        <select value={tipoF} onChange={(e) => setTipoF(e.target.value)}>
+          <option value="todos">Movimiento: todos</option>{Object.entries(conteoTipos).map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+        </select>
+        <a className="lab-link" href={`./?lab&jugador=${ID_JUEGO[idA] ?? idA}`} target="_blank" rel="noreferrer">Abrir laboratorio de combate (combos, hitboxes, rival) ↗</a>
         {manifiesto && (
           <div className="resumen">
-            {Object.keys(ranuras).length} ranuras · {mA?.clips.length ?? "…"} clips en el modelo
+            {Object.keys(ranuras).length} ranuras ({distintas} sin contar direcciones derivadas) · {mA?.clips.length ?? "…"} clips en el modelo
             {manifiesto.faltantes?.length ? <div className="falta">Faltan: {manifiesto.faltantes.join(", ")}</div> : <div className="ok">Ninguna ranura universal faltante</div>}
           </div>
         )}
@@ -176,6 +236,7 @@ export function AnimationStudio() {
               <button onClick={() => { ctl.current.bucle = !ctl.current.bucle; elegirA(clipA); refrescar((x) => x + 1); }}>{ctl.current.bucle ? "⟳ repetir: sí" : "⟳ repetir: no"}</button>
               <label>velocidad <input type="range" min={0.05} max={2} step={0.05} defaultValue={1} onChange={(e) => (ctl.current.velocidad = +e.target.value)} /></label>
               <label><input type="checkbox" onChange={(e) => (ctl.current.esqueleto = e.target.checked)} /> esqueleto</label>
+              <label><input type="checkbox" onChange={(e) => { ctl.current.rastro = e.target.checked; refrescar((x) => x + 1); }} /> desplazamiento (pelvis y pies)</label>
             </div>
             <div className="botones">
               <span>Comparar con</span>

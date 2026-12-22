@@ -1,5 +1,6 @@
 import { ataque, duracionSecuencia, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // SPIDER-MAN (0.6) — combate mediante telarañas y acrobacias.
 // Modelo spider_man (Marvel Rivals, sin clips propios) + biblioteca de animaciones 0.5.
@@ -33,13 +34,7 @@ const ataques = {
     golpes: [golpeEn(JAB, 0.15, 4, { socket: "manoD", extension: 0.25, radio: 0.5, dano: 42, hitstun: 18, blockstun: 11, empuje: { h: 1.3, v: 0 }, hitstop: 4 })],
     siguiente: { L: "L2", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "esquiva"],
   }),
-  L2: ataque("L2", {
-    nombre: "Patada frontal", anim: PATADA, duracion: PATADA.frames, movil: 0.3,
-    avance: [{ desde: 3, hasta: 12, vel: 4 }],
-    golpes: [golpeEn(PATADA, 0.73, 4, { socket: "pieD", extension: 0.2, radio: 0.55, dano: 52, hitstun: 20, blockstun: 12, empuje: { h: 2, v: 0 }, hitstop: 5 })],
-    siguiente: { L: "L3", H: "H1" }, cancelaEn: ["S", "A", "M", "U", "esquiva"],
-  }),
-  L3: ataque("L3", {
+  L5: ataque("L5", {
     nombre: "Patada acrobática", anim: ACRO, duracion: ACRO.frames, movil: 0.2,
     avance: [{ desde: 4, hasta: 16, vel: 4.5 }],
     golpes: [golpeEn(ACRO, 0.98, 5, { socket: "pieI", extension: 0.2, radio: 0.6, dano: 72, hitstun: 40, blockstun: 15, empuje: { h: 1, v: 11.5 }, lanza: true, hitstop: 8, desgasteGuardia: 20 })],
@@ -87,8 +82,8 @@ const ataques = {
   }),
   AL2: ataque("AL2", {
     nombre: "Voltereta aérea", anim: AIRE2, aereo: true, duracion: AIRE2.frames,
-    golpes: [golpeEn(AIRE2, 0.98, 4, { socket: "pieI", radio: 0.65, dano: 50, hitstun: 30, blockstun: 12, empuje: { h: 4, v: -6 }, derriba: true, hitstop: 7 })],
-    cancelaEn: ["S", "esquiva", "salto", "H"],
+    golpes: [golpeEn(AIRE2, 0.98, 4, { socket: "pieI", radio: 0.65, dano: 44, hitstun: 30, blockstun: 12, empuje: { h: 1.2, v: 4 }, hitstop: 5 })],
+    siguiente: { L: "AL3", H: "AR1" }, cancelaEn: ["S", "esquiva", "salto", "H"],
   }),
   AH1: ataque("AH1", {
     nombre: "Tirón aéreo", cooldown: 80, costoRecurso: 12, anim: TIRON, aereo: true, duracion: TIRON.frames, gravedadAerea: 0.2,
@@ -102,6 +97,31 @@ const ataques = {
     golpes: [golpeEn(VOLTERETA, 0.67, 6, { socket: "pieD", radio: 0.7, dano: 48, hitstun: 30, blockstun: 12, empuje: { h: 3, v: 6 }, lanza: true, hitstop: 6 })],
   }),
 };
+
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Cadena de suelo de 5 golpes con remates distintos en cada tramo (H), ataques en carrera,
+// contraataques tras esquiva, golpes «hacia atrás» (barrido y antiaéreo), cadena aérea de 3,
+// persecución tras lanzar y remate descendente. Animaciones: mocap CMU (karate, boxeo,
+// acrobacias) retargeteado a Spider-Man y originales del proyecto.
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("L2", "ligero", { nombre: "Uno-dos", ranura: "p_unoDos", vel: 1.25, t: [0.4, 0.6], socket: ["manoI", "manoD"], dano: 46, siguiente: { L: "L3", H: "LH2" } }),
+  mov("L3", "medio", { nombre: "Patada circular", ranura: "k_circularD", vel: 1.3, t: 0.53, socket: "pieD", dano: 50, siguiente: { L: "L4", H: "LH3" } }),
+  mov("L4", "medio", { nombre: "Patada lateral", ranura: "k_lateralI", vel: 1.3, t: 0.43, socket: "pieI", dano: 54, siguiente: { L: "L5", H: "LH4" } }),
+  mov("LH2", "fuerte", { nombre: "Patada de empuje", ranura: "k_frontalD", vel: 1.15, t: 0.5, socket: "pieD", dano: 66 }),
+  mov("LH3", "barrido", { nombre: "Barrido arácnido", ranura: "barridoArana", vel: 1.1, t: 0.25, socket: "", dano: 52, golpe: { adelante: 1.0 } }),
+  mov("LH4", "lanzador", { nombre: "Giro saltado", ranura: "k_giroSaltado", vel: 1.2, t: 0.45, socket: "pieD", dano: 60 }),
+  mov("CL1", "carrera", { nombre: "Doble patada en carrera", ranura: "patadaDosPies", vel: 1.0, t: 0.26, socket: "pieD", dano: 58, siguiente: { L: "L3" } }),
+  mov("CH1", "lanzador", { nombre: "Mortal con patada", ranura: "a_patadaGiroSalto", vel: 1.25, socket: "pieD", dano: 62, avance: [{ desde: 2, hasta: 14, vel: 7 }] }),
+  mov("XL1", "contra", { nombre: "Contragolpe giratorio", ranura: "k_circularI", vel: 1.35, t: 0.53, socket: "pieI", dano: 56, siguiente: { L: "L4" } }),
+  mov("XH1", "lanzador", { nombre: "Patada giratoria en salto", ranura: "a_saltoGiroPatada", vel: 1.3, socket: "pieD", dano: 60, invulnerable: [1, 10] }),
+  mov("BL1", "barrido", { nombre: "Patada baja", ranura: "k_baja", vel: 1.25, t: 0.47, socket: "pieD", dano: 44 }),
+  mov("BH1", "ascendente", { nombre: "Patada ascendente", ranura: "k_alta", vel: 1.2, t: 0.47, socket: "pieD", dano: 54 }),
+  mov("AL3", "aereo", { nombre: "Patada aérea con salto", ranura: "a_patadaSalto3", vel: 1.3, socket: "pieD", dano: 50, empuje: { h: 6, v: -4 }, derriba: true }),
+  mov("AR1", "remate", { nombre: "Remate en picada", ranura: "patadaDosPies", vel: 1.1, t: 0.26, socket: "pieD", dano: 62 }),
+  mov("AP1", "aereo", { nombre: "Persecución con impulso", ranura: "impulsoDoble", vel: 1.2, t: 0.3, socket: "manoD", dano: 30, avance3D: true, avance: [{ desde: 4, hasta: 16, vel: 16 }], empuje: { h: 1, v: 6 }, siguiente: { L: "AL1" } }),
+));
+ataques.L1.siguiente = { L: "L2", H: "H1" };
 
 export default {
   id: "spiderman",
@@ -120,6 +140,9 @@ export default {
       pared: { clip: "MMC_trepar", bucle: true },
       paredMover: { clip: "MMC_treparMovimiento", bucle: true },
       esquiva: { L: "MMC_esquiva_L", R: "MMC_esquiva_R" },
+      aterrizaje: { C: { clip: "MMC_aterrizajeArana", hasta: 0.6 } },
+      recuperacionAerea: "MMC_a_mortalAtras2",
+      idle: "MMC_idleCombate",
     }),
   },
   sockets: {},
@@ -140,9 +163,11 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "S1", A: "A1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
+    persecucion: { L: "AP1" }, descenso: { L: "AR1", H: "AR1" },
   },
   habilidades: {
-    L: "Jab, patada frontal y patada acrobática lanzadora; en el aire, combo de patadas.",
+    L: "Cadena de 5 (jab, uno-dos, circular, lateral, acrobática lanzadora); en carrera, doble patada; tras esquivar, contragolpe giratorio; hacia atrás, patada baja; en el aire, 3 patadas y remate en picada.",
     H: "Tirón de telaraña desde la muñeca: arrastra al rival o a un objeto hasta vos.",
     S: "Web zip: telaraña a la superficie o rival apuntado y lanzamiento conservando impulso.",
     A: "Bola de telaraña: el rival queda pegado e inmovilizado.",
@@ -153,8 +178,9 @@ export default {
   seleccion: { rol: "Duelista · telarañas y acrobacias", estadisticas: { vida: 3, poder: 3, velocidad: 5, alcance: 4, dificultad: 4 }, color: "#ff4d5a" },
   ia: {
     estilo: "acrobata", rangoPreferido: [2.2, 5], agresividad: 0.9,
+    tactica: { distancia: 4.2, presion: [45, 100], acecho: [25, 70], entradas: ["carrera", "salto", "dash", "habilidad", "caminar"], salidas: ["saltoAtras", "esquiva", "lateral"], vertical: 0.45 },
     reaccion: 13, probBloqueo: 0.3, probEsquiva: 0.45, probSalto: 0.35,
-    combos: [["L", "L", "L", "salto", "L", "L"], ["H", "L", "L", "L"], ["A", "L", "L", "M"]],
+    combos: [["L", "L", "L", "L", "L", "salto", "L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "L", "L", "L", "H", "salto", "L", "L"], ["H", "L", "L", "L"], ["A", "L", "L", "M"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "H", rango: [2, 14], prob: 0.8, siRivalVuela: true }, { boton: "S", rango: [4, 20], prob: 0.5, siRivalVuela: true },

@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // ULTRON (0.6) — rayos energéticos, vuelo, drones y autorreparación.
 // Los drones son entidades independientes con posición, movimiento, colisión, vida,
@@ -82,6 +83,20 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("XL1", "contra", { nombre: "Puño de adamantio", ranura: "p_potente", vel: 1.2, socket: "manoD", dano: 56 }),
+  mov("XH1", "barrido", { nombre: "Doble martillo", ranura: "golpeDoble", vel: 1.1, t: 0.38, socket: "manoD", dano: 60, radio: 1.0 }),
+  mov("BH1", "fuerte", { nombre: "Pulso de repulsión", ranura: "pulsoDescendente", vel: 1.0, t: 0.42, socket: "pecho", dano: 56, radio: 1.5, golpe: { alto: 1.2 } }),
+  mov("LH2", "medio", { nombre: "Directo de vibranium", ranura: "p_directo", vel: 1.2, socket: "manoD", dano: 50, siguiente: { L: "L3" } }),
+));
+ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Ráfaga en retirada", anim: C("rafagaDoble", 0, 0.9, 1.2), duracion: segundosAFrames(0.9, 1.2), movil: 1.0, siguiente: { L: "L2" } };
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+
 export default {
   id: "ultron",
   nombre: "ULTRON",
@@ -112,6 +127,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", A: "A1", U: "DEF" },
+    contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Dos golpes de vibranium y ráfaga encefálica desde la mano.",

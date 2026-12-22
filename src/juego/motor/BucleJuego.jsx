@@ -1,3 +1,4 @@
+import { entradaCombo } from "../../componentes/PowerLab.jsx";
 import { PERFIL_VFX } from "../vfx/biblioteca.js";
 import { useFrame, useThree } from "@react-three/fiber";
 import { DT } from "./constantes.js";
@@ -55,7 +56,9 @@ export function BucleJuego({ juego, onRelevo }) {
       if (J.iaJugador) J.iaJugador.id = jugador.id;
       // Power Lab: el rival puede estar quieto, moverse de lado a lado o ser la CPU.
       const entradaRival = !L || L.rival === "cpu" ? J.ia.decidir(sim) : L.rival === "movil" ? { ...entradaVaciaLab, mx: Math.sin(sim.frame / 45), mz: 0 } : entradaVaciaLab;
-      const entradas = { [jugador.id]: J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad), [cpu.id]: entradaRival };
+      let entJugador = J.iaJugador ? J.iaJugador.decidir(sim) : entrada.leer(J.cam, pad);
+      if (L?.combo) entJugador = entradaCombo(J, sim, entJugador);   // 0.9: prueba de combos del laboratorio
+      const entradas = { [jugador.id]: entJugador, [cpu.id]: entradaRival };
       if (L && cpu.hp < cpu.def.vida * 0.3) cpu.hp = cpu.def.vida;
       if (L) sim.reloj = 99 * 60;
       sim.escalaHitstop = useHud.getState().config?.pausaImpacto ?? 1;

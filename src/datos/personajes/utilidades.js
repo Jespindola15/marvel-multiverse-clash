@@ -132,7 +132,12 @@ export function ajustarImpactos(def, socketEnTiempo, socketLocal) {
     const rc = g.ritmoClip;
     let mejorZ = -9, mejorT = null;
     if (rc) {
-      for (let t = rc.anim.desde; t <= rc.anim.hasta + 1e-6; t += 1 / 60) {
+      // 0.9: en ataques de varios golpes, cada uno busca su pico cerca de su instante
+      // declarado (si no, todos caerían en la misma extensión máxima del clip).
+      const multi = atk.golpes.filter((x) => x.ritmoClip?.anim === rc.anim).length > 1;
+      const w = g.ventanaAjuste ?? (multi ? 0.16 : Infinity);
+      const t0 = Math.max(rc.anim.desde, rc.tImpacto - w), t1 = Math.min(rc.anim.hasta, rc.tImpacto + w);
+      for (let t = t0; t <= t1 + 1e-6; t += 1 / 60) {
         const p = socketEnTiempo(def, s, rc.anim.clip, t);
         if (p && p.y > 0.3 && p.z > mejorZ) { mejorZ = p.z; mejorT = t; }
       }
@@ -157,6 +162,7 @@ export function ajustarImpactos(def, socketEnTiempo, socketLocal) {
   }
   // Metadatos derivados (startup / fin activo) tras mover los golpes.
   for (const atk of Object.values(def.ataques)) if (atk.golpes.length) {
+    atk.golpes.sort((a, b) => a.desde - b.desde);
     atk.startup = atk.golpes[0].desde - 1;
     atk.finActivo = atk.golpes[atk.golpes.length - 1].hasta;
     atk.recovery = atk.duracion - atk.finActivo;

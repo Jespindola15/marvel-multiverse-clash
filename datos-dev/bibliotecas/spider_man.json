@@ -219,6 +219,454 @@
    "frames": 72,
    "huesos": 25
   },
+  "l_frenado": {
+   "clip": "MMC_l_frenado",
+   "tipo": "retarget",
+   "fuente": "CMU:16_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 43,
+   "huesos": 25
+  },
+  "l_arranque": {
+   "clip": "MMC_l_arranque",
+   "tipo": "retarget",
+   "fuente": "CMU:143_03",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 43,
+   "huesos": 25
+  },
+  "l_giroRapidoI": {
+   "clip": "MMC_l_giroRapidoI",
+   "tipo": "retarget",
+   "fuente": "CMU:78_13",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 27,
+   "huesos": 25
+  },
+  "l_giroRapidoD": {
+   "clip": "MMC_l_giroRapidoD",
+   "tipo": "retarget",
+   "fuente": "CMU:78_17",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 28,
+   "huesos": 25
+  },
+  "l_evasiva": {
+   "clip": "MMC_l_evasiva",
+   "tipo": "retarget",
+   "fuente": "CMU:78_18",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 36,
+   "huesos": 25
+  },
+  "l_finta": {
+   "clip": "MMC_l_finta",
+   "tipo": "retarget",
+   "fuente": "CMU:78_20",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 41,
+   "huesos": 25
+  },
+  "l_defensaLateral": {
+   "clip": "MMC_l_defensaLateral",
+   "tipo": "retarget",
+   "fuente": "CMU:78_29",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 26,
+   "huesos": 25
+  },
+  "l_giro180": {
+   "clip": "MMC_l_giro180",
+   "tipo": "retarget",
+   "fuente": "CMU:69_16 [3.68–5.43 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 54,
+   "huesos": 25
+  },
+  "r_tambaleo": {
+   "clip": "MMC_r_tambaleo",
+   "tipo": "retarget",
+   "fuente": "CMU:91_59 [0.42–2.50 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 64,
+   "huesos": 25
+  },
+  "r_trastabillar": {
+   "clip": "MMC_r_trastabillar",
+   "tipo": "retarget",
+   "fuente": "CMU:22_12 [0.88–2.54 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 51,
+   "huesos": 25
+  },
+  "r_caidaCara": {
+   "clip": "MMC_r_caidaCara",
+   "tipo": "retarget",
+   "fuente": "CMU:90_16 [2.35–4.30 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 59,
+   "huesos": 25
+  },
+  "r_caidaEspalda": {
+   "clip": "MMC_r_caidaEspalda",
+   "tipo": "retarget",
+   "fuente": "CMU:90_18 [0.42–2.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "r_levantarseEspalda": {
+   "clip": "MMC_r_levantarseEspalda",
+   "tipo": "retarget",
+   "fuente": "CMU:111_07 [12.42–14.97 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 78,
+   "huesos": 25
+  },
+  "r_levantarseCara": {
+   "clip": "MMC_r_levantarseCara",
+   "tipo": "retarget",
+   "fuente": "CMU:111_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 73,
+   "huesos": 25
+  },
+  "r_levantarseLado": {
+   "clip": "MMC_r_levantarseLado",
+   "tipo": "retarget",
+   "fuente": "CMU:111_06",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 79,
+   "huesos": 25
+  },
+  "s_adelante": {
+   "clip": "MMC_s_adelante",
+   "tipo": "retarget",
+   "fuente": "CMU:16_05 [0.42–2.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "s_lateral": {
+   "clip": "MMC_s_lateral",
+   "tipo": "retarget",
+   "fuente": "CMU:143_07 [2.48–4.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 57,
+   "huesos": 25
+  },
+  "p_jab": {
+   "clip": "MMC_p_jab",
+   "tipo": "retarget",
+   "fuente": "CMU:13_17",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 27,
+   "huesos": 25
+  },
+  "p_unoDos": {
+   "clip": "MMC_p_unoDos",
+   "tipo": "retarget",
+   "fuente": "CMU:13_17",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 32,
+   "huesos": 25
+  },
+  "p_tresGolpes": {
+   "clip": "MMC_p_tresGolpes",
+   "tipo": "retarget",
+   "fuente": "CMU:141_14",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 45,
+   "huesos": 25
+  },
+  "k_circularD": {
+   "clip": "MMC_k_circularD",
+   "tipo": "retarget",
+   "fuente": "CMU:135_07",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 32,
+   "huesos": 25
+  },
+  "k_circularI": {
+   "clip": "MMC_k_circularI",
+   "tipo": "retarget",
+   "fuente": "CMU:135_07",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 33,
+   "huesos": 25
+  },
+  "k_frontalD": {
+   "clip": "MMC_k_frontalD",
+   "tipo": "retarget",
+   "fuente": "CMU:135_04",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 31,
+   "huesos": 25
+  },
+  "k_lateralD": {
+   "clip": "MMC_k_lateralD",
+   "tipo": "retarget",
+   "fuente": "CMU:135_11",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 32,
+   "huesos": 25
+  },
+  "k_lateralI": {
+   "clip": "MMC_k_lateralI",
+   "tipo": "retarget",
+   "fuente": "CMU:135_11",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 29,
+   "huesos": 25
+  },
+  "k_alta": {
+   "clip": "MMC_k_alta",
+   "tipo": "retarget",
+   "fuente": "CMU:113_13",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 31,
+   "huesos": 25
+  },
+  "k_dobles": {
+   "clip": "MMC_k_dobles",
+   "tipo": "retarget",
+   "fuente": "CMU:141_14",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 61,
+   "huesos": 25
+  },
+  "k_giroSaltado": {
+   "clip": "MMC_k_giroSaltado",
+   "tipo": "retarget",
+   "fuente": "CMU:135_02",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 29,
+   "huesos": 25
+  },
+  "k_baja": {
+   "clip": "MMC_k_baja",
+   "tipo": "retarget",
+   "fuente": "CMU:135_03",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 28,
+   "huesos": 25
+  },
+  "a_saltoGiroPatada": {
+   "clip": "MMC_a_saltoGiroPatada",
+   "tipo": "retarget",
+   "fuente": "CMU:88_06",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 41,
+   "huesos": 25
+  },
+  "a_patadaGiroSalto": {
+   "clip": "MMC_a_patadaGiroSalto",
+   "tipo": "retarget",
+   "fuente": "CMU:87_01 [1.22–3.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 66,
+   "huesos": 25
+  },
+  "a_mortalAtras": {
+   "clip": "MMC_a_mortalAtras",
+   "tipo": "retarget",
+   "fuente": "CMU:87_03",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 41,
+   "huesos": 25
+  },
+  "a_mortalAtras2": {
+   "clip": "MMC_a_mortalAtras2",
+   "tipo": "retarget",
+   "fuente": "CMU:88_01",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 34,
+   "huesos": 25
+  },
+  "a_ruedaMortal": {
+   "clip": "MMC_a_ruedaMortal",
+   "tipo": "retarget",
+   "fuente": "CMU:88_05",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 21,
+   "huesos": 25
+  },
+  "a_flipManos": {
+   "clip": "MMC_a_flipManos",
+   "tipo": "retarget",
+   "fuente": "CMU:90_09",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 56,
+   "huesos": 25
+  },
+  "a_mortalTwist": {
+   "clip": "MMC_a_mortalTwist",
+   "tipo": "retarget",
+   "fuente": "CMU:90_12 [3.02–5.17 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 65,
+   "huesos": 25
+  },
+  "a_kickflip": {
+   "clip": "MMC_a_kickflip",
+   "tipo": "retarget",
+   "fuente": "CMU:85_06 [5.28–7.43 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 66,
+   "huesos": 25
+  },
+  "a_patadasMano": {
+   "clip": "MMC_a_patadasMano",
+   "tipo": "retarget",
+   "fuente": "CMU:85_05 [7.68–10.23 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 78,
+   "huesos": 25
+  },
+  "a_breakGiro": {
+   "clip": "MMC_a_breakGiro",
+   "tipo": "retarget",
+   "fuente": "CMU:85_14 [10.08–12.43 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 71,
+   "huesos": 25
+  },
+  "a_flipAtrasManos": {
+   "clip": "MMC_a_flipAtrasManos",
+   "tipo": "retarget",
+   "fuente": "CMU:88_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 56,
+   "huesos": 25
+  },
+  "a_rueda": {
+   "clip": "MMC_a_rueda",
+   "tipo": "retarget",
+   "fuente": "CMU:49_06 [1.28–3.83 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 78,
+   "huesos": 25
+  },
+  "a_patadaSalto3": {
+   "clip": "MMC_a_patadaSalto3",
+   "tipo": "retarget",
+   "fuente": "CMU:90_07 [4.95–7.03 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 63,
+   "huesos": 25
+  },
+  "a_rodadaPiernas": {
+   "clip": "MMC_a_rodadaPiernas",
+   "tipo": "retarget",
+   "fuente": "CMU:90_34 [2.55–4.70 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 66,
+   "huesos": 25
+  },
+  "s_180": {
+   "clip": "MMC_s_180",
+   "tipo": "retarget",
+   "fuente": "CMU:75_06 [1.08–2.97 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 57,
+   "huesos": 25
+  },
+  "s_360": {
+   "clip": "MMC_s_360",
+   "tipo": "retarget",
+   "fuente": "CMU:75_08 [1.82–3.70 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 57,
+   "huesos": 25
+  },
+  "s_alto": {
+   "clip": "MMC_s_alto",
+   "tipo": "retarget",
+   "fuente": "CMU:16_03 [0.68–2.83 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 65,
+   "huesos": 25
+  },
+  "s_giro": {
+   "clip": "MMC_s_giro",
+   "tipo": "retarget",
+   "fuente": "CMU:91_46 [0.95–2.69 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 53,
+   "huesos": 25
+  },
+  "s_twist": {
+   "clip": "MMC_s_twist",
+   "tipo": "retarget",
+   "fuente": "CMU:141_06 [3.55–5.43 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 58,
+   "huesos": 25
+  },
+  "t_lanzar": {
+   "clip": "MMC_t_lanzar",
+   "tipo": "retarget",
+   "fuente": "CMU:113_24 [5.95–7.90 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 59,
+   "huesos": 25
+  },
+  "r_caidaGiro": {
+   "clip": "MMC_r_caidaGiro",
+   "tipo": "retarget",
+   "fuente": "CMU:85_15 [2.75–4.70 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "r_rodarSuelo": {
+   "clip": "MMC_r_rodarSuelo",
+   "tipo": "retarget",
+   "fuente": "CMU:111_21 [15.55–17.63 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 63,
+   "huesos": 25
+  },
+  "lanzarTelaranaI": {
+   "clip": "MMC_lanzarTelaranaI",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Fire_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 9,
+   "huesos": 55
+  },
+  "balanceo2": {
+   "clip": "MMC_balanceo2",
+   "tipo": "retarget",
+   "fuente": "VEN:103551_Swing_Start_02",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 47,
+   "huesos": 55
+  },
+  "saltoDePared": {
+   "clip": "MMC_saltoDePared",
+   "tipo": "retarget",
+   "fuente": "VEN:Onwall_To_Jump",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 22,
+   "huesos": 55
+  },
+  "agachadoArana": {
+   "clip": "MMC_agachadoArana",
+   "tipo": "retarget",
+   "fuente": "VEN:103501_LowCrawl_Idle_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 162,
+   "huesos": 55
+  },
+  "saltoDesdeAgachado": {
+   "clip": "MMC_saltoDesdeAgachado",
+   "tipo": "retarget",
+   "fuente": "VEN:LowCrawl_To_Jump",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "frames": 17,
+   "huesos": 55
+  },
   "caminar_B": {
    "clip": "MMC_caminar_B",
    "tipo": "derivado",
@@ -393,10 +841,87 @@
    "fuente": "original:tironTelarana (base MMC_idle)",
    "licencia": "Original del proyecto",
    "frames": 22
+  },
+  "golpeEspalda": {
+   "clip": "MMC_golpeEspalda",
+   "tipo": "original",
+   "fuente": "original:golpeEspalda (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "golpeIzquierda": {
+   "clip": "MMC_golpeIzquierda",
+   "tipo": "original",
+   "fuente": "original:golpeIzquierda (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "golpeDerecha": {
+   "clip": "MMC_golpeDerecha",
+   "tipo": "original",
+   "fuente": "original:golpeDerecha (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "golpeMedio": {
+   "clip": "MMC_golpeMedio",
+   "tipo": "original",
+   "fuente": "original:golpeMedio (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "rebotePared": {
+   "clip": "MMC_rebotePared",
+   "tipo": "original",
+   "fuente": "original:rebotePared (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 22
+  },
+  "aturdido": {
+   "clip": "MMC_aturdido",
+   "tipo": "original",
+   "fuente": "original:aturdidoHumano (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 61
+  },
+  "aterrizajeArana": {
+   "clip": "MMC_aterrizajeArana",
+   "tipo": "original",
+   "fuente": "original:aterrizajeArana (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 19
+  },
+  "patadaDosPies": {
+   "clip": "MMC_patadaDosPies",
+   "tipo": "original",
+   "fuente": "original:patadaDosPies (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 24
+  },
+  "impulsoDoble": {
+   "clip": "MMC_impulsoDoble",
+   "tipo": "original",
+   "fuente": "original:impulsoDoble (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 22
+  },
+  "patadaPared": {
+   "clip": "MMC_patadaPared",
+   "tipo": "original",
+   "fuente": "original:patadaPared (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 22
+  },
+  "barridoArana": {
+   "clip": "MMC_barridoArana",
+   "tipo": "original",
+   "fuente": "original:barridoArana (base MMC_idle)",
+   "licencia": "Original del proyecto",
+   "frames": 22
   }
  },
- "generado": "2026-12-21T05:23:24.115Z",
+ "generado": "2026-12-22T16:14:13.221Z",
  "faltantes": [],
  "errores": [],
- "clipsTotales": 52
+ "clipsTotales": 119
 }

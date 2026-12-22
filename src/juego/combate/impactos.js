@@ -6,7 +6,13 @@ import { alGolpear, alRecibir, multiplicadorDano, reduccionDano, resisteInterrup
 // ("impacto" | "bloqueo" | "parry" | "armadura" | "agarre" | "nada") y emite eventos.
 // 0.8: escala de hitstop configurable (opciones → «Pausa de impacto»). Sólo se aplica a los
 // golpes que congelan (≥ 2 frames); 0 lo desactiva, 1.5 lo alarga.
-const hs = (sim, n) => (sim.escalaHitstop == null || sim.escalaHitstop === 1 ? n : Math.round(n * sim.escalaHitstop));
+// 0.9: los golpes ligeros congelan menos (×0,6), los medios ×0,7 y los fuertes ×0,85;
+// solo los impactos enormes (definitivos, ≥ 11 frames) conservan su pausa completa. Antes el combate pasaba el 10-13 % del
+// tiempo congelado y se sentía trabado.
+const hs = (sim, n) => {
+  const base = n <= 5 ? n * 0.6 : n <= 7 ? n * 0.7 : n <= 10 ? n * 0.85 : n;
+  return Math.max(n > 0 ? 1 : 0, Math.round(base * (sim.escalaHitstop ?? 1)));
+};
 
 export function resolverContacto(sim, atacante, victima, g, { direccion, punto, proyectil = false }) {
   if (esInvulnerable(victima)) return "nada";
@@ -132,8 +138,11 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     // 0.6: el tentáculo queda unido a la víctima mientras la arrastra (lo dibuja el render).
     victima.efectos.arrastrado = 18; victima.arrastradoPor = atacante.id;
   } else {
-    victima.vel.x = (direccion.x * g.empuje.h) / peso;
-    victima.vel.z = (direccion.z * g.empuje.h) / peso;
+    // 0.9: empuje mínimo en suelo para que los combos desplacen a ambos luchadores (el
+    // atacante acompaña con su avance) en lugar de intercambiar golpes en el sitio.
+    const h = g.empuje.h > 0 && victima.enSuelo && !g.sinEmpujeMin ? Math.max(g.empuje.h, 2.6) : g.empuje.h;
+    victima.vel.x = (direccion.x * h) / peso;
+    victima.vel.z = (direccion.z * h) / peso;
   }
   let vy = g.empuje.v;
   if (romper && vy <= 0) vy = 3;
@@ -159,8 +168,11 @@ export function resolverContacto(sim, atacante, victima, g, { direccion, punto, 
     const ox = -dir.x, oz = -dir.z;
     victima.ladoGolpe = { x: ox * c - oz * s, y: ox * s + oz * c };
   }
-  // Orientar a la víctima hacia el golpe para que las reacciones se lean bien.
-  victima.yaw = Math.atan2(-direccion.x, -direccion.z);
+  // Orientar a la víctima hacia el golpe para que las reacciones se lean bien, salvo los
+  // golpes por la espalda (0.9): conserva la orientación y reacciona hacia delante.
+  victima.golpeEspalda = victima.ladoGolpe.y < -0.45 && !g.lanza && victima.enSuelo;
+  if (!victima.golpeEspalda) victima.yaw = Math.atan2(-direccion.x, -direccion.z);
+  victima.nivelGolpe = g.lanza || g.derriba || g.dano >= 70 ? 3 : g.dano >= 45 || Math.abs(g.empuje.h) >= 3 ? 2 : 1;
 
   const quedaEnAire = victima.volando && !fuerte && !castigoAereo;
   if (quedaEnAire) {

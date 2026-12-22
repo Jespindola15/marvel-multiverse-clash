@@ -22,3 +22,4 @@
 .power-lab .parametros .titulo{font-size:11px;letter-spacing:1.5px;color:#8fa0bd;margin-bottom:4px}
 .power-lab textarea{width:100%;height:150px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical;box-sizing:border-box}
 .power-lab .error{color:#ff7070;font-size:11px}
+.power-lab input.combo{width:190px}

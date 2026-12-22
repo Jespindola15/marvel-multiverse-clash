@@ -1,4 +1,4 @@
-import { BIBLIOTECAS } from "../generado/bibliotecas.js";
+import { BIBLIOTECAS, DURACIONES } from "../generado/bibliotecas.js";
 import { ventanaAnim } from "./utilidades.js";
 
 // Perfil de animación a partir de la biblioteca preparada en la 0.5 (ranura → clip).
@@ -35,6 +35,23 @@ export function perfilBiblioteca(id, extra = {}) {
     victoria: { clip: c("victoria"), bucle: true },
     recuperacionAerea: c("saltoInicio"),
   };
+  // 0.9 · reacciones direccionales y por intensidad, caídas y levantadas variadas,
+  // frenado y giros en el sitio (clips de la ampliación 0.9 cuando existen).
+  const ventanaFinal = (k, largo) => (r[k] ? { clip: r[k], desdeFinal: largo } : undefined);
+  p.reacciones = {
+    espalda: c("golpeEspalda"), izquierda: c("golpeIzquierda"), derecha: c("golpeDerecha"),
+    medio: c("golpeMedio"), fuerte: c("golpeFuerte"), tambaleo: c("r_tambaleo"), trastabillar: c("r_trastabillar"),
+  };
+  if (r.r_caidaEspalda) p.derribado = { F: { clip: r.r_caidaEspalda, desde: 0.55 }, B: r.r_caidaCara ? { clip: r.r_caidaCara, desde: 0.9 } : { clip: r.r_caidaEspalda, desde: 0.55 } };
+  const lev = [ventanaFinal("r_levantarseEspalda", 1.0), ventanaFinal("r_levantarseLado", 1.0), ventanaFinal("r_levantarseCara", 1.0)].filter(Boolean);
+  if (lev.length) p.levantarseVariantes = lev;
+  if (r.aturdido) p.aturdido = { clip: r.aturdido, bucle: true };
+  if (r.rebotePared) p.rebotePared = { clip: r.rebotePared };
+  const fren = r.frenado ?? r.l_frenado;
+  if (fren) p.frenado = { clip: fren, hasta: r.frenado ? undefined : 0.7 };
+  if (r.l_giroRapidoI) p.giroRapido = { L: { clip: r.l_giroRapidoI, hasta: 0.6 }, R: { clip: r.l_giroRapidoD, hasta: 0.6 } };
+  if (r.l_defensaLateral) p.pasoLateral = { clip: r.l_defensaLateral };
+  if (r.giro_L) p.giro = { L: { clip: r.giro_L }, R: { clip: r.giro_R ?? r.giro_L } };
   if (r.vuelo_F) {
     p.vuelo = dir8("vuelo");
     p.vueloQuieto = { clip: c("hover", "idle"), bucle: true };
@@ -47,7 +64,11 @@ export function perfilBiblioteca(id, extra = {}) {
 export function clipRanura(id, ranura, desde, hasta, velocidad = 1) {
   const nombre = BIBLIOTECAS[id]?.[ranura];
   if (!nombre) throw new Error(`[${id}] ranura sin clip: ${ranura}`);
+  // 0.9: sin `hasta`, la ventana llega al final del clip generado.
+  if (hasta == null) hasta = DURACIONES?.[id]?.[ranura];
+  if (hasta == null) throw new Error(`[${id}] ${ranura}: falta "hasta" (clip sin duración conocida)`);
   return ventanaAnim(nombre, desde, hasta, velocidad);
 }
 
 export const clipDe = (id, ranura) => BIBLIOTECAS[id]?.[ranura];
+export const duracionRanura = (id, ranura) => DURACIONES?.[id]?.[ranura];

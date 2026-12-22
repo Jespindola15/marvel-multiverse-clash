@@ -328,6 +328,12 @@ export class Simulacion {
       const d = Math.hypot(dx, dy, dz) || 1;
       dir = { x: dx / d, y: dy / d, z: dz / d };
     }
+    // 0.9: metal que cae sobre el rival (desdeArriba) o que brota bajo sus pies (desdeAbajo).
+    if (obj && (cfg.desdeArriba || cfg.desdeAbajo)) {
+      const alto = cfg.desdeArriba ? (cfg.altura ?? 5) : 0.1;
+      pos.x = obj.pos.x; pos.y = obj.pos.y + alto; pos.z = obj.pos.z;
+      dir = { x: 0, y: cfg.desdeArriba ? -1 : 1, z: 0 };
+    }
     const p = {
       id: this.sigIdProyectil++, duenio: l.id, equipo: l.equipo, tipo: cfg.tipo,
       pos, posPrevia: copiar(pos),

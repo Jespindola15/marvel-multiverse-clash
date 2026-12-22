@@ -293,6 +293,387 @@
    "licencia": "Marvel Rivals · solo uso interno",
    "enSitio": false
   },
+  "l_frenado": {
+   "clip": "MMC_l_frenado",
+   "tipo": "retarget",
+   "fuente": "CMU:16_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 43,
+   "huesos": 25
+  },
+  "l_arranque": {
+   "clip": "MMC_l_arranque",
+   "tipo": "retarget",
+   "fuente": "CMU:143_03",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 43,
+   "huesos": 25
+  },
+  "l_giroRapidoI": {
+   "clip": "MMC_l_giroRapidoI",
+   "tipo": "retarget",
+   "fuente": "CMU:78_13",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 27,
+   "huesos": 25
+  },
+  "l_giroRapidoD": {
+   "clip": "MMC_l_giroRapidoD",
+   "tipo": "retarget",
+   "fuente": "CMU:78_17",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 28,
+   "huesos": 25
+  },
+  "l_evasiva": {
+   "clip": "MMC_l_evasiva",
+   "tipo": "retarget",
+   "fuente": "CMU:78_18",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 36,
+   "huesos": 25
+  },
+  "l_finta": {
+   "clip": "MMC_l_finta",
+   "tipo": "retarget",
+   "fuente": "CMU:78_20",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 41,
+   "huesos": 25
+  },
+  "l_defensaLateral": {
+   "clip": "MMC_l_defensaLateral",
+   "tipo": "retarget",
+   "fuente": "CMU:78_29",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 26,
+   "huesos": 25
+  },
+  "l_giro180": {
+   "clip": "MMC_l_giro180",
+   "tipo": "retarget",
+   "fuente": "CMU:69_16 [3.68–5.43 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 54,
+   "huesos": 25
+  },
+  "r_tambaleo": {
+   "clip": "MMC_r_tambaleo",
+   "tipo": "retarget",
+   "fuente": "CMU:91_59 [0.42–2.50 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 64,
+   "huesos": 25
+  },
+  "r_trastabillar": {
+   "clip": "MMC_r_trastabillar",
+   "tipo": "retarget",
+   "fuente": "CMU:22_12 [0.88–2.54 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 51,
+   "huesos": 25
+  },
+  "r_caidaCara": {
+   "clip": "MMC_r_caidaCara",
+   "tipo": "retarget",
+   "fuente": "CMU:90_16 [2.35–4.30 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 59,
+   "huesos": 25
+  },
+  "r_caidaEspalda": {
+   "clip": "MMC_r_caidaEspalda",
+   "tipo": "retarget",
+   "fuente": "CMU:90_18 [0.42–2.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "r_levantarseEspalda": {
+   "clip": "MMC_r_levantarseEspalda",
+   "tipo": "retarget",
+   "fuente": "CMU:111_07 [12.42–14.97 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 78,
+   "huesos": 25
+  },
+  "r_levantarseCara": {
+   "clip": "MMC_r_levantarseCara",
+   "tipo": "retarget",
+   "fuente": "CMU:111_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 73,
+   "huesos": 25
+  },
+  "r_levantarseLado": {
+   "clip": "MMC_r_levantarseLado",
+   "tipo": "retarget",
+   "fuente": "CMU:111_06",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 79,
+   "huesos": 25
+  },
+  "s_adelante": {
+   "clip": "MMC_s_adelante",
+   "tipo": "retarget",
+   "fuente": "CMU:16_05 [0.42–2.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "s_lateral": {
+   "clip": "MMC_s_lateral",
+   "tipo": "retarget",
+   "fuente": "CMU:143_07 [2.48–4.37 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 57,
+   "huesos": 25
+  },
+  "p_martillazo": {
+   "clip": "MMC_p_martillazo",
+   "tipo": "retarget",
+   "fuente": "CMU:56_03",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 33,
+   "huesos": 25
+  },
+  "p_volado": {
+   "clip": "MMC_p_volado",
+   "tipo": "retarget",
+   "fuente": "CMU:79_08",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 33,
+   "huesos": 25
+  },
+  "p_rafaga": {
+   "clip": "MMC_p_rafaga",
+   "tipo": "retarget",
+   "fuente": "CMU:80_10",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 139,
+   "huesos": 25
+  },
+  "p_potente": {
+   "clip": "MMC_p_potente",
+   "tipo": "retarget",
+   "fuente": "CMU:17_10",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 28,
+   "huesos": 25
+  },
+  "c_oso": {
+   "clip": "MMC_c_oso",
+   "tipo": "retarget",
+   "fuente": "CMU:79_45 [3.82–5.97 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 66,
+   "huesos": 25
+  },
+  "t_lanzar": {
+   "clip": "MMC_t_lanzar",
+   "tipo": "retarget",
+   "fuente": "CMU:113_24 [5.95–7.90 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 59,
+   "huesos": 25
+  },
+  "r_caidaGiro": {
+   "clip": "MMC_r_caidaGiro",
+   "tipo": "retarget",
+   "fuente": "CMU:85_15 [2.75–4.70 s]",
+   "licencia": "CMU mocap · uso libre (también comercial)",
+   "frames": 60,
+   "huesos": 25
+  },
+  "aturdido": {
+   "clip": "Giddiness",
+   "tipo": "nativo",
+   "fuente": "hulk:Giddiness",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "punetazo2": {
+   "clip": "101211_Punch_02",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_02",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "punetazo3": {
+   "clip": "101211_Punch_03",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_03",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "punetazo4": {
+   "clip": "101211_Punch_04",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_04",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giroPunoI": {
+   "clip": "101211_Punch_Turn_L",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_Turn_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "giroPunoD": {
+   "clip": "101211_Punch_Turn_R",
+   "tipo": "nativo",
+   "fuente": "hulk:101211_Punch_Turn_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAtaqueI": {
+   "clip": "101291_Jump_Attack_L_Start",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_L_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAtaqueD": {
+   "clip": "101291_Jump_Attack_R_Start",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_R_Start",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAtaqueCae": {
+   "clip": "101291_Jump_Attack_Land",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_Land",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "saltoAtaqueFlota": {
+   "clip": "101291_Jump_Attack_Float",
+   "tipo": "nativo",
+   "fuente": "hulk:101291_Jump_Attack_Float",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzarEscudo": {
+   "clip": "101282_Throw_Shield",
+   "tipo": "nativo",
+   "fuente": "hulk:101282_Throw_Shield",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "levantarEscudo": {
+   "clip": "101281_Pickup_Shield",
+   "tipo": "nativo",
+   "fuente": "hulk:101281_Pickup_Shield",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "sostener": {
+   "clip": "101281_Idle_Large",
+   "tipo": "nativo",
+   "fuente": "hulk:101281_Idle_Large",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "soltar": {
+   "clip": "101281_Dowm_Large",
+   "tipo": "nativo",
+   "fuente": "hulk:101281_Dowm_Large",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "trepaAtaque": {
+   "clip": "101271_Climb_R_Attack_F",
+   "tipo": "nativo",
+   "fuente": "hulk:101271_Climb_R_Attack_F",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "trepaAtaqueI": {
+   "clip": "101271_Climb_L_Attack_F",
+   "tipo": "nativo",
+   "fuente": "hulk:101271_Climb_L_Attack_F",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "perfusion": {
+   "clip": "101196_GammaPerfuse",
+   "tipo": "nativo",
+   "fuente": "hulk:101196_GammaPerfuse",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "frenado": {
+   "clip": "Stop_Fwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Stop_Fwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "frenadoB": {
+   "clip": "Stop_Bwd_C",
+   "tipo": "nativo",
+   "fuente": "hulk:Stop_Bwd_C",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzarBucle": {
+   "clip": "101199_Throw_Loop",
+   "tipo": "nativo",
+   "fuente": "hulk:101199_Throw_Loop",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "lanzarFin": {
+   "clip": "101199_Throw_End",
+   "tipo": "nativo",
+   "fuente": "hulk:101199_Throw_End",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "koF": {
+   "clip": "Dead_F",
+   "tipo": "nativo",
+   "fuente": "hulk:Dead_F",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "koL": {
+   "clip": "Dead_L",
+   "tipo": "nativo",
+   "fuente": "hulk:Dead_L",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "koR": {
+   "clip": "Dead_R",
+   "tipo": "nativo",
+   "fuente": "hulk:Dead_R",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "emote2": {
+   "clip": "Emote_10110012011",
+   "tipo": "nativo",
+   "fuente": "hulk:Emote_10110012011",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "personalidad": {
+   "clip": "Like_Personality",
+   "tipo": "nativo",
+   "fuente": "hulk:Like_Personality",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
+  "golpeAire": {
+   "clip": "KnockOut_Float",
+   "tipo": "nativo",
+   "fuente": "hulk:KnockOut_Float",
+   "licencia": "Marvel Rivals · solo uso interno",
+   "enSitio": false
+  },
   "caminar_L": {
    "clip": "MMC_caminar_L",
    "tipo": "derivado",
@@ -348,10 +729,80 @@
    "fuente": "original:relevoSalida (base Idle_C)",
    "licencia": "Original del proyecto",
    "frames": 28
+  },
+  "golpeEspalda": {
+   "clip": "MMC_golpeEspalda",
+   "tipo": "original",
+   "fuente": "original:golpeEspalda (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "golpeIzquierda": {
+   "clip": "MMC_golpeIzquierda",
+   "tipo": "original",
+   "fuente": "original:golpeIzquierda (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "golpeDerecha": {
+   "clip": "MMC_golpeDerecha",
+   "tipo": "original",
+   "fuente": "original:golpeDerecha (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 16
+  },
+  "golpeMedio": {
+   "clip": "MMC_golpeMedio",
+   "tipo": "original",
+   "fuente": "original:golpeMedio (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 18
+  },
+  "rebotePared": {
+   "clip": "MMC_rebotePared",
+   "tipo": "original",
+   "fuente": "original:rebotePared (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 22
+  },
+  "aplastamientoDoble": {
+   "clip": "MMC_aplastamientoDoble",
+   "tipo": "original",
+   "fuente": "original:aplastamientoDoble (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 31
+  },
+  "embestidaHombro": {
+   "clip": "MMC_embestidaHombro",
+   "tipo": "original",
+   "fuente": "original:embestidaHombro (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  },
+  "pisoton": {
+   "clip": "MMC_pisoton",
+   "tipo": "original",
+   "fuente": "original:pisoton (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
+  },
+  "rugido": {
+   "clip": "MMC_rugido",
+   "tipo": "original",
+   "fuente": "original:rugidoHulk (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 46
+  },
+  "uppercutGamma": {
+   "clip": "MMC_uppercutGamma",
+   "tipo": "original",
+   "fuente": "original:uppercutGamma (base Idle_C)",
+   "licencia": "Original del proyecto",
+   "frames": 28
   }
  },
- "generado": "2026-12-21T04:54:51.418Z",
+ "generado": "2026-12-22T15:51:36.935Z",
  "faltantes": [],
  "errores": [],
- "clipsTotales": 184
+ "clipsTotales": 218
 }

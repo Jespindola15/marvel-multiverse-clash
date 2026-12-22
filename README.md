@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.8 (Combat Overhaul, primera tanda)
+# Marvel Multiverse Clash — Build 0.9 (Animation & Combat Movement Overhaul)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -14,6 +14,16 @@ Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y p
 
 ## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+
+## Novedades 0.9
+
+- Biblioteca de animaciones ampliada en los 13: 90 tomas de mocap CMU segmentadas (karate, boxeo, acrobacias, saltos, caídas, levantadas, giros), unas 40 animaciones originales nuevas y clips propios de Venom/Hulk/Magneto reutilizados. Entre 70 y 110 animaciones por personaje sin contar direcciones derivadas.
+- Reacciones por la espalda y los lados con tres intensidades, caídas y levantadas variadas, frenadas y giros en el sitio, piernas que caminan mientras el torso golpea o dispara, mirada hacia el objetivo.
+- Ataques por contexto con el mismo botón: en carrera, tras esquivar, alejándose del rival, persecución aérea y remate descendente. Cadenas de 4-5 golpes con un remate distinto en cada tramo.
+- Combos que desplazan a ambos luchadores, salida de la recuperación moviéndose y menos pausa de impacto.
+- IA por fases (acecho → entrada → presión → salida) con estrategia propia de cada personaje y sin repetir combos.
+- Animation Studio 2.0 (filtros por fuente y tipo, rastro de desplazamiento) y laboratorio de combate con prueba de combos.
+- Detalle: `docs/CAMBIOS-0.9.md`, `docs/HABILIDADES-0.9.md`, `docs/PENDIENTES-0.9.md`.
 
 ## Novedades 0.8
 
@@ -61,6 +71,7 @@ Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o 
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.9:** `docs/CAMBIOS-0.9.md`, `docs/HABILIDADES-0.9.md`, `docs/PENDIENTES-0.9.md`, grabaciones en `docs/capturas-0.9/`.
 - **0.8:** `docs/CAMBIOS-0.8.md`, `docs/PENDIENTES-0.8.md`, grabaciones en `docs/capturas-0.8/`.
 - **0.7:** `docs/CAMBIOS-0.7.md`, `docs/HABILIDADES-0.7.md`, `docs/PENDIENTES-0.7.md`, capturas y grabaciones en `docs/capturas-0.7/`.
 - **0.6:** `docs/CAMBIOS-0.6.md`, `docs/HABILIDADES-0.6.md`, `docs/VFX-0.6.md`, `docs/ESCENARIO-0.6.md`, `docs/POWER-LAB.md`, `docs/LICENCIAS-RECURSOS.md`, `docs/PENDIENTES-0.6.md`.

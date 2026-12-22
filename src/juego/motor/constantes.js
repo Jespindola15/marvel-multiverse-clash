@@ -45,7 +45,7 @@ export const COMBATE = Object.freeze({
   bufferEntrada: 8,          // frames que se recuerda una pulsación de ataque
   ventanaParry: 6,           // frames antes del impacto en los que pulsar bloqueo = contraataque
   framesDerribado: 34,
-  framesLevantarse: 16,      // con invulnerabilidad
+  framesLevantarse: 30,      // con invulnerabilidad (0.9: 16 → 30, levantadas animadas)
   framesAterrizaje: 4,
   framesAturdidoParry: 26,
   framesGuardBreak: 48,

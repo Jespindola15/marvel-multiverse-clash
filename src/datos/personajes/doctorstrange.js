@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // DOCTOR STRANGE (0.6) — magia dimensional.
 // Proyectiles místicos desde las manos (con círculos mágicos animados alrededor de
@@ -86,6 +87,19 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("XL1", "contra", { nombre: "Latigazo místico", ranura: "latigoMistico", vel: 1.1, t: 0.36, socket: "manoD", dano: 50, radio: 0.9, golpe: { clase: "mistica", adelante: 1.6 } }),
+  mov("XH1", "giratorio", { nombre: "Mandala defensivo", ranura: "mandala", vel: 1.0, t: 0.6, socket: "manoD", dano: 48, radio: 1.6, golpe: { clase: "mistica", alto: 1.2 } }),
+  mov("BH1", "ascendente", { nombre: "Elevación arcana", ranura: "g_taichi2", vel: 1.2, socket: "manoD", dano: 50, golpe: { clase: "mistica" } }),
+));
+ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Retirada arcana", anim: C("g_taichi1", 0, 1.6, 1.4), duracion: segundosAFrames(1.6, 1.4), movil: 1.0, siguiente: { L: "L2" } };
+
+
 export default {
   id: "doctor_strange",
   nombre: "DOCTOR STRANGE",
@@ -118,6 +132,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Rayos místicos alternando manos; 3.º: sello pesado que lanza.",

@@ -29,7 +29,7 @@ test("CPU vs CPU: las partidas terminan, sin NaN, con comportamiento variado", (
     if (process.env.VERBOSE) console.log(s, r.frames, r.sim.ganador, r.mejorCombo, JSON.stringify(r.conteo));
     assert.equal(r.sim.fase, "fin", `la partida ${s} debería terminar (frames ${r.frames})`);
     ganadores[r.sim.ganador]++;
-    assert.ok(r.conteo.bloqueo > 0 || r.conteo.esquiva > 0, "la CPU debería defenderse");
+    assert.ok(r.conteo.bloqueo > 0 || r.conteo.esquiva > 0 || r.conteo.parry > 0, "la CPU debería defenderse");
     assert.ok(r.conteo.proyectil > 0, "Iron Man debería usar repulsores");
     assert.ok(r.mejorCombo >= 3, "debería haber combos");
   }

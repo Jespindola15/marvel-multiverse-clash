@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // THOR (0.6) — Mjolnir como objeto independiente y control del rayo.
 // Mjolnir es una entidad: equipado sigue al hueso del martillo del modelo; lanzado
@@ -128,6 +129,25 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("LH2", "giratorio", { nombre: "Martillazo giratorio", ranura: "martilloGiro", vel: 1.1, t: 0.4, socket: "manoD", dano: 70, radio: 1.1, golpe: { clase: "electrica" } }),
+  mov("LH3", "ascendente", { nombre: "Martillo ascendente", ranura: "golpeAscendente", vel: 1.0, t: 0.3, socket: "manoD", dano: 66, golpe: { clase: "electrica" } }),
+  mov("CL1", "carrera", { nombre: "Embestida del trueno", ranura: "p_martillazo", vel: 1.05, socket: "manoI", dano: 70, golpe: { clase: "electrica" } }),
+  mov("CH1", "barrido", { nombre: "Martillazo doble", ranura: "golpeDobleMartillo", vel: 1.0, t: 0.38, socket: "manoD", dano: 78, radio: 1.1, golpe: { clase: "electrica" } }),
+  mov("XL1", "contra", { nombre: "Contragolpe asgardiano", ranura: "e_espada3", vel: 1.3, socket: "manoD", dano: 60 }),
+  mov("BL1", "barrido", { nombre: "Barrido de Mjolnir", ranura: "e_espada4", vel: 1.3, socket: "manoD", dano: 54 }),
+  mov("BH1", "ascendente", { nombre: "Uppercut asgardiano", ranura: "p_uppercut", vel: 1.1, socket: "manoD", dano: 60 }),
+  mov("AR1", "remate", { nombre: "Martillazo descendente", ranura: "golpeDescendente", vel: 1.0, t: 0.36, socket: "manoD", dano: 72, golpe: { clase: "electrica" } }),
+));
+
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), H: "LH3" };
+
 export default {
   id: "thor",
   nombre: "THOR",
@@ -166,6 +186,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1" }, atras: { L: "BL1", H: "BH1" }, descenso: { L: "AR1", H: "AR1" },
   },
   habilidades: {
     L: "Combo de Mjolnir (eléctrico); sin martillo, puños del trueno.",
@@ -178,8 +199,9 @@ export default {
   seleccion: { rol: "Vanguardia · martillo y rayo", estadisticas: { vida: 4, poder: 5, velocidad: 3, alcance: 4, dificultad: 3 }, color: "#9fd3ff" },
   ia: {
     estilo: "bruto", rangoPreferido: [1.8, 3.4], agresividad: 0.75,
+    tactica: { distancia: 3.6, presion: [60, 120], acecho: [30, 70], entradas: ["carrera", "salto", "habilidad", "caminar"], salidas: ["lateral", "saltoAtras"], vertical: 0.3 },
     reaccion: 16, probBloqueo: 0.35, probEsquiva: 0.2, probSalto: 0.15,
-    combos: [["L", "L", "L"], ["L", "L", "H"]],
+    combos: [["L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "H"]],
     habilidades: [
       { boton: "S", rango: [5, 18], prob: 0.4 },
       { boton: "A", rango: [4, 16], prob: 0.35 },

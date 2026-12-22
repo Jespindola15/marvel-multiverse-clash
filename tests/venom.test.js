@@ -37,6 +37,8 @@ test("Venom: definitivo invulnerable mientras está hundido y golpe de área al 
 test("Venom: todas las animaciones declaradas existen en el modelo", async () => {
   const fs = await import("node:fs");
   const nombres = JSON.parse(fs.readFileSync(new URL("../datos-dev/venom-clips.json", import.meta.url))).map((c) => c.nombre);
+  // 0.9: más los clips generados de la biblioteca (MMC_*).
+  nombres.push(...Object.values(JSON.parse(fs.readFileSync(new URL("../public/animaciones/venom.json", import.meta.url))).ranuras).map((v) => v.clip));
   const faltan = clipsUsados(venom).filter((c) => !nombres.includes(c));
   assert.deepEqual(faltan, []);
 });

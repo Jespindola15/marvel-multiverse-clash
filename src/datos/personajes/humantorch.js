@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // HUMAN TORCH (0.6) — fuego. Bolas de fuego desde las manos, chorro de llamas continuo
 // (haz cónico que se corta en obstáculos), anillo de fuego y estela ardiente que quedan en
@@ -88,6 +89,19 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("XL1", "contra", { nombre: "Patada ígnea", ranura: "k_circularD", vel: 1.35, t: 0.53, socket: "pieD", dano: 52, golpe: { clase: "fuego" } }),
+  mov("XH1", "fuerte", { nombre: "Estallido corporal", ranura: "explosion", vel: 1.0, t: 0.42, socket: "pecho", dano: 60, radio: 1.6, golpe: { clase: "fuego", alto: 1.2 } }),
+  mov("BH1", "ascendente", { nombre: "Columna de fuego", ranura: "p_cross", vel: 1.2, socket: "manoD", dano: 50, golpe: { clase: "fuego" } }),
+));
+ataques.BL1 = { ...ataques.L1, id: "BL1", nombre: "Llamas en retirada", anim: C("llamasAlternas", 0, 0.9, 1.2), duracion: segundosAFrames(0.9, 1.2), movil: 1.0, siguiente: { L: "L2" } };
+
+
 export default {
   id: "human_torch",
   nombre: "HUMAN TORCH",
@@ -122,6 +136,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
+    contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Bolas de fuego desde cada mano; el 3.º golpe explota en área.",

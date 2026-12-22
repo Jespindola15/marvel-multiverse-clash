@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // BLACK PANTHER (0.6) — garras de vibranium y absorción cinética.
 // Los cortes usan colisión barrida sobre la trayectoria real de cada mano (no un
@@ -110,6 +111,26 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("LH2", "medio", { nombre: "Patada circular felina", ranura: "k_circularD", vel: 1.35, t: 0.53, socket: "pieD", dano: 52, siguiente: { L: "L3" } }),
+  mov("LH3", "lanzador", { nombre: "Giro con patada", ranura: "a_saltoGiroPatada", vel: 1.35, socket: "pieD", dano: 60 }),
+  mov("L4", "fuerte", { nombre: "Patada lateral de vibranium", ranura: "k_lateralD", vel: 1.3, t: 0.48, socket: "pieD", dano: 66 }),
+  mov("CL1", "carrera", { nombre: "Salto de pantera", ranura: "saltoAcecho", vel: 1.1, socket: "manoD", dano: 56 }),
+  mov("CH1", "lanzador", { nombre: "Rueda ofensiva", ranura: "a_rueda", vel: 1.6, socket: "pieD", dano: 54, avance: [{ desde: 2, hasta: 24, vel: 6 }] }),
+  mov("XL1", "contra", { nombre: "Contrazarpazo", ranura: "garrasVen3", vel: 1.3, socket: "manoD", dano: 56 }),
+  mov("XH1", "ascendente", { nombre: "Patada invertida", ranura: "a_flipManos", vel: 1.6, socket: "pieD", dano: 54 }),
+  mov("BL1", "barrido", { nombre: "Garra de acecho", ranura: "c_mono", vel: 1.4, socket: "manoI", dano: 46 }),
+  mov("BH1", "ascendente", { nombre: "Mortal ascendente", ranura: "a_mortalAtras", vel: 1.3, socket: "pieD", dano: 52 }),
+));
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), L: "L4" };
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), H: "LH3" };
+
 export default {
   id: "black_panther",
   nombre: "BLACK PANTHER",
@@ -140,6 +161,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Zarpazos con cada mano y garras cruzadas lanzadoras (colisión barrida).",
@@ -152,8 +174,9 @@ export default {
   seleccion: { rol: "Duelista · garras y contraataque", estadisticas: { vida: 3, poder: 4, velocidad: 5, alcance: 2, dificultad: 4 }, color: "#c68bff" },
   ia: {
     estilo: "rushdown", rangoPreferido: [1.4, 2.8], agresividad: 0.95,
+    tactica: { distancia: 3.4, presion: [55, 110], acecho: [25, 60], entradas: ["carrera", "dash", "salto", "habilidad"], salidas: ["esquiva", "saltoAtras", "lateral"], vertical: 0.35 },
     reaccion: 13, probBloqueo: 0.45, probEsquiva: 0.35, probSalto: 0.25,
-    combos: [["L", "L", "L", "salto", "L", "L"], ["H", "L", "L", "L"]],
+    combos: [["L", "L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "L", "L", "salto", "L", "L"], ["H", "L", "L", "L"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "S", rango: [2, 13], prob: 0.7, siRivalVuela: true },

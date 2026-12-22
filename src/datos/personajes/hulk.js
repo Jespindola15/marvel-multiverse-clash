@@ -1,4 +1,5 @@
 import { ataque, duracionSecuencia, golpe, golpeEn, ventanaAnim as V } from "./utilidades.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // HULK — Furia Gamma. Modelo hulk__marvel_rivals.glb (173 clips). Los instantes de
 // impacto se midieron con herramientas/medir-impactos.mjs (pico de velocidad de la
@@ -36,19 +37,19 @@ const ataques = {
     nombre: "Puño gamma", anim: P1, duracion: P1.frames, movil: 0.25,
     avance: [{ desde: 6, hasta: 14, vel: 2.5 }],
     golpes: [golpeEn(P1, 0.25, 4, pesado({ adelante: 1.6, alto: 1.7, radio: 0.85, dano: 70, hitstun: 24, blockstun: 14, empuje: { h: 2.5, v: 0 }, hitstop: 8 }))],
-    siguiente: { L: "L2" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L2", H: "LH1" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
   }),
   L2: ataque("L2", {
     nombre: "Revés demoledor", anim: P2, duracion: P2.frames, movil: 0.2,
     avance: [{ desde: 4, hasta: 12, vel: 3 }],
     golpes: [golpeEn(P2, 0.23, 4, pesado({ adelante: 1.7, alto: 1.6, radio: 0.9, dano: 75, hitstun: 26, blockstun: 15, empuje: { h: 3, v: 0 }, hitstop: 9 }))],
-    siguiente: { L: "L3" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L3", H: "LH2" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
   }),
   L3: ataque("L3", {
     nombre: "Gancho de furia", anim: P3, duracion: P3.frames, movil: 0.2,
     avance: [{ desde: 4, hasta: 12, vel: 3.5 }],
     golpes: [golpeEn(P3, 0.25, 4, pesado({ adelante: 1.7, alto: 1.7, radio: 0.9, dano: 80, hitstun: 28, blockstun: 16, empuje: { h: 3.5, v: 0 }, hitstop: 9 }))],
-    siguiente: { L: "L4" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L4", H: "LH3" }, cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
   }),
   L4: ataque("L4", {
     nombre: "Mazazo gamma", anim: P4, duracion: P4.frames, movil: 0.1, armadura: [4, 20],
@@ -132,7 +133,7 @@ const ataques = {
   AL1: ataque("AL1", {
     nombre: "Puño aéreo", anim: AIRE1, aereo: true, duracion: AIRE1.frames,
     golpes: [golpeEn(AIRE1, 0.25, 4, pesado({ adelante: 1.6, alto: 1.4, radio: 0.95, dano: 75, hitstun: 28, blockstun: 14, empuje: { h: 3, v: 4 }, hitstop: 9 }))],
-    siguiente: { H: "AH1" }, cancelaEn: ["S", "M"],
+    siguiente: { L: "AL2", H: "AH1" }, cancelaEn: ["S", "M"],
   }),
   AH1: ataque("AH1", {
     nombre: "Caída sísmica", anim: AIRE_CAIDA, aereo: true, duracion: AIRE_CAIDA.frames + 30, gravedadAerea: 2.2, alAterrizar: "AH1_IMPACTO",
@@ -143,6 +144,27 @@ const ataques = {
     acciones: [{ frame: 1, tipo: "onda", clase: "sismica", radioMax: 4.5, frames: 10, alto: 1.0, rompe: 80, temblor: 0.6, golpe: golpe(0, 0, { dano: 40, hitstun: 26, empuje: { h: 6, v: 5 }, lanza: true, hitstop: 7 }) }],
   }),
 };
+
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Peso y destrucción: cada remate cambia la posición de los dos (el rival sale despedido
+// varios metros), golpes con giro de cadera, uppercut gamma, aplastamiento a dos manos,
+// lluvia de puños (boxeo CMU), embestida de hombro en carrera, pisotón y garra de oso.
+const mov = crearMovimientos("hulk");
+const gamma = { clase: "gamma", desgasteGuardia: 24 };
+Object.assign(ataques, juntar(
+  mov("LH1", "fuerte", { nombre: "Directo gamma", ranura: "p_potente", vel: 1.0, socket: "manoD", dano: 92, radio: 0.9, empuje: { h: 12, v: 3 }, hitstop: 11, golpe: gamma }),
+  mov("LH2", "barrido", { nombre: "Aplastamiento a dos manos", ranura: "aplastamientoDoble", vel: 1.0, t: 0.48, socket: "manoD", dano: 96, radio: 1.25, hitstop: 12, golpe: gamma,
+    acciones: [{ frame: 30, tipo: "onda", clase: "sismica", radioMax: 3.2, frames: 9, alto: 0.8, rompe: 50, temblor: 0.5, golpe: golpe(0, 0, { dano: 25, hitstun: 22, empuje: { h: 5, v: 4 }, hitstop: 5 }) }] }),
+  mov("LH3", "fuerte", { nombre: "Lluvia de puños", ranura: "p_rafaga", hasta: 2.9, vel: 1.35, t: [0.2, 0.73, 1.23, 1.7, 2.27], socket: ["manoD", "manoI"], dano: 120, radio: 0.85, empuje: { h: 9, v: 3 }, golpe: gamma }),
+  mov("CL1", "carrera", { nombre: "Embestida de hombro", ranura: "embestidaHombro", vel: 1.0, t: 0.3, socket: "pecho", dano: 78, radio: 1.0, armadura: [1, 30], empuje: { h: 11, v: 4 }, avance: [{ desde: 4, hasta: 34, vel: 11 }], golpe: { ...gamma, alto: 1.6, adelante: 1.1 } }),
+  mov("CH1", "fuerte", { nombre: "Martillazo en carrera", ranura: "p_martillazo", vel: 1.0, socket: "manoI", dano: 88, radio: 1.0, avance: [{ desde: 2, hasta: 16, vel: 8 }], golpe: gamma }),
+  mov("XL1", "contra", { nombre: "Revés giratorio", anim: V("101211_Punch_Turn_R", 0, 0.8, 1.0), t: 0.35, socket: "manoD", dano: 70, radio: 0.95, golpe: gamma }),
+  mov("XH1", "barrido", { nombre: "Pisotón", ranura: "pisoton", vel: 1.0, t: 0.42, socket: "pieD", dano: 60, radio: 1.2, golpe: gamma,
+    acciones: [{ frame: 25, tipo: "onda", clase: "sismica", radioMax: 3.8, frames: 9, alto: 0.6, rompe: 40, temblor: 0.5, golpe: golpe(0, 0, { dano: 30, hitstun: 30, empuje: { h: 4, v: 5 }, derriba: true, hitstop: 5 }) }] }),
+  mov("BL1", "giratorio", { nombre: "Barrido de brazo", anim: V("101211_Punch_Turn_L", 0, 0.8, 1.0), t: 0.35, socket: "manoI", dano: 66, radio: 1.2, golpe: gamma }),
+  mov("BH1", "ascendente", { nombre: "Uppercut gamma", ranura: "uppercutGamma", vel: 1.0, t: 0.36, socket: "manoD", dano: 80, radio: 0.95, golpe: gamma }),
+  mov("AL2", "aereo", { nombre: "Doble martillo aéreo", ranura: "aplastamientoDoble", desde: 0.25, hasta: 0.75, vel: 1.1, t: 0.48, socket: "manoD", dano: 70, radio: 1.1, empuje: { h: 3, v: -12 }, derriba: true, golpe: gamma }),
+));
 
 export default {
   id: "hulk",
@@ -201,6 +223,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
     aire: { L: "AL1", H: "AH1", S: "S1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" }, descenso: { L: "AH1", H: "AH1" },
   },
   habilidades: {
     G: "Arranca una losa del techo (o toma el objeto pesado más cercano) y la arroja hacia la mira.",
@@ -214,8 +237,9 @@ export default {
   seleccion: { rol: "Vanguardia · cuerpo a cuerpo pesado", estadisticas: { vida: 5, poder: 5, velocidad: 2, alcance: 2, dificultad: 2 }, color: "#59ff7a" },
   ia: {
     estilo: "bruto", rangoPreferido: [1.6, 3.0], agresividad: 0.9,
+    tactica: { distancia: 3.8, presion: [60, 120], acecho: [30, 70], entradas: ["carrera", "salto", "habilidad", "caminar"], salidas: ["lateral", "esquiva"], vertical: 0.2 },
     reaccion: 18, probBloqueo: 0.25, probEsquiva: 0.15, probSalto: 0.1,
-    combos: [["L", "L", "L", "L"], ["L", "L", "A"], ["L", "L", "L", "M"]],
+    combos: [["L", "L", "L", "L"], ["L", "H"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "L", "A"], ["L", "L", "L", "M"]],
     habilidades: [
       // 0.7: arranca losas y las arroja a media distancia (también contra voladores).
       { boton: "G", rango: [4, 13], prob: 0.35 },

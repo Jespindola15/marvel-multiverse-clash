@@ -69,6 +69,7 @@ export function PersonajeGLB({ def, obtener }) {
     ctrl.actualizar(Math.min(dt, 0.05), l.hitstop > 0);
     anclarPelvis(escena, ctrl);
     ctrl.capaReaccion(l);
+    ctrl.capaMirada(l, dt);
     efectoMaterial(escena, l);
     if ((ctrl.cuadro = (ctrl.cuadro ?? 0) + 1) % 10 === 0) ctrl.validar(l);
   });

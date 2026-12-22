@@ -243,3 +243,117 @@ export const BIBLIOTECAS = {
     },
   },
 };
+
+// ================================================================== 0.9 · ampliación masiva
+// Catálogo CMU segmentado (catalogo-09.mjs), animaciones originales nuevas
+// (originales-09.mjs) y clips de los modelos de Venom/Hulk/Magneto (solo uso interno)
+// que se reutilizan por retargeting. Las direcciones derivadas no cuentan como clips nuevos.
+import { CATALOGO, COMUN, tomar } from "./catalogo-09.mjs";
+const o = (nombre) => ({ o: nombre });
+const REACCIONES_09 = {
+  golpeEspalda: o("golpeEspalda"), golpeIzquierda: o("golpeIzquierda"), golpeDerecha: o("golpeDerecha"),
+  golpeMedio: o("golpeMedio"), rebotePared: o("rebotePared"),
+};
+const HUMANO_09 = { ...tomar(COMUN), ...REACCIONES_09, aturdido: o("aturdidoHumano") };
+const VEN = (c, extra = {}) => ({ r: `VEN:${c}`, ...extra });
+const HUL = (c, extra = {}) => ({ r: `HUL:${c}`, ...extra });
+const MAG = (c, extra = {}) => ({ r: `MAG:${c}`, ...extra });
+const nat = (c) => ({ nativo: c });
+
+const AMPLIACION_09 = {
+  spider_man: {
+    ...HUMANO_09,
+    ...tomar("p_jab", "p_unoDos", "p_tresGolpes", "k_circularD", "k_circularI", "k_frontalD", "k_lateralD", "k_lateralI", "k_alta", "k_dobles", "k_giroSaltado", "k_baja",
+      "a_saltoGiroPatada", "a_patadaGiroSalto", "a_mortalAtras", "a_mortalAtras2", "a_ruedaMortal", "a_flipManos", "a_mortalTwist", "a_kickflip", "a_patadasMano",
+      "a_breakGiro", "a_flipAtrasManos", "a_rueda", "a_patadaSalto3", "a_rodadaPiernas", "s_180", "s_360", "s_alto", "s_giro", "s_twist", "t_lanzar", "r_caidaGiro", "r_rodarSuelo"),
+    aterrizajeArana: o("aterrizajeArana"), patadaDosPies: o("patadaDosPies"), impulsoDoble: o("impulsoDoble"), patadaPared: o("patadaPared"), barridoArana: o("barridoArana"),
+    lanzarTelaranaI: VEN("103551_Fire_L"), balanceo2: VEN("103551_Swing_Start_02", { apoyo: "libre" }), saltoDePared: VEN("Onwall_To_Jump", { apoyo: "libre" }),
+    agachadoArana: VEN("103501_LowCrawl_Idle_L"), saltoDesdeAgachado: VEN("LowCrawl_To_Jump", { apoyo: "libre" }),
+  },
+  venom: {
+    ...tomar(COMUN), ...REACCIONES_09,
+    ...tomar("c_oso", "c_mono", "c_mono2", "p_martillazo", "p_volado", "r_caidaGiro"),
+    zarpazoBestialD: o("zarpazoBestialD"), zarpazoBestialI: o("zarpazoBestialI"), azoteDoble: o("azoteDoble"), embestidaAgachada: o("embestidaAgachada"),
+    saltoBestial: o("saltoBestial"), rugido: o("rugidoVenom"), mordida: o("mordida"),
+    aturdido: nat("Giddiness"), agachado: nat("103501_LowCrawl_Idle_L"), agachadoMover: nat("103501_LowCrawl_Move"), agachadoSalto: nat("LowCrawl_To_Jump"),
+    aAgachado: nat("Move_To_LowCrawl_F"), saltoPared: nat("Onwall_To_Jump"), frenado: nat("Stop_Fwd_C"), frenadoB: nat("Stop_Bwd_C"),
+    tentaculos2: nat("103521_Tentacles_02"), ataque2: nat("103511_Attack02"), ataque3: nat("103511_Attack03"), disparoTentI: nat("103551_Fire_L"), disparoTentD: nat("103551_Fire_R"),
+    devorarInicio: nat("103571_Devouring_Start"), devorarFin: nat("103571_Devouring_Appear"), vueloSuelo: nat("103551_Ground_Flight_Start_C"), vueloSueloFin: nat("103551_Ground_Flight_End_C"),
+    descensoInicio: nat("103531_Descent_Start"), descensoBucle: nat("103531_Descent_Loop"), golpeAire: nat("KnockOut_Float"), tumbarse: nat("LieDownStart"),
+    koF: nat("Dead_F"), koL: nat("Dead_L"), koR: nat("Dead_R"), emote2: nat("Emote_10355012020"), emote3: nat("Emote_10353002040"), aplastado: nat("Smashing"),
+  },
+  hulk: {
+    ...tomar(COMUN), ...REACCIONES_09,
+    ...tomar("p_martillazo", "p_volado", "p_rafaga", "p_potente", "c_oso", "t_lanzar", "r_caidaGiro"),
+    aplastamientoDoble: o("aplastamientoDoble"), embestidaHombro: o("embestidaHombro"), pisoton: o("pisoton"), rugido: o("rugidoHulk"), uppercutGamma: o("uppercutGamma"),
+    aturdido: nat("Giddiness"), punetazo2: nat("101211_Punch_02"), punetazo3: nat("101211_Punch_03"), punetazo4: nat("101211_Punch_04"),
+    giroPunoI: nat("101211_Punch_Turn_L"), giroPunoD: nat("101211_Punch_Turn_R"), saltoAtaqueI: nat("101291_Jump_Attack_L_Start"), saltoAtaqueD: nat("101291_Jump_Attack_R_Start"),
+    saltoAtaqueCae: nat("101291_Jump_Attack_Land"), saltoAtaqueFlota: nat("101291_Jump_Attack_Float"), lanzarEscudo: nat("101282_Throw_Shield"), levantarEscudo: nat("101281_Pickup_Shield"),
+    sostener: nat("101281_Idle_Large"), soltar: nat("101281_Dowm_Large"), trepaAtaque: nat("101271_Climb_R_Attack_F"), trepaAtaqueI: nat("101271_Climb_L_Attack_F"),
+    perfusion: nat("101196_GammaPerfuse"), frenado: nat("Stop_Fwd_C"), frenadoB: nat("Stop_Bwd_C"), lanzarBucle: nat("101199_Throw_Loop"), lanzarFin: nat("101199_Throw_End"),
+    koF: nat("Dead_F"), koL: nat("Dead_L"), koR: nat("Dead_R"), emote2: nat("Emote_10110012011"), personalidad: nat("Like_Personality"), golpeAire: nat("KnockOut_Float"),
+  },
+  magneto: {
+    ...tomar(COMUN), ...REACCIONES_09,
+    ...tomar("g_taichi1", "g_taichi2", "g_taichi3", "g_taichi4", "r_caidaGiro"),
+    gestoEmpuje: o("gestoEmpujeDoble"), gestoElevar: o("gestoElevar"), gestoOrbita: o("gestoOrbita"), gestoBarrera: o("gestoBarrera"), gestoAplastar: o("gestoAplastar"),
+    aturdido: nat("Giddiness"), control2: nat("103711_Control_Two"), control3: nat("103711_Control_Three"), control4: nat("103711_Control_Four"),
+    campoC: nat("103702_Field_C"), campoF: nat("103702_Field_F"), campoB: nat("103702_Field_B"), campoL: nat("103702_Field_L"), campoR: nat("103702_Field_R"),
+    manipInicio: nat("103731_Manipulation_Start"), manipFin: nat("103731_Manipulation_End"), meteoritoInicio: nat("103761_Meteorite_Start"), meteoritoBucle: nat("103761_Meteorite_Loop"),
+    ataque2: nat("103773_Attack02"), ataque3: nat("103773_Attack03"), proyectil: nat("103721_Projectile"), recarga: nat("103719_Reload"), absorberFin: nat("103751_Small_Absorb_End"),
+    frenado: nat("Stop_F_C"), giroSueloI: nat("Turn_L_C"), giroSueloD: nat("Turn_R_C"), vueloSubirF: nat("Fly_FU_C"), vueloSubirB: nat("Fly_BU_C"), golpeAire: nat("KnockOut_Float"),
+    koF: nat("Dead_F"), koL: nat("Dead_L"), koR: nat("Dead_R"), emote2: nat("Emote_10375012030"), emote3: nat("Emote_10371012040"),
+  },
+  thor: {
+    ...HUMANO_09,
+    ...tomar("e_espada1", "e_espada2", "e_espada3", "e_espada4", "p_martillazo", "p_volado", "p_uppercut", "k_frontalD", "s_alto", "t_lanzar2"),
+    martilloGiro: o("martilloGiro"), golpeAscendente: o("golpeAscendente"), golpeDescendente: o("golpeDescendente"), golpeDobleMartillo: o("golpeDobleMartillo"),
+    punetazoThor: HUL("101211_Punch_02"), saltoMartillo: HUL("101291_Jump_Attack_Start", { apoyo: "libre" }), caidaMartillo: HUL("101291_Jump_Attack_Land"),
+  },
+  iron_man: {
+    ...HUMANO_09,
+    ...tomar("p_jab", "p_cross", "p_uppercut", "k_frontalD", "k_lateralD"),
+    rafagaRepulsores: o("rafagaAlterna"), patadaPropulsada: o("patadaPropulsada"), golpeAscendente: o("golpeAscendente"), sobrecarga: o("explosionCuerpo"),
+    disparoPesado: MAG("103773_Attack03"), dosManos: MAG("103711_Control_Two"), proyectilMano: MAG("103721_Projectile"), golpeMetal: HUL("101211_Punch_02"),
+  },
+  wolverine: {
+    ...HUMANO_09,
+    ...tomar("p_rafaga", "p_gancho", "p_volado", "k_frontal2", "c_oso", "s_adelante", "a_mortalAtras2"),
+    garraAscendente: o("garraAscendente"), garraGiro: o("garraGiro"),
+    garrasVen1: VEN("103511_Attack01"), garrasVen2: VEN("103511_Attack02"), abalanzarseHulk: HUL("101291_Jump_Attack_Start", { apoyo: "libre" }), caidaGarras: HUL("101291_Jump_Attack_Land"),
+  },
+  black_panther: {
+    ...HUMANO_09,
+    ...tomar("k_circularD", "k_circularI", "k_lateralD", "k_giroSaltado", "a_rueda", "a_flipManos", "a_mortalAtras", "a_saltoGiroPatada", "p_oizuki", "c_mono", "s_giro"),
+    garrasVen3: VEN("103511_Attack03"), acecho: VEN("103501_LowCrawl_Idle_R"), acechoMover: VEN("103501_LowCrawl_Move"), saltoAcecho: VEN("LowCrawl_To_Jump", { apoyo: "libre" }),
+  },
+  doctor_strange: {
+    ...HUMANO_09,
+    ...tomar("g_taichi1", "g_taichi2", "g_taichi3", "g_taichi4", "g_giroDanza"),
+    latigoMistico: o("latigoMistico"), mandala: o("mandala"),
+    control1: MAG("103711_Control_One"), control3: MAG("103711_Control_Three"), control4: MAG("103711_Control_Four"), campoF: MAG("103702_Field_F"), ataqueMistico3: MAG("103773_Attack03"),
+  },
+  human_torch: {
+    ...HUMANO_09,
+    ...tomar("p_jab", "p_cross", "k_circularD", "a_mortalAtras2", "s_360"),
+    explosion: o("explosionCuerpo"), llamasAlternas: o("rafagaAlterna"),
+    fuego2: MAG("103773_Attack02"), fuego3: MAG("103773_Attack03"), recargaFuego: MAG("103719_Reload"),
+  },
+  deadpool: {
+    ...HUMANO_09,
+    ...tomar("e_espada1", "e_espada2", "e_espada3", "e_espada4", "a_rueda", "a_mortalAtras", "k_frontalD", "p_jab", "s_180"),
+    provocacion: o("provocacion"),
+  },
+  daredevil: {
+    ...HUMANO_09,
+    ...tomar("p_jab", "p_unoDos", "p_gancho", "p_cross", "p_uppercut", "k_circularD", "k_lateralD", "k_alta", "a_patadaGiroSalto", "a_mortalAtras2", "a_flipManos", "e_espada1", "e_espada4"),
+    bastonGiro: o("bastonGiro"), golpeDescendente: o("golpeDescendente"),
+  },
+  ultron: {
+    ...HUMANO_09,
+    ...tomar("p_directo", "p_potente", "p_cross"),
+    golpeDoble: o("golpeDobleMartillo"), pulsoDescendente: o("explosionCuerpo"), rafagaDoble: o("rafagaAlterna"),
+    ataqueMag2: MAG("103773_Attack02"), controlDos: MAG("103711_Control_Two"), golpeHulk4: HUL("101211_Punch_04"),
+  },
+};
+for (const [id, extra] of Object.entries(AMPLIACION_09)) Object.assign(BIBLIOTECAS[id].ranuras, extra);

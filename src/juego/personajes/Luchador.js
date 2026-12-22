@@ -63,6 +63,7 @@ export function actualizarLuchador(l, e, sim) {
   l.apunte = largoMira > 0.5 ? { x: e.ax / largoMira, y: e.ay / largoMira, z: e.az / largoMira } : null;
 
   if (l.hitstop > 0) { l.hitstop--; return null; }
+  if (l.trasEsquiva > 0 && l.estado !== E.ESQUIVA) l.trasEsquiva--;
 
   l.framesDesdeBloqueo++;
   for (const k in l.enfriamiento) if (l.enfriamiento[k] > 0) l.enfriamiento[k]--;
@@ -115,7 +116,8 @@ export function actualizarLuchador(l, e, sim) {
       const t = l.f / cfg.frames;
       const v = cfg.vel * (t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45));
       l.vel.x = l.esquivaDir.x * v; l.vel.z = l.esquivaDir.z * v;
-      if (l.f >= cfg.frames - 3 && intentarAccion(l, e, sim, obj, { soloAtaques: true })) break;
+      l.trasEsquiva = 14;
+      if (l.f >= cfg.frames - 5 && intentarAccion(l, e, sim, obj, { soloAtaques: true })) break;
       if (l.f >= cfg.frames) {
         const mag = Math.hypot(e.mx, e.mz);
         setEstado(l, e.correr && mag > 0.3 ? E.CORRER : E.IDLE);
@@ -446,11 +448,38 @@ function procesarPared(l, e, sim, obj) {
 }
 
 // ---------------------------------------------------------------- acciones
+// 0.9 · Contextos de inicio: el mismo botón da ataques distintos según lo que esté
+// haciendo el personaje. Orden de prioridad: tras esquiva (contraataque) → en carrera →
+// alejándose del rival («atrás»: barridos/antiaéreos) → lanzador ya conectado en el aire
+// (persecución) → contexto base (suelo/aire).
+export function contextoInicio(l, e, obj) {
+  const I = l.def.inicio;
+  const ctxs = [];
+  if (l.enSuelo) {
+    if ((l.trasEsquiva ?? 0) > 0 && I.contra) ctxs.push("contra");
+    const vh = Math.hypot(l.vel.x, l.vel.z);
+    if (I.carrera && (l.estado === E.CORRER || vh > l.def.movilidad.caminar * 1.2)) ctxs.push("carrera");
+    if (I.atras && obj && e && Math.hypot(e.mx ?? 0, e.mz ?? 0) > 0.5) {
+      const dx = obj.pos.x - l.pos.x, dz = obj.pos.z - l.pos.z, d = Math.hypot(dx, dz) || 1;
+      if (((e.mx ?? 0) * dx + (e.mz ?? 0) * dz) / d / Math.hypot(e.mx, e.mz) < -0.6 && d < 5) ctxs.push("atras");
+    }
+    ctxs.push("suelo");
+  } else {
+    if (I.persecucion && obj && (obj.estado === E.LANZADO) && obj.ultimoAtacante === l.id) ctxs.push("persecucion");
+    if (I.descenso && e?.descender) ctxs.push("descenso");
+    ctxs.push("aire");
+  }
+  return ctxs;
+}
+export function idInicio(l, e, obj, b) {
+  for (const c of contextoInicio(l, e, obj)) { const id = l.def.inicio[c]?.[b]; if (id) return id; }
+  return null;
+}
+
 function intentarAccion(l, e, sim, obj, { soloAtaques = false } = {}) {
-  const ctx = l.enSuelo ? "suelo" : "aire";
   for (const b of BOTONES_ATAQUE) {
     if (l.buffer[b] > 0) {
-      const id = l.def.inicio[ctx][b];
+      const id = idInicio(l, e, obj, b);
       if (!id) continue;
       l.buffer[b] = 0;
       if (iniciarAtaque(l, id, sim, obj, b)) return true;
@@ -602,7 +631,13 @@ function procesarAtaque(l, e, sim, obj) {
   const tramo = a.avance.find((t) => f >= t.desde && f <= t.hasta);
   if (tramo) {
     const cerca = obj && distXZ(l.pos, obj.pos) < radioCuerpo(l.def) + radioCuerpo(obj.def) + 0.1;
-    const v = cerca && !a.atraviesa ? 0 : tramo.vel;
+    // 0.9: pegado al rival, el avance lo acompaña (si retrocede por el golpe, lo sigue)
+    // en lugar de frenarse en seco: los combos se desplazan por el escenario.
+    let v = tramo.vel;
+    if (cerca && !a.atraviesa) {
+      const fw = adelante(l.yaw);
+      v = Math.min(tramo.vel, Math.max(0, obj.vel.x * fw.x + obj.vel.z * fw.z));
+    }
     if (a.avance3D && l.dirAtaque) {
       // Habilidad de movilidad: sigue la mira en 3D (permite subir o bajar en el aire).
       const d = l.dirAtaque;
@@ -665,6 +700,18 @@ function procesarAtaque(l, e, sim, obj) {
     }
   }
 
+  // 0.9 · Salida con movimiento: pasada la mitad de la recuperación, mover el stick
+  // cancela el ataque (no se queda plantado tras golpear). Saltar también.
+  if (!a.definitivo && !l.agarrando && !a.sinSalida && !(a.movil > 0) && e !== entradaNeutra && !BOTONES_ATAQUE.some((b) => l.buffer[b] > 0) && f > a.finActivo + Math.max(3, Math.round(a.recovery * 0.45))) {
+    if (Math.hypot(e.mx ?? 0, e.mz ?? 0) > 0.5 && l.enSuelo) {
+      l.ataque = null; setEstado(l, E.MOVER); return 1;
+    }
+    if (l.buffer.salto > 0 && l.enSuelo) {
+      l.ataque = null;
+      if (saltar(l, e, sim, obj)) { l.buffer.salto = 0; return 1; }
+      l.ataque = a;
+    }
+  }
   // Cancelación universal a esquiva durante la recuperación (salvo definitivos y agarres).
   if (!a.definitivo && !l.agarrando && f > a.finActivo && l.buffer.esquiva > 0) {
     l.ataque = null;

@@ -14,7 +14,9 @@ import { retargetClip } from "./retarget.mjs";
 import { crearOriginal } from "./originales.mjs";
 import { escribirClip } from "./escribir.mjs";
 import { BIBLIOTECAS, FUENTES, UNIVERSALES } from "./bibliotecas.mjs";
-import { DERIVADAS, ORIGINALES } from "./originales-def.mjs";
+import { DERIVADAS, ORIGINALES as ORIG_BASE } from "./originales-def.mjs";
+import { ORIGINALES_09 } from "./originales-09.mjs";
+const ORIGINALES = { ...ORIG_BASE, ...ORIGINALES_09 };
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
@@ -57,7 +59,7 @@ console.log(`[${id}] joints ${dest.joints.length} · alto ${dest.alto.toFixed(2)
 
 // Mocap largo (CMU): elige automáticamente la ventana de `dur` segundos con más
 // movimiento de extremidades (energía angular), para extraer el golpe/acrobacia.
-function buscarVentana(esq, anim, dur) {
+function buscarVentana(esq, anim, dur, en = null) {
   const ev = crearEvaluador(esq, anim);
   const total = Math.max(...anim.listSamplers().map((x) => x.getInput().getMax([])[0] ?? 0));
   const huesos = ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "pelvis"].map((c) => esq.canon.get(c)).filter(Boolean);
@@ -71,8 +73,10 @@ function buscarVentana(esq, anim, dur) {
     prev = q;
   }
   const n = Math.round(dur * fps);
-  let mejor = 0, suma = energia.slice(0, n).reduce((a, b) => a + b, 0), max = suma;
-  for (let i = 1; i + n <= energia.length; i++) { suma += energia[i + n - 1] - energia[i - 1]; if (suma > max) { max = suma; mejor = i; } }
+  // 0.9: búsqueda restringida a un rango [a, b] de la toma (tomas con varios movimientos).
+  const i0 = en ? Math.max(0, Math.round(en[0] * fps)) : 0, i1 = en ? Math.min(energia.length, Math.round(en[1] * fps)) : energia.length;
+  let mejor = i0, suma = energia.slice(i0, i0 + n).reduce((a, b) => a + b, 0), max = suma;
+  for (let i = i0 + 1; i + n <= i1; i++) { suma += energia[i + n - 1] - energia[i - 1]; if (suma > max) { max = suma; mejor = i; } }
   // Margen de anticipación y asentamiento alrededor del tramo más activo.
   const desde = Math.max(0, mejor / fps - 0.25), hasta = Math.min(total, (mejor + n) / fps + 0.3);
   return { desde, hasta };
@@ -116,7 +120,7 @@ for (const lista of fases) for (const [ranura, e] of lista) {
       const anim = src.doc.getRoot().listAnimations().find((a) => a.getName() === nombreClip);
       if (!anim) throw new Error(`clip fuente inexistente: ${e.r}`);
       let ventana = { desde: e.desde, hasta: e.hasta };
-      if (e.auto) ventana = buscarVentana(src.esq, anim, e.auto);
+      if (e.auto) ventana = buscarVentana(src.esq, anim, e.auto, e.en);
       // CMU: el frame 0 es la pose T añadida por la conversión (mismo marco vertical que la toma).
       const s = retargetClip(dest, src.esq, anim, { referenciaFuente: clave === "CMU" ? "frame0" : undefined, ...ventana, velocidad: e.vel, enSitio: e.enSitio, fijarPies: e.pies, apoyo: e.apoyo });
       escribirClip(doc, dest, s, nombre, { ranura, tipo: "retarget", fuente: e.r });

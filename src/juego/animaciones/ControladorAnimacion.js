@@ -16,6 +16,8 @@ import { tiempoConRitmo } from "../poderes/sockets.js";
 // usar para cada cosa. Un clip puede ser "Nombre" o { clip, desde, hasta, bucle, velocidad }.
 
 const FPS_CLIP = 24;
+// Huesos del tren superior (capa de ataque); el resto (pelvis, piernas, raíz) es la capa inferior.
+const RE_SUPERIOR = /spine|neck|head|clavicle|upperarm|lowerarm|hand|finger|thumb|index|middle|ring|pinky|weapon|arma|shield|hammer|cape|capa/i;
 const DIRS = { F: [0, 1], B: [0, -1], LF: [0.7071, 0.7071], RF: [-0.7071, 0.7071], LB: [0.7071, -0.7071], RB: [-0.7071, -0.7071], L: [1, 0], R: [-1, 0] };
 
 export class ControladorAnimacion {
@@ -33,11 +35,12 @@ export class ControladorAnimacion {
   clip(spec) {
     if (!spec) return null;
     const s = typeof spec === "string" ? { clip: spec } : spec;
-    const clave = `${s.clip}|${s.desde ?? ""}|${s.hasta ?? ""}`;
+    const clave = `${s.clip}|${s.desde ?? ""}|${s.desdeFinal ?? ""}|${s.hasta ?? ""}`;
     if (this.cache.has(clave)) return this.cache.get(clave);
     const base = this.originales.get(s.clip);
     if (!base) { this.faltantes.add(s.clip); return null; }
     let c = base;
+    if (s.desdeFinal != null) s.desde = Math.max(0, base.duration - s.desdeFinal);
     if (s.desde != null || s.hasta != null) {
       const ini = Math.round((s.desde ?? 0) * FPS_CLIP), fin = Math.round((s.hasta ?? base.duration) * FPS_CLIP);
       c = THREE.AnimationUtils.subclip(base, clave, ini, Math.max(ini + 1, fin), FPS_CLIP);
@@ -68,6 +71,7 @@ export class ControladorAnimacion {
     this.fundirDesde(a, fundido);
     this.actual = { clave, acciones: [a] };
     this.locomocion = null;
+    this.piernas = null;
   }
 
   fundirDesde(nueva, fundido) {
@@ -110,6 +114,50 @@ export class ControladorAnimacion {
       a.setEffectiveWeight(total > 0 ? (pesos[d] / total) * entrada : 0);
       a.timeScale = THREE.MathUtils.clamp(velNorm, 0.6, 1.5);
     }
+  }
+
+  // 0.9 · Capas torso/piernas: versión de un clip que solo anima el tren superior o el
+  // inferior. Las piernas siguen la locomoción direccional mientras el torso ejecuta el
+  // golpe (ataques que permiten desplazarse: jabs, disparos, gestos).
+  clipCapa(spec, capa) {
+    const base = this.clip(spec);
+    if (!base) return null;
+    const clave = `${base.uuid}|${capa}`;
+    if (this.cache.has(clave)) return this.cache.get(clave);
+    const sup = (n) => RE_SUPERIOR.test(n.split(".")[0]);
+    const tracks = base.tracks.filter((t) => (capa === "sup" ? sup(t.name) : !sup(t.name)));
+    const c = new THREE.AnimationClip(`${base.name}|${capa}`, base.duration, tracks);
+    this.cache.set(clave, c);
+    return c;
+  }
+
+  ataqueEnMovimiento(clave, spec, { duracion, fundido, reiniciar }, dirLocal, velNorm) {
+    const juego = this.perfil.caminar;
+    const cl = `mix:${clave}`;
+    if (this.actual?.clave !== cl || reiniciar) {
+      const sup = this.clipCapa(spec, "sup");
+      if (!sup) return false;
+      const a = this.mixer.clipAction(sup);
+      a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+      a.timeScale = duracion ? sup.duration / duracion : 1; a.setEffectiveWeight(1); a.play();
+      const piernas = {};
+      for (const [d, sp] of Object.entries(juego ?? {})) {
+        const ci = this.clipCapa(sp, "inf"); if (!ci) continue;
+        const ai = this.mixer.clipAction(ci);
+        if (!this.actual?.acciones?.includes(ai)) { ai.reset(); ai.setLoop(THREE.LoopRepeat, Infinity); ai.play(); }
+        piernas[d] = ai;
+      }
+      const lista = [a, ...Object.values(piernas)];
+      for (const prev of this.actual?.acciones ?? []) if (!lista.includes(prev)) prev.fadeOut(fundido);
+      a.fadeIn(fundido);
+      this.actual = { clave: cl, acciones: lista, superior: a, inicio: performance.now(), fundido };
+      this.piernas = piernas;
+    }
+    const n = Math.hypot(dirLocal.x, dirLocal.y) || 1, dx = dirLocal.x / n, dy = dirLocal.y / n;
+    let total = 0; const w = {};
+    for (const d of Object.keys(this.piernas)) { const [vx, vy] = DIRS[d] ?? [0, 1]; w[d] = Math.max(0, dx * vx + dy * vy) ** 4; total += w[d]; }
+    for (const [d, a] of Object.entries(this.piernas)) { a.setEffectiveWeight(total > 0 ? w[d] / total : 0); a.timeScale = THREE.MathUtils.clamp(velNorm, 0.6, 1.5); }
+    return true;
   }
 
   actualizar(dt, congelado) {
@@ -162,10 +210,29 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
   const dl = aLocal(l.vel.x, l.vel.z, l.yaw);
   const dir = claveDireccion({ x: dl.x / Math.max(vh, 1e-3) * Math.min(1, vh / 2), y: dl.y / Math.max(vh, 1e-3) * Math.min(1, vh / 2) });
   const unaVez = (clave, spec, opts = {}) => this.reproducir(clave, spec, { bucle: false, ...opts });
+  // 0.9: memoria corta del estado anterior (frenadas, giros en el sitio, variantes).
+  const M = (this.mem ??= { estado: null, yaw: l.yaw, velPrev: 0, giroAcum: 0, frenado: 0, giro: 0, giroLado: "L", variante: 0 });
+  const dYaw = Math.atan2(Math.sin(l.yaw - M.yaw), Math.cos(l.yaw - M.yaw));
+  M.yaw = l.yaw;
+  if (l.estado !== M.estado) {
+    // Frenada: de correr a quieto (sin atacar) → clip de frenado corto.
+    if ((M.estado === "correr" || M.velPrev > m.correr * 0.75) && (l.estado === "idle" || l.estado === "mover") && P.frenado) M.frenado = 18;
+    if (l.estado === "levantarse" || l.estado === "derribado") M.variante++;
+    M.estado = l.estado;
+  }
+  M.velPrev = vh;
+  const quieto = vh < 0.6;
+  // Giro en el sitio: el cuerpo rota rápido sin desplazarse (seguir al rival que rodea).
+  if (quieto && (l.estado === "idle") && Math.abs(dYaw) > 0.045) { M.giroAcum += dYaw; if (Math.abs(M.giroAcum) > 0.6 && P.giro && M.giro <= 0) { M.giro = 20; M.giroLado = M.giroAcum > 0 ? "L" : "R"; M.giroAcum = 0; } }
+  else if (!quieto || l.estado !== "idle") M.giroAcum *= 0.8;
+  if (M.frenado > 0) M.frenado--;
+  if (M.giro > 0) M.giro--;
 
   switch (l.estado) {
     case "idle":
       if (vh > 0.6) this.locomover("caminar", dl, vh / m.caminar);
+      else if (M.frenado > 0) unaVez("frenado", P.frenado, { fundido: 0.1, duracion: 0.45 });
+      else if (M.giro > 0 && P.giro) unaVez(`giro:${M.giroLado}`, P.giro[M.giroLado], { fundido: 0.12, duracion: 0.45 });
       else this.reproducir("idle", P.idle, { fundido: 0.25 });
       break;
     case "mover": this.locomover("caminar", dl, vh / m.caminar); break;
@@ -203,15 +270,32 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
     }
     case "dashAereo": this.reproducir("dashAereo", P.dashAereo, { fundido: 0.06 }); break;
     case "bloqueo": case "bloqueoStun": this.reproducir("bloqueo", P.bloqueo, { fundido: 0.08 }); break;
-    case "golpeado":
-      // Golpe fuerte: clip de retroceso. Golpe ligero: pose de guardia + reacción procedural (capa aditiva).
-      if (l.golpeFuerte && P.golpeFuerte) unaVez(`golpeF:${l.combo}`, P.golpeFuerte, { fundido: 0.05, reiniciar: l.f === 1, duracion: Math.max(0.25, (l.hitstun + l.f) / 60) });
+    case "golpeado": {
+      // 0.9: reacción según el lado del golpe (espalda / izquierda / derecha / frente) y su
+      // intensidad (leve: capa procedural sobre la guardia; media y fuerte: clip propio).
+      // Cada golpe reinicia la reacción (f === 1) y dura lo mismo que el hitstun.
+      const R = P.reacciones ?? {};
+      const lado = l.ladoGolpe ?? { x: 0, y: 1 };
+      let spec = null, k = "leve";
+      if (l.golpeEspalda && R.espalda) { spec = R.espalda; k = "espalda"; }
+      else if (Math.abs(lado.x) > 0.6 && (R.izquierda || R.derecha)) { spec = lado.x > 0 ? R.izquierda : R.derecha; k = lado.x > 0 ? "izq" : "der"; }
+      else if ((l.golpeFuerte || l.nivelGolpe >= 3) && P.golpeFuerte) { spec = P.golpeFuerte; k = "fuerte"; }
+      else if (l.nivelGolpe >= 2 && R.medio) { spec = R.medio; k = "medio"; }
+      const dur = Math.max(0.25, (l.hitstun + l.f) / 60);
+      if (spec) unaVez(`golpe:${k}:${l.combo}`, spec, { fundido: 0.05, reiniciar: l.f === 1, duracion: dur });
       else this.reproducir("golpeLigero", P.golpeLigero ?? P.idle, { fundido: 0.08 });
       break;
+    }
     case "agarrado": this.reproducir("agarrado", P.agarrado ?? P.lanzado, { fundido: 0.1 }); break;
     case "lanzado": this.reproducir("lanzado", P.lanzado, { fundido: 0.08 }); break;
-    case "derribado": unaVez("derribado", elegir(P.derribado, "F"), { fundido: 0.1 }); break;
-    case "levantarse": unaVez("levantarse", P.levantarse, { fundido: 0.1, duracion: 16 / 60 + 0.15 }); break;
+    case "derribado": unaVez(`derribado:${l.golpeEspalda ? "B" : "F"}`, elegir(P.derribado, l.golpeEspalda ? "B" : "F"), { fundido: 0.12 }); break;
+    case "levantarse": {
+      // 0.9: varias formas de levantarse (de espaldas, de lado, boca abajo), alternadas.
+      const vs = P.levantarseVariantes;
+      const spec = vs?.length ? vs[M.variante % vs.length] : P.levantarse;
+      unaVez(`levantarse:${M.variante % (vs?.length || 1)}`, spec, { fundido: 0.1, duracion: 30 / 60 + 0.1 });
+      break;
+    }
     case "aturdido": this.reproducir("aturdido", P.aturdido, { fundido: 0.15 }); break;
     case "ko": unaVez("ko", elegir(P.ko, "F"), { fundido: 0.1 }); break;
     case "victoria": this.reproducir("victoria", P.victoria, { fundido: 0.4 }); break;
@@ -224,13 +308,14 @@ ControladorAnimacion.prototype.seguir = function seguir(l) {
       for (; i < segs.length - 1 && l.f > acum + segs[i].frames; i++) acum += segs[i].frames;
       const seg = segs[i];
       // Reescalado exacto: la ventana del clip dura lo mismo que el ataque en la simulación.
-      unaVez(`atk:${a.id}:${i}`, seg, {
-        bucle: !!seg.bucle, duracion: seg.bucle ? null : seg.frames / 60,
-        fundido: i === 0 ? 0.06 : 0.1, reiniciar: l.f === 1 && i === 0,
-      });
+      // 0.9: si el ataque deja moverse y el personaje se desplaza, piernas y torso van por
+      // separado (camina/corre mientras golpea o dispara).
+      const opts = { bucle: !!seg.bucle, duracion: seg.bucle ? null : seg.frames / 60, fundido: i === 0 ? 0.06 : 0.1, reiniciar: l.f === 1 && i === 0 };
+      const enMovimiento = a.movil > 0 && l.enSuelo && vh > 0.9 && !seg.bucle && this.perfil.caminar;
+      if (!(enMovimiento && this.ataqueEnMovimiento(`atk:${a.id}:${i}`, seg, opts, dl, vh / m.caminar))) unaVez(`atk:${a.id}:${i}`, seg, opts);
       // Ritmo artístico: el tiempo del clip lo fija la misma curva que usa la simulación.
-      if (seg.ritmo && this.actual?.acciones[0]) {
-        const acc = this.actual.acciones[0];
+      if (seg.ritmo && (this.actual?.superior ?? this.actual?.acciones[0])) {
+        const acc = this.actual.superior ?? this.actual.acciones[0];
         acc.timeScale = 0;
         acc.time = Math.max(0, tiempoConRitmo(seg, l.f - acum) - (seg.desde ?? 0));
       }
@@ -278,6 +363,47 @@ ControladorAnimacion.prototype.capaReaccion = function capaReaccion(l) {
   H.columna.forEach((b) => aplicar(b, 0.6));
   aplicar(H.cuello, 0.8);
   aplicar(H.cabeza, 1.0);
+};
+
+// 0.9 · Capa de mirada: columna, cuello y cabeza giran hacia donde apunta el luchador
+// (mira del jugador o rival de la CPU), repartiendo el giro y con límites. Así puede
+// desplazarse en una dirección mientras mira/apunta a otra. Se desactiva en reacciones,
+// derribos y animaciones de cuerpo entero que giran (acrobacias).
+const ESTADOS_MIRADA = new Set(["idle", "mover", "correr", "bloqueo", "ataque", "vuelo", "caida", "salto"]);
+const qMira = new THREE.Quaternion(), eMira = new THREE.Euler(0, 0, 0, "YXZ");
+const qRaizTmp = new THREE.Quaternion(), qMundoTmp = new THREE.Quaternion(), qInvTmp = new THREE.Quaternion(), qPadreTmp = new THREE.Quaternion();
+ControladorAnimacion.prototype.capaMirada = function capaMirada(l, dt) {
+  const H = this.huesos;
+  if (!H) return;
+  const M = (this.mira ??= { yaw: 0, pitch: 0 });
+  let yawObj = 0, pitchObj = 0;
+  const activo = ESTADOS_MIRADA.has(l.estado) && !(l.ataque && (l.ataque.sinMirada || l.ataque.definitivo)) && l.apunte;
+  if (activo) {
+    const d = Math.atan2(l.apunte.x, l.apunte.z) - l.yaw;
+    yawObj = THREE.MathUtils.clamp(Math.atan2(Math.sin(d), Math.cos(d)), -0.9, 0.9);
+    pitchObj = THREE.MathUtils.clamp(-Math.asin(THREE.MathUtils.clamp(l.apunte.y, -1, 1)), -0.5, 0.5) * 0.6;
+  }
+  const k = 1 - Math.exp(-(dt || 1 / 60) * 10);
+  M.yaw += (yawObj - M.yaw) * k; M.pitch += (pitchObj - M.pitch) * k;
+  if (Math.abs(M.yaw) + Math.abs(M.pitch) < 0.01) return;
+  // Rotación expresada en el espacio del personaje (raíz): eje Y = vertical, X = lateral.
+  // q_local' = P⁻¹ · R · P · q_local, con P = orientación mundo del padre.
+  this.raiz?.updateMatrixWorld(true);
+  const qRaiz = this.raiz ? this.raiz.getWorldQuaternion(qRaizTmp) : qRaizTmp.identity();
+  const aplicar = (hueso, f) => {
+    if (!hueso?.parent) return;
+    eMira.set(M.pitch * f, M.yaw * f, 0);
+    const R = qMira.setFromEuler(eMira);
+    const Rm = qMundoTmp.copy(qRaiz).multiply(R).multiply(qInvTmp.copy(qRaiz).invert()); // a mundo
+    const P = hueso.parent.getWorldQuaternion(qPadreTmp);
+    const Pi = qInvTmp.copy(P).invert();
+    hueso.quaternion.premultiply(Pi.multiply(Rm).multiply(P));
+    hueso.updateMatrixWorld(true);
+  };
+  const n = H.columna.length || 1;
+  H.columna.forEach((b) => aplicar(b, 0.45 / n));
+  aplicar(H.cuello, 0.25);
+  aplicar(H.cabeza, 0.3);
 };
 
 // Protección: si un clip dejara el esqueleto fuera de los límites razonables

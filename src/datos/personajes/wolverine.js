@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // WOLVERINE (0.6) — garras de adamantium, furia y regeneración.
 // Las garras son huesos del propio modelo (claws_*): el render las extrae al entrar en
@@ -102,6 +103,26 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("LH3", "ascendente", { nombre: "Garra ascendente", ranura: "garraAscendente", vel: 1.1, t: 0.24, socket: "manoD", dano: 58 }),
+  mov("LH2", "giratorio", { nombre: "Remolino de garras", ranura: "garraGiro", vel: 1.1, t: 0.3, socket: "manoD", dano: 60, radio: 1.0 }),
+  mov("L5", "fuerte", { nombre: "Furia de garras", ranura: "p_rafaga", hasta: 2.3, vel: 1.5, t: [0.2, 0.73, 1.23, 1.7], socket: ["manoD", "manoI"], dano: 78 }),
+  mov("CL1", "carrera", { nombre: "Salto con garras", ranura: "abalanzarseHulk", vel: 1.3, socket: "manoD", dano: 60 }),
+  mov("CH1", "barrido", { nombre: "Caída feroz", ranura: "caidaGarras", vel: 1.2, socket: "manoD", dano: 62, radio: 1.0 }),
+  mov("XL1", "contra", { nombre: "Contragarra", ranura: "garrasVen1", vel: 1.3, socket: "manoD", dano: 54 }),
+  mov("XH1", "lanzador", { nombre: "Doble garra", ranura: "garrasVen2", vel: 1.2, socket: "manoI", dano: 56 }),
+  mov("BL1", "barrido", { nombre: "Zarpa de oso", ranura: "c_oso", vel: 1.4, socket: "manoD", dano: 48 }),
+  mov("BH1", "fuerte", { nombre: "Gancho salvaje", ranura: "p_gancho", vel: 1.2, socket: "manoD", dano: 58 }),
+));
+ataques.L4.siguiente = { ...(ataques.L4.siguiente ?? {}), L: "L5" };
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), H: "LH3" };
+
 export default {
   id: "wolverine",
   nombre: "WOLVERINE",
@@ -136,6 +157,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Ráfaga de 4 cortes alternando garras (colisión barrida sobre las garras reales).",
@@ -148,8 +170,9 @@ export default {
   seleccion: { rol: "Asaltante · cuerpo a cuerpo y regeneración", estadisticas: { vida: 4, poder: 4, velocidad: 4, alcance: 1, dificultad: 2 }, color: "#ffd04a" },
   ia: {
     estilo: "rushdown", rangoPreferido: [1.2, 2.4], agresividad: 0.95,
+    tactica: { distancia: 2.8, presion: [90, 170], acecho: [15, 45], entradas: ["carrera", "dash", "salto", "caminar"], salidas: ["esquiva", "lateral"], vertical: 0.2 },
     reaccion: 15, probBloqueo: 0.25, probEsquiva: 0.25, probSalto: 0.2,
-    combos: [["L", "L", "L", "L"], ["H", "L", "L", "L"], ["L", "L", "L", "salto", "L", "L"]],
+    combos: [["L", "L", "L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["H", "L", "L", "L"], ["L", "L", "L", "salto", "L", "L"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "S", rango: [2, 12], prob: 0.75, siRivalVuela: true },

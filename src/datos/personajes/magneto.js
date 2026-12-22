@@ -45,7 +45,7 @@ const ataques = {
   L3: ataque("L3", {
     nombre: "Lanza de acero", anim: AT3, duracion: AT3.frames, movil: 0.4, rastreo: 6,
     proyectiles: [lanzaFrag(fCast(AT3, 0.36), 0, { velocidad: 36, radio: 0.45, tipo: "metalPesado", guiado: 0.05, golpe: fragmento({ dano: 55, hitstun: 30, empuje: { h: 7, v: 3 }, hitstop: 8 }) })],
-    cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
+    siguiente: { L: "L4" }, cadenaLibre: fCast(AT3, 0.5), cancelaEn: ["H", "S", "A", "M", "U", "esquiva"],
   }),
   // RMB: forma un núcleo de metal (mantener para cargarlo) y lo arroja. Si ya sostiene
   // objetos del escenario (Q), arroja el más pesado.
@@ -116,6 +116,46 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Gestos magnéticos con ambas manos (originales del proyecto, tai chi CMU y clips del
+// modelo): torbellino de esquirlas que orbita antes de salir, aplastamiento descendente,
+// empuje de repulsión a corta distancia tras esquivar (sale de la presión), retirada
+// disparando, elevación que levanta al rival y ráfaga en carrera de vuelo.
+const R09 = (clip, desde, hasta, vel = 1) => V(clip, desde, hasta, vel);
+Object.assign(ataques, {
+  L4: ataque("L4", {
+    nombre: "Torbellino de esquirlas", anim: V("MMC_gestoOrbita", 0, 1.4, 1.15), duracion: segundosAFrames(1.4, 1.15), movil: 0.5, rastreo: 8,
+    proyectiles: [0, 1, 2, 3, 4].map((i) => lanzaFrag(30 + i * 6, (i - 2) * 0.09, { lateral: (i % 2 ? 0.4 : -0.4), guiado: 0.09 })),
+    siguiente: { H: "LH4" }, cadenaLibre: 50, cancelaEn: ["S", "A", "M", "U", "esquiva"],
+  }),
+  LH4: ataque("LH4", {
+    nombre: "Aplastamiento magnético", anim: V("MMC_gestoAplastar", 0, 0.9, 1.0), duracion: segundosAFrames(0.9), movil: 0.2, rastreo: 20,
+    proyectiles: [lanzaFrag(27, 0, { velocidad: 26, radio: 0.6, desdeArriba: true, altura: 5, guiado: 0, vida: 40, tipo: "metalPesado", golpe: fragmento({ dano: 70, hitstun: 40, empuje: { h: 2, v: -10 }, derriba: true, hitstop: 9 }) })],
+    cancelaEn: ["S", "A", "M", "U", "esquiva"],
+  }),
+  CL1: ataque("CL1", {
+    nombre: "Estela de acero", anim: R09("103711_Control_Two", 0, 1.3, 1.2), duracion: segundosAFrames(1.3, 1.2), movil: 0.9, rastreo: 6,
+    proyectiles: [lanzaFrag(16, -0.05, { velocidad: 34 }), lanzaFrag(22, 0.05, { velocidad: 34 }), lanzaFrag(28, 0, { velocidad: 38, radio: 0.4, golpe: fragmento({ dano: 35, empuje: { h: 4, v: 1 } }) })],
+    siguiente: { L: "L3" }, cadenaLibre: 34, cancelaEn: ["S", "A", "M", "U", "esquiva"],
+  }),
+  XL1: ataque("XL1", {
+    nombre: "Repulsión", anim: V("MMC_gestoEmpuje", 0, 0.8, 1.1), duracion: segundosAFrames(0.8, 1.1), invulnerable: [1, 8], rastreo: 6,
+    acciones: [{ frame: 17, tipo: "onda", clase: "magnetica", radioMax: 4.5, radioInicial: 0.8, frames: 10, cono: 0.9, alto: 2.4, adelante: 0.6, altura: 1.2, grosor: 1.2, rompe: 20,
+      golpe: golpe(0, 0, { dano: 45, hitstun: 30, blockstun: 14, empuje: { h: 11, v: 4 }, hitstop: 7, clase: "magnetica" }) }],
+    cancelaEn: ["L", "S", "A", "M", "U", "esquiva"],
+  }),
+  BL1: ataque("BL1", {
+    nombre: "Retirada magnética", anim: R09("103711_Control_Three", 0, 1.2, 1.25), duracion: segundosAFrames(1.2, 1.25), movil: 1.0, rastreo: 4,
+    proyectiles: [lanzaFrag(14, -0.14), lanzaFrag(18, 0.14), lanzaFrag(24, 0)],
+    cadenaLibre: 30, siguiente: { L: "L2" }, cancelaEn: ["S", "A", "M", "U", "esquiva"],
+  }),
+  BH1: ataque("BH1", {
+    nombre: "Elevación", anim: V("MMC_gestoElevar", 0, 1.0, 1.0), duracion: segundosAFrames(1.0), rastreo: 24,
+    proyectiles: [lanzaFrag(24, 0, { velocidad: 14, radio: 0.75, desdeAbajo: true, guiado: 0, vida: 24, tipo: "metalPesado", golpe: fragmento({ dano: 50, hitstun: 44, empuje: { h: 0.5, v: 13 }, lanza: true, hitstop: 8 }) })],
+    cancelaEn: ["L", "S", "A", "M", "U", "esquiva"],
+  }),
+});
+
 export default {
   id: "magneto",
   nombre: "MAGNETO",
@@ -172,9 +212,10 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
     aire: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", G: "G1", U: "DEF" },
+    carrera: { L: "CL1" }, contra: { L: "XL1", H: "XL1" }, atras: { L: "BL1", H: "BH1" }, descenso: { L: "LH4" },
   },
   habilidades: {
-    L: "Fragmentos de metal guiados con la mira (cadena de 3).",
+    L: "Fragmentos guiados (cadena de 4 con torbellino y aplastamiento); volando rápido, estela de acero; tras esquivar, repulsión; retrocediendo, retirada disparando; atrás + H, elevación.",
     H: "Forma un núcleo de metal (mantener para cargar) y lo arroja; si sostiene objetos, arroja uno.",
     S: "Atrae hasta 3 objetos metálicos del escenario; quedan orbitando.",
     A: "Campo magnético (con objetos: muro de chatarra): absorbe proyectiles, reduce el daño y repele.",
@@ -185,7 +226,7 @@ export default {
   ia: {
     estilo: "magnetico", rangoPreferido: [6, 11], agresividad: 0.7,
     reaccion: 14, probBloqueo: 0.3, probEsquiva: 0.35, probSalto: 0.3,
-    combos: [["L", "L", "L"], ["L", "L", "H"]],
+    combos: [["L", "L", "L", "L", "H"], ["L", "L", "H"], ["L", "L", "L"]],
     habilidades: [
       { boton: "S", rango: [0, 30], prob: 0.4, siSinObjetos: true },
       { boton: "H", rango: [3, 18], prob: 0.5 },

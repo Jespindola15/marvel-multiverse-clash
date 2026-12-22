@@ -1,5 +1,6 @@
 import { ataque, golpe, golpeEn, segundosAFrames } from "./utilidades.js";
 import { clipRanura, perfilBiblioteca } from "./perfilBiblioteca.js";
+import { crearMovimientos, juntar } from "./movimientos09.js";
 
 // DEADPOOL (0.6) — dos sistemas de armas: katanas y pistolas.
 // Con katanas, cortes largos con colisión barrida sobre la hoja (alcance mayor que las
@@ -122,6 +123,25 @@ const ataques = {
   }),
 };
 
+// ---------------------------------------------------------------- 0.9 · repertorio ampliado
+// Remates propios en la cadena (H), ataques en carrera, contraataques tras esquivar,
+// golpes al retroceder (barridos/antiaéreos) y remates aéreos; animaciones de la
+// biblioteca 0.9 (mocap CMU retargeteado y originales del proyecto).
+const mov = crearMovimientos(B);
+Object.assign(ataques, juntar(
+  mov("LH2", "giratorio", { nombre: "Katana giratoria", ranura: "e_espada1", vel: 1.3, socket: "manoD", dano: 58, radio: 1.0 }),
+  mov("LH3", "lanzador", { nombre: "Tajo ascendente", ranura: "e_espada2", vel: 1.3, socket: "manoD", dano: 58 }),
+  mov("CL1", "carrera", { nombre: "Patada en carrera", ranura: "k_frontalD", vel: 1.2, t: 0.5, socket: "pieD", dano: 54 }),
+  mov("CH1", "lanzador", { nombre: "Mortal con tajo", ranura: "a_mortalAtras", vel: 1.3, socket: "manoD", dano: 56, avance: [{ desde: 2, hasta: 14, vel: 6 }] }),
+  mov("XL1", "contra", { nombre: "Contratajo", ranura: "e_espada3", vel: 1.35, socket: "manoD", dano: 56 }),
+  mov("XH1", "fuerte", { nombre: "Rueda y tajo", ranura: "a_rueda", vel: 1.7, socket: "pieD", dano: 54 }),
+  mov("BL1", "barrido", { nombre: "Tajo bajo", ranura: "e_espada4", vel: 1.4, socket: "manoD", dano: 46 }),
+  mov("BH1", "medio", { nombre: "Provocación con jab", ranura: "p_jab", vel: 1.2, socket: "manoD", dano: 40 }),
+));
+
+ataques.L2.siguiente = { ...(ataques.L2.siguiente ?? {}), H: "LH2" };
+ataques.L3.siguiente = { ...(ataques.L3.siguiente ?? {}), H: "LH3" };
+
 export default {
   id: "deadpool",
   nombre: "DEADPOOL",
@@ -161,6 +181,7 @@ export default {
   inicio: {
     suelo: { L: "L1", H: "H1", S: "S1", A: "A1", M: "M1", U: "DEF" },
     aire: { L: "AL1", H: "H1", S: "S1", U: "DEF" },
+    carrera: { L: "CL1", H: "CH1" }, contra: { L: "XL1", H: "XH1" }, atras: { L: "BL1", H: "BH1" },
   },
   habilidades: {
     L: "Katanas: 3 cortes amplios (colisión barrida). Pistolas: disparos alternos (12 balas).",
@@ -173,8 +194,9 @@ export default {
   seleccion: { rol: "Mixto · katanas y pistolas", estadisticas: { vida: 4, poder: 3, velocidad: 4, alcance: 3, dificultad: 3 }, color: "#ff5b5b" },
   ia: {
     estilo: "mixto", rangoPreferido: [1.2, 2.8], agresividad: 0.9,
+    tactica: { distancia: 3.2, presion: [60, 120], acecho: [25, 70], entradas: ["carrera", "dash", "caminar", "habilidad"], salidas: ["esquiva", "lateral", "saltoAtras"], vertical: 0.25 },
     reaccion: 15, probBloqueo: 0.3, probEsquiva: 0.3, probSalto: 0.25,
-    combos: [["L", "L", "L"], ["L", "L", "M"], ["L", "L", "S"]],
+    combos: [["L", "L", "L"], ["L", "L", "H"], ["L", "L", "L", "H"], ["L", "L", "M"], ["L", "L", "S"]],
     habilidades: [
       // 0.7 · anti-aéreo: herramientas de acercamiento contra rivales que vuelan.
       { boton: "H", rango: [3, 14], prob: 0.6, siArma: "katanas", siRivalVuela: true }, { boton: "L", rango: [2, 14], prob: 0.7, siArma: "pistolas", siRivalVuela: true },
