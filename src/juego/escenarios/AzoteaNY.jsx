@@ -49,7 +49,7 @@ function cargarRecursos(gl) {
 
 // Materiales del kit Quaternius: las ventanas con "interior falso" se iluminan levemente
 // (atardecer, oficinas encendidas) y el vidrio refleja el HDRI.
-function ajustarKitCiudad(escena) {
+export function ajustarKitCiudad(escena) {
   escena?.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [o.material].flat()) {
@@ -64,7 +64,7 @@ function ajustarKitCiudad(escena) {
 
 // Busca el píxel más brillante del HDRI para orientar la luz direccional (sol) y
 // el color medio del horizonte para la niebla: luz, sombras y cielo coinciden.
-function analizarSol(tex) {
+export function analizarSol(tex) {
   let { data, width: w, height: h } = tex.image;
   if (!data) {
     // Cielo LDR (imagen): se leen los píxeles a través de un canvas reducido.
@@ -198,7 +198,7 @@ function MarcasArena({ radio }) {
 
 // Cartel publicitario original (marcas inventadas para el proyecto).
 let _cartel = null;
-function texturaCartel() {
+export function texturaCartel() {
   if (_cartel) return _cartel;
   const c = document.createElement("canvas"); c.width = 1024; c.height = 464;
   const g = c.getContext("2d");

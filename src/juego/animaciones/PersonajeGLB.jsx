@@ -26,7 +26,7 @@ export function PersonajeGLB({ def, obtener }) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       // Materiales propios por instancia (los efectos de estado los modifican: coraza, furia).
       o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
-      for (const m of [o.material].flat()) { m.userData.emisivo0 = m.emissive?.clone(); m.userData.intensidad0 = m.emissiveIntensity ?? 1; }
+      for (const m of [o.material].flat()) { m.userData.emisivo0 = m.emissive?.clone(); m.userData.intensidad0 = m.emissiveIntensity ?? 1; estiloPersonaje(m); }
       // Algunos GLB del roster (Human Torch: cabeza, ojos, pelo) referencian canales UV que la
       // malla no tiene (texCoord 4) y el shader no compila (la cara desaparecía). Se remapean
       // al canal 0 si el atributo no existe.
@@ -135,4 +135,27 @@ function efectoMaterial(escena, l) {
       m.emissiveIntensity = k;
     }
   });
+}
+
+// 0.11 · Dirección artística: sombreado por bandas selectivo (solo en los personajes, mezclado
+// al 30 % con el PBR) y luz de borde sutil. Separa a los luchadores del escenario sin
+// convertirlos en siluetas brillantes.
+function estiloPersonaje(m) {
+  if (!m.isMeshStandardMaterial || m.userData.estilo011) return;
+  m.userData.estilo011 = true;
+  m.envMapIntensity = (m.envMapIntensity ?? 1) * 0.6; // el cielo 0.11 es más brillante: los personajes conservan su tono
+  const previo = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    previo?.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+      {
+        float lum = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
+        float banda = (floor(lum * 3.5) + 0.5) / 3.5;
+        reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, reflectedLight.directDiffuse * (banda / max(lum, 1e-3)), 0.3);
+        float borde = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 4.0);
+        reflectedLight.indirectDiffuse += borde * (0.12 * diffuseColor.rgb + 0.012);
+      }`);
+  };
+  const clave = m.customProgramCacheKey?.bind(m);
+  m.customProgramCacheKey = () => (clave ? clave() : "") + "|personaje-011";
 }

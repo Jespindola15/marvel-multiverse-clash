@@ -97,6 +97,8 @@ export function uvMetricas(geo, { cilindro = false } = {}) {
 export const cajaMetrica = (w, h, d) => uvMetricas(new THREE.BoxGeometry(w, h, d));
 export const cilindroMetrico = (r1, r2, h, seg = 32) => uvMetricas(new THREE.CylinderGeometry(r1, r2, h, seg), { cilindro: true });
 
+const ARREGLO_ESCALA = { steel_frame_shelves_01: 0.1 };
+
 // Clona una pieza (nodo con nombre) de un kit modular y la recentra en su base.
 export function pieza(escena, nombre) {
   if (!escena) return null;
@@ -105,6 +107,8 @@ export function pieza(escena, nombre) {
   if (!nodo) { console.warn(`[escenario] pieza no encontrada: ${nombre}`); return new THREE.Group(); }
   const c = nodo.clone(true);
   c.position.set(0, 0, 0);
+  // 0.11: piezas con escala de origen errónea (Poly Haven exporta las estanterías ×10).
+  if (ARREGLO_ESCALA[nombre]) c.scale.multiplyScalar(ARREGLO_ESCALA[nombre]);
   c.updateMatrixWorld(true);
   const caja = new THREE.Box3().setFromObject(c);
   const centro = caja.getCenter(new THREE.Vector3());

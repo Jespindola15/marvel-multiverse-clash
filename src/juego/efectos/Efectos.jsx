@@ -67,7 +67,7 @@ export function Efectos({ juego }) {
     },
     anillo(p, { suelo = true, color = "#ffffff", escala = 2.2 } = {}) {
       const a = estado.anillos[estado.sigAnillo++ % MAX_ANILLOS];
-      a.p.set(p.x, suelo ? 0.04 : p.y, p.z); a.vida = a.max = 0.35; a.escala = escala; a.suelo = suelo; a.color.set(color);
+      a.p.set(p.x, suelo ? (p.y ?? 0) + 0.04 : p.y, p.z); a.vida = a.max = 0.35; a.escala = escala; a.suelo = suelo; a.color.set(color);
     },
     polvo(p, cantidad = 6, fuerza = 2) {
       for (let i = 0; i < cantidad; i++) {

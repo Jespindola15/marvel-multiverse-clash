@@ -1,4 +1,4 @@
-# Marvel Multiverse Clash — Build 0.10 (Dynamic Combat Engine)
+# Marvel Multiverse Clash — Build 0.11 (World & Destruction Update)
 
 Arena fighter 3D en tiempo real (React + Three.js + Vite). El control sigue el modelo
 de Flowbound: movimiento libre en 360°, cámara en tercera persona con el ratón y apuntado manual.
@@ -7,7 +7,7 @@ de Flowbound: movimiento libre en 360°, cámara en tercera persona con el rató
 ```bash
 npm install
 npm run dev          # juego: http://localhost:5173 · Power Lab: /?lab · Animation Studio: /studio.html · visor: /visor.html
-npm test             # 104 tests
+npm test             # 113 tests
 npm run build
 npm run escritorio   # versión de escritorio (Electron) sobre el build
 npm run empaquetar:win   # genera dist-escritorio/MarvelMultiverseClash-win32-x64
@@ -17,6 +17,17 @@ Hacé clic en la arena para capturar el ratón (pointer lock). Esc lo libera y p
 
 ## Controles (v0.6 · remapeables en Pausa → Controles y cámara)
 WASD mover relativo a la cámara · Ratón cámara y mira · Clic izq/der básico/secundario · **Q** ofensiva · **E** táctica · **F** exclusiva · **R** definitivo · Shift esquiva/dash (mantener: correr) · Espacio salto/ascenso · Ctrl descenso · C bloqueo · **G** presa (Venom) · H mantenido: cargar pesado · Clic de rueda lock-on · Laterales del ratón asistencias · 1–4 relevo · V hombro · P/Esc pausa · H controles · 0 laboratorio.
+
+## Novedades 0.11
+
+- Arena nueva **Manzana de Nueva York**: azotea principal, dos edificios accesibles (torre de +6 m con penthouse y edificio de ladrillo a −3,5 m), puentes de acero y de tablones, escalera de incendio, terrazas, sala de máquinas y bodega interiores, tanque de agua y pasarela de cartel. La azotea 0.10 sigue en `?arena=0.10`.
+- Física multinivel: rampas, escaleras, losas con techo, trepar bordes, salto de pared (Wolverine, Black Panther, Daredevil, Deadpool) y caída al vacío con retorno.
+- Destrucción por estados (intacto, dañado, fracturado, destruido) con material propio, fragmentos prefracturados con física, escombros con colisión, grietas, abolladuras, marcas persistentes y colisiones y navegación actualizadas al instante.
+- Interacción con el escenario por personaje: Hulk rompe y arranca, Magneto arranca metal, Thor conduce rayos por el metal, Human Torch prende fuego la madera, Strange levanta escombros, entre otras.
+- Ciudad: skyline instanciado sin repetición con ventanas encendidas por celda, calles con tráfico, helicópteros, vapor, cielo HDRI y niebla. Más de 60 recursos CC0 de Poly Haven y ambientCG.
+- Arte: oclusión ambiental (N8AO), contorno sutil por profundidad, gradación de color, cel shading selectivo en personajes.
+- IA con grafo de navegación por alturas y rutas alternativas; cámara con transparencia de obstáculos y modo interior.
+- Detalle: `docs/CAMBIOS-0.11.md`, `docs/ESCENARIO-0.11.md`, `docs/RENDIMIENTO-0.11.md`, `docs/PENDIENTES-0.11.md`, `docs/LICENCIAS-RECURSOS.md`.
 
 ## Novedades 0.10
 
@@ -83,6 +94,7 @@ Recursos externos 0.6 (ciudad, props, texturas de VFX y librerías): CC0, MIT o 
 Para distribuir el juego hace falta un modelo con licencia válida. El nombre y los personajes Marvel requieren autorización de sus titulares.
 
 ## Documentación
+- **0.11:** `docs/CAMBIOS-0.11.md`, `docs/ESCENARIO-0.11.md`, `docs/RENDIMIENTO-0.11.md`, `docs/PENDIENTES-0.11.md`, grabaciones en `docs/capturas-0.11/`.
 - **0.10:** `docs/CAMBIOS-0.10.md`, `docs/HABILIDADES-0.10.md`, `docs/PENDIENTES-0.10.md`, `docs/RENDIMIENTO-0.10.md`, grabaciones en `docs/capturas-0.10/`.
 - **0.9:** `docs/CAMBIOS-0.9.md`, `docs/HABILIDADES-0.9.md`, `docs/PENDIENTES-0.9.md`, grabaciones en `docs/capturas-0.9/`.
 - **0.8:** `docs/CAMBIOS-0.8.md`, `docs/PENDIENTES-0.8.md`, grabaciones en `docs/capturas-0.8/`.

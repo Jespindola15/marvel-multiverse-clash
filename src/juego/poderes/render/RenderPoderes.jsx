@@ -354,8 +354,8 @@ class SistemaPoderes {
     this.luzRayo.position.copy(destino).y += 2; this.luzRayo.intensity = 240;
     return true;
   }
-  quemadura(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#120c08"); s.m.position.set(p.x, 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 1.6); s.vida = s.max = 5; s.m.visible = true; }
-  marca(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#2a3448"); s.m.position.set(p.x, 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 2.2); s.vida = s.max = 4; s.m.visible = true; }
+  quemadura(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#120c08"); s.m.position.set(p.x, (p.y ?? 0) + 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 1.6); s.vida = s.max = 5; s.m.visible = true; }
+  marca(p, radio) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.mandala; s.m.material.color.set("#2a3448"); s.m.position.set(p.x, (p.y ?? 0) + 0.03, p.z); s.m.rotation.set(-Math.PI / 2, 0, Math.random() * 6); s.m.scale.setScalar(radio * 2.2); s.vida = s.max = 4; s.m.visible = true; }
   salpicadura(p, tam, vida) { const s = this.salpicaduras.find((x) => x.vida <= 0) ?? this.salpicaduras[0]; s.m.material.map = this.tex.tela; s.m.material.color.set("#ffffff"); s.m.position.set(p.x, Math.max(0.04, p.y), p.z); s.m.lookAt(this.camara?.position ?? new THREE.Vector3(0, 5, 0)); s.m.scale.setScalar(tam); s.vida = s.max = vida; s.m.visible = true; }
   explosion(p, color, n, sube = false) {
     for (let i = 0; i < n; i++) {
@@ -566,7 +566,7 @@ class SistemaPoderes {
       }
       const A = this.areas[ia++]; if (!A) break;
       const vida = Math.min(1, e.vida / 30, e.t / 12);
-      A.g.visible = true; A.g.position.set(e.pos.x, 0.05, e.pos.z);
+      A.g.visible = true; A.g.position.set(e.pos.x, (e.pos.y ?? 0) + 0.05, e.pos.z);
       const fuego = e.clase === "fuego" || e.clase === "estela", anillo = e.clase === "anilloFuego", tormenta = e.clase === "tormenta", dim = e.clase === "dimensional";
       A.suelo.visible = fuego; A.cilindro.visible = anillo; A.mandala.visible = dim; A.nube.visible = tormenta;
       if (fuego) { A.suelo.scale.setScalar(e.radio); A.suelo.material.uniforms.uT.value = t + e.id; A.suelo.material.uniforms.uAlfa.value = vida; }
@@ -649,7 +649,7 @@ class SistemaPoderes {
       }
       // Radar de Daredevil: pulsos y siluetas de amenazas (visibles a través de paredes).
       if (l.efectos?.radar > 0 && l === jugadorEq0) {
-        this.radar.forEach((m, i) => { const k = ((t * 0.7 + i / 3) % 1); m.visible = true; m.position.set(p.x, 0.08, p.z); m.scale.setScalar(1 + k * 16); m.material.opacity = (1 - k) * 0.8; });
+        this.radar.forEach((m, i) => { const k = ((t * 0.7 + i / 3) % 1); m.visible = true; m.position.set(p.x, (l.piso ?? 0) + 0.08, p.z); m.scale.setScalar(1 + k * 16); m.material.opacity = (1 - k) * 0.8; });
         for (const o of sim.luchadores) if (o.equipo !== l.equipo && this.siluetas[isil]) {
           const m = this.siluetas[isil++]; const op = interpolarPos(o, alpha);
           m.visible = true; m.position.set(op.x, op.y + o.def.hurtbox.alto / 2, op.z);
@@ -791,7 +791,9 @@ export function RenderPoderes({ juego }) {
       const f = [];
       if (J.sim) {
         for (const l of J.sim.luchadores) if (l.def.id === "human_torch" && l.estado !== "ko" && l.activo !== false) f.push({ x: l.pos.x, y: l.pos.y + 1.1, z: l.pos.z, radio: 1.6, intensidad: l.efectos?.combustion > 0 ? 1 : 0.55 });
-        for (const e of J.sim.entidades) if (e.tipo === "area" && (e.clase === "anilloFuego" || e.clase === "fuego")) f.push({ x: e.pos.x, y: 1.2, z: e.pos.z, radio: e.radio * 1.2, intensidad: 0.8 });
+        for (const e of J.sim.entidades) if (e.tipo === "area" && (e.clase === "anilloFuego" || e.clase === "fuego")) f.push({ x: e.pos.x, y: (e.pos.y ?? 0) + 1.2, z: e.pos.z, radio: e.radio * 1.2, intensidad: 0.8 });
+        // 0.11: incendios del escenario (madera encendida por Human Torch).
+        for (const i of J.sim.incendios ?? []) f.push({ x: i.pos.x, y: i.pos.y + 1, z: i.pos.z, radio: i.radio * 1.4, intensidad: 0.7 });
       }
       post.calor(estado.camera, f, sistema.t);
       post.render(estado.camera, dt);

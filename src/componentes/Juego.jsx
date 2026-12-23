@@ -18,7 +18,12 @@ import { AyudasLab, PanelLab } from "./PowerLab.jsx";
 const LAB = typeof location !== "undefined" && new URLSearchParams(location.search).has("lab");
 import { ObjetosDinamicos } from "../juego/escenarios/ObjetosDinamicos.jsx";
 import { VisorHitboxes } from "../juego/combate/VisorHitboxes.jsx";
-import { AZOTEA_NY } from "../datos/escenarios.js";
+import { AZOTEA_NY, ESCENARIO_PRINCIPAL } from "../datos/escenarios.js";
+import { ArenaManzana } from "../juego/escenarios/ArenaManzana.jsx";
+// 0.11: la manzana de Midtown es la arena por defecto; ?arena=0.10 vuelve a la azotea anterior
+// (comparaciones y respaldo).
+const ARENA_010 = typeof location !== "undefined" && new URLSearchParams(location.search).get("arena") === "0.10";
+const ESCENARIO = ARENA_010 ? AZOTEA_NY : ESCENARIO_PRINCIPAL;
 import { useHud } from "../store/gameStore.js";
 import { HUD } from "./HUD.jsx";
 import { useGLTF } from "@react-three/drei";
@@ -45,7 +50,7 @@ function crearContexto(dificultad, config) {
   const R = ["relleno", "relleno", "relleno"];
   const equipos = LAB ? [{ nombre: "LAB", miembros: [jugador, ...R] }, { nombre: "OBJETIVO", miembros: [rival, ...R] }] : equiposPara(jugador, rival);
   if (LAB) for (const id of [jugador, rival]) { const url = ROSTER[id]?.modelo?.url; if (url) useGLTF.preload(url); }
-  const sim = new Simulacion({ equipos, escenario: AZOTEA_NY, semilla: (Math.random() * 1e9) | 0, saltarIntro: LAB });
+  const sim = new Simulacion({ equipos, escenario: ESCENARIO, semilla: (Math.random() * 1e9) | 0, saltarIntro: LAB });
   sim.luchadores[0].lockOn = config.lockInicial; // Arena Fighter: mira libre por defecto
   let lab = null;
   if (LAB) {
@@ -181,9 +186,11 @@ export function Juego() {
       >
         <BucleJuego juego={juego} onRelevo={sincronizarVistas} />
         <GanchoDepuracion />
-        <RespaldoEscenario respaldo={<AzoteaBasica escenario={AZOTEA_NY} colisionables={colisionables} />}>
+        <RespaldoEscenario respaldo={<AzoteaBasica escenario={ESCENARIO} colisionables={colisionables} />}>
           <Suspense fallback={null}>
-            <AzoteaNY escenario={AZOTEA_NY} colisionables={colisionables} calidad={calidad} />
+            {ARENA_010
+              ? <AzoteaNY escenario={AZOTEA_NY} colisionables={colisionables} calidad={calidad} />
+              : <ArenaManzana escenario={ESCENARIO} colisionables={colisionables} calidad={calidad} juego={juego} />}
           </Suspense>
         </RespaldoEscenario>
         {luchadores.map((l) => (

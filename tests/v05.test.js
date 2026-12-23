@@ -146,8 +146,8 @@ test("Venom: balanceo con tentáculo (cuerda) y adherencia a una pared escalable
   const ev = avanzar(sim, 60, (f) => ({ [A]: ent({ salto: f === 0 || f === 14 || f === 22, saltoMantener: f < 30, mz: 1 }) }));
   assert.ok(ev.some((e) => e.tipo === "balanceo"), "se columpia");
   assert.ok(finito(sim));
-  // Pared: la caseta de la escalera (escalable).
-  const sim2 = crearSim({ a: "venom", b: "hulk", distancia: 10 });
+  // Pared: la caseta de la escalera (escalable) de la azotea 0.10.
+  const sim2 = crearSim({ a: "venom", b: "hulk", distancia: 10, escenario: AZOTEA_NY });
   const w = sim2.luchador(A);
   w.pos = { x: -9.5, y: 1.2, z: -6.3 }; w.enSuelo = false; w.estado = "caida"; w.saltosUsados = 1;
   const ev2 = avanzar(sim2, 40, () => ({ [A]: ent({ mz: -1, saltoMantener: false }) }));

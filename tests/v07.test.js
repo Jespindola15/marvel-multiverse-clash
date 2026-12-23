@@ -88,7 +88,7 @@ test("0.7: el balanceo se engancha a un punto real del escenario cuando hay uno 
 
 test("0.7: en combates CPU con terreno de poder nadie atraviesa el suelo, los obstáculos ni las estructuras", async () => {
   const { IACpu } = await import("../src/juego/inteligencia-artificial/IACpu.js");
-  const { distanciaBorde } = await import("../src/juego/fisicas/fisica.js");
+  const { distanciaBorde, alturaEn, alturaSuelo } = await import("../src/juego/fisicas/fisica.js");
   const pares = [["hulk", "magneto"], ["venom", "spiderman"], ["hulk", "venom"], ["magneto", "spiderman"]];
   let peor = 0, bajoSuelo = 0, frames = 0, racha = 0, peorRacha = 0;
   for (const [a, b] of pares) {
@@ -99,10 +99,12 @@ test("0.7: en combates CPU con terreno de poder nadie atraviesa el suelo, los ob
       sim.paso(e); sim.drenarEventos(); frames++;
       let dentro = false;
       for (const l of sim.luchadores) {
-        if (l.pos.y < -0.05) bajoSuelo++;
+        // 0.11: suelo del lugar (azoteas a distintas alturas; el vacío entre edificios no cuenta).
+        const piso = alturaSuelo(sim.escenario, { x: l.pos.x, y: l.pos.y + 0.5, z: l.pos.z }, 0, 0.6);
+        if (l.pos.y < piso - 0.05 && piso > (sim.escenario.fondo ?? 0)) bajoSuelo++;
         if (l.estado === "agarrado" || l.estado === "ko") continue;
         for (const o of sim.escenario.obstaculos) {
-          if (l.pos.y >= o.h - 0.35) continue;
+          if (l.pos.y >= alturaEn(o, l.pos.x, l.pos.z) - 0.35 || l.pos.y + l.def.hurtbox.alto * 0.9 <= (o.base ?? 0)) continue;
           const pen = l.def.hurtbox.radio - distanciaBorde(o, l.pos.x, l.pos.z);
           if (pen > peor) peor = pen;
           if (pen > 0.1) dentro = true;

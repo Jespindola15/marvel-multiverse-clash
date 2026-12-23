@@ -242,7 +242,7 @@ export function despuesDeFisica(l, sim) {
     }
   }
   if (!l.aterrizo) return;
-  l.saltosUsados = 0;
+  l.saltosUsados = 0; l.saltoParedHecho = false;
   l.dashesAereos = 0;
   l.balanceos = 0;
   const pesado = l.def.movilidad.aterrizajePesado && l.velImpacto < -l.def.movilidad.aterrizajePesado;
@@ -350,6 +350,34 @@ function moverEnAire(l, e, obj, sim) {
       sim.emitir({ tipo: "pared", luchador: l.id, punto: copiar(l.pos) });
       return 0;
     }
+  }
+
+  // --- 0.11 · Agarre de bordes (todos): en el aire, empujando contra un volumen cuyo tope
+  // queda al alcance de las manos, sube a la cornisa (techos de salas, terrazas, contenedores,
+  // podios). No vale para parapetos ni barandas (evita trepar hacia el vacío).
+  if (l.paredReciente > 0 && l.normalPared && l.paredBorde && !l.volando && l.vel.y <= 4.5 && l.efectos.atrapado <= 0) {
+    const n = l.normalPared;
+    const hacia = mag > 0.2 ? -(e.mx * n.x + e.mz * n.z) / Math.max(mag, 1e-3) : 0;
+    const falta = l.paredAlto - l.pos.y;
+    if (hacia > 0.5 && falta > 0.45 && falta < l.def.hurtbox.alto * 0.72) {
+      const r = l.def.hurtbox.radio + 0.3;
+      l.pos.y = l.paredAlto + 0.05; l.pos.x -= n.x * r; l.pos.z -= n.z * r;
+      l.vel.x = -n.x * 1.5; l.vel.y = 0; l.vel.z = -n.z * 1.5;
+      l.normalPared = null; l.paredReciente = 0;
+      setEstado(l, E.CAIDA);
+      sim.emitir({ tipo: "bordeTrepado", luchador: l.id, punto: copiar(l.pos) });
+      return 1;
+    }
+  }
+  // --- 0.11 · Salto de pared (ágiles: Wolverine, Black Panther, Daredevil, Deadpool).
+  if (m.saltoPared && l.paredReciente > 0 && l.normalPared && l.buffer.salto > 0 && !l.saltoParedHecho && !l.volando) {
+    const n = l.normalPared;
+    l.buffer.salto = 0; l.saltoParedHecho = true;
+    l.vel.x = n.x * 5.5; l.vel.z = n.z * 5.5; l.vel.y = Math.max(l.vel.y, m.salto * 1.02);
+    l.yaw = Math.atan2(n.x, n.z);
+    setEstado(l, E.SALTO);
+    sim.emitir({ tipo: "saltoPared", luchador: l.id, punto: copiar(l.pos) });
+    return 1;
   }
 
   // --- Propulsión (Iron Man): mantener salto consume combustible y sube.

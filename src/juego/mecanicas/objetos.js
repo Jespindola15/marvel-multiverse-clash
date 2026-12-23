@@ -12,7 +12,8 @@
 
 import { DT } from "../motor/constantes.js";
 import { copiar } from "../motor/vec.js";
-import { alturaSuelo, distanciaBorde, normalFuera } from "../fisicas/fisica.js";
+import { alturaEn, alturaSuelo, baseDe, distanciaBorde, normalFuera } from "../fisicas/fisica.js";
+import { danarEscena } from "./destruccion.js";
 import { hurtbox, esferaContraCapsula } from "../combate/colisiones.js";
 import { golpe } from "../../datos/personajes/utilidades.js";
 
@@ -26,12 +27,17 @@ export const TIPOS_OBJETO = {
   viga: { nombre: "Viga de acero", radio: 0.38, largo: 3.0, alto: 0.32, masa: 140, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 85 },
   placa: { nombre: "Placa de chapa", radio: 0.5, largo: 1.6, alto: 0.08, masa: 35, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 110, danoBase: 45 },
   tanqueGas: { nombre: "Tanque de gas", radio: 0.45, alto: 1.25, masa: 60, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 90, danoBase: 60, explota: true },
-  caja: { nombre: "Caja de madera", radio: 0.5, alto: 0.9, masa: 30, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 40 },
+  caja: { nombre: "Caja de madera", radio: 0.5, alto: 0.9, masa: 30, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 40, inflamable: true },
   // 0.6: barrera de hormigón (cobertura destructible, pesada, no magnética) y tubo de acero.
   barrera: { nombre: "Barrera de hormigón", radio: 0.62, largo: 2.0, alto: 0.85, masa: 240, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 230, danoBase: 90 },
   tubo: { nombre: "Tubo de acero", radio: 0.3, largo: 2.4, alto: 0.3, masa: 45, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 55 },
   // 0.7: losa de hormigón arrancada del techo por Hulk (pesada, rompe barreras y estructuras).
   losa: { nombre: "Losa de hormigón", radio: 0.75, largo: 1.7, alto: 0.35, masa: 210, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 150, danoBase: 100, temporal: 1500 },
+  // 0.11: generador (maquinaria pesada magnética) y escombros de la destrucción del escenario.
+  generador: { nombre: "Generador portátil", radio: 0.62, alto: 0.9, masa: 120, metalico: true, magnetico: true, destructible: true, lanzable: true, hp: 260, danoBase: 80, explota: true },
+  cascote: { nombre: "Cascote de mampostería", radio: 0.5, alto: 0.6, masa: 85, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 70, danoBase: 60, escombro: true },
+  chatarra: { nombre: "Chatarra estructural", radio: 0.45, largo: 1.4, alto: 0.3, masa: 55, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 55, escombro: true },
+  tablon: { nombre: "Tablones", radio: 0.4, largo: 1.8, alto: 0.2, masa: 22, metalico: false, magnetico: false, destructible: true, lanzable: true, hp: 45, danoBase: 30, inflamable: true, escombro: true },
   nucleo: { nombre: "Núcleo de metal forjado", radio: 0.55, alto: 1.1, masa: 90, metalico: true, magnetico: true, destructible: false, lanzable: true, hp: 999, danoBase: 70, temporal: 420 },
 };
 
@@ -93,7 +99,7 @@ export function danarObjeto(sim, o, cantidad, punto = null) {
   if (!o.destructible || !vivo(o)) return false;
   o.hp -= cantidad;
   if (o.hp > 0) return false;
-  o.estado = "destruido"; o.reaparece = tipo(o).temporal ? 0 : FRAMES_REAPARICION;
+  o.estado = "destruido"; o.reaparece = tipo(o).temporal || tipo(o).escombro ? 0 : FRAMES_REAPARICION;
   o.controlador = null;
   sim.emitir({ tipo: "objetoDestruido", objeto: o.id, clase: o.tipo, punto: copiar(punto ?? o.pos), madera: !o.metalico });
   if (tipo(o).explota) sim.crearOnda?.({ centro: copiar(o.pos), radioMax: 3.2, frames: 14, equipo: -1, duenio: null, golpe: golpe(0, 0, { dano: 60, hitstun: 30, empuje: { h: 7, v: 6 }, lanza: true, hitstop: 8 }), clase: "explosion" });
@@ -129,7 +135,7 @@ export function actualizarObjetos(sim) {
 
     // Volúmenes del escenario: empujar fuera y rebotar.
     for (const ob of escenario.obstaculos) {
-      if (o.pos.y >= ob.h) continue;
+      if (o.pos.y >= alturaEn(ob, o.pos.x, o.pos.z) - 0.05 || o.pos.y + o.radio < baseDe(ob)) continue;
       const d = distanciaBorde(ob, o.pos.x, o.pos.z);
       if (d < o.radio) {
         const n = normalFuera(ob, o.pos.x, o.pos.z);
@@ -139,12 +145,27 @@ export function actualizarObjetos(sim) {
           o.vel.x -= 1.4 * vn * n.x; o.vel.z -= 1.4 * vn * n.z; impactoContraEscenario(sim, o, -vn);
           // 0.7: un objeto lanzado contra una estructura de poder la daña según su masa.
           if (ob.estructura != null && -vn > 7) { const e = sim.entidades.find((x) => x.id === ob.estructura); if (e) sim.danarEstructura?.(e, -vn * o.masa * 0.045, o.pos); }
+          // 0.11: también rompe muros, vidrios y tablones del escenario.
+          if (ob.destructible && -vn > 6) danarEscena(sim, ob, -vn * o.masa * 0.05, o.pos, "objeto", o.duenio);
         }
+      }
+    }
+    // 0.11: caída al vacío entre edificios (los escombros se pierden; el resto reaparece).
+    if (escenario.alturaCaida != null && o.pos.y < escenario.alturaCaida) {
+      o.estado = "destruido"; o.reaparece = tipo(o).temporal || tipo(o).escombro ? 0 : FRAMES_REAPARICION; o.controlador = null;
+      sim.emitir({ tipo: "objetoCae", objeto: o.id, punto: copiar(o.pos) });
+      continue;
+    }
+    const L = escenario.limite;
+    if (L) {
+      for (const [ax, a, b] of [["x", L.x0, L.x1], ["z", L.z0, L.z1]]) {
+        if (o.pos[ax] < a + o.radio) { o.pos[ax] = a + o.radio; if (o.vel[ax] < 0) { impactoContraEscenario(sim, o, -o.vel[ax]); o.vel[ax] *= -0.4; } }
+        if (o.pos[ax] > b - o.radio) { o.pos[ax] = b - o.radio; if (o.vel[ax] > 0) { impactoContraEscenario(sim, o, o.vel[ax]); o.vel[ax] *= -0.4; } }
       }
     }
     const rMax = escenario.radioArena + 1.5 - o.radio;
     const dc = Math.hypot(o.pos.x, o.pos.z);
-    if (dc > rMax) {
+    if (!L && dc > rMax) {
       const nx = o.pos.x / dc, nz = o.pos.z / dc;
       o.pos.x = nx * rMax; o.pos.z = nz * rMax;
       const vn = o.vel.x * nx + o.vel.z * nz;

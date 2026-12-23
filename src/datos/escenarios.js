@@ -2,6 +2,12 @@
 // render los decora con mallas propias (visual ≠ collider). Formas:
 //   cilindro: { x, z, r, h }      caja alineada a ejes: { forma: "caja", x, z, ancho, prof, h }
 // Se puede chocar contra sus lados y pararse encima (plataformas).
+// 0.11: la arena principal pasa a ser la manzana de tres edificios (escenarios/manzana.js);
+// la azotea 0.10 se conserva para comparar métricas y como respaldo.
+export { MANZANA_NY } from "./escenarios/manzana.js";
+import { MANZANA_NY } from "./escenarios/manzana.js";
+export const ESCENARIO_PRINCIPAL = MANZANA_NY;
+
 export const AZOTEA_NY = {
   id: "azotea-ny",
   nombre: "AZOTEA · NUEVA YORK",

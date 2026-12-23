@@ -1,4 +1,4 @@
-MARVEL MULTIVERSE CLASH 0.10 - version de escritorio para Windows (x64)
+MARVEL MULTIVERSE CLASH 0.11 - version de escritorio para Windows (x64)
 
 ESTE PAQUETE NO INCLUYE LOS MODELOS DE LOS PERSONAJES.
 Los GLB de los personajes son de uso interno y no se distribuyen. Copialos desde tu carpeta del proyecto:

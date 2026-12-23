@@ -1,4 +1,6 @@
 import { ESTADOS as E, ESTADOS_CASTIGO } from "../motor/constantes.js";
+import { hayCaida, ruta, zonaDebajo, zonaEn } from "./navegacion.js";
+import { pisoBajo } from "../fisicas/fisica.js";
 import { entradaVacia } from "../motor/comandos.js";
 import { crearRng, distXZ } from "../motor/vec.js";
 import { controladosPor } from "../mecanicas/objetos.js";
@@ -49,7 +51,10 @@ export class IACpu {
       const dx = op.pos.x - yo.pos.x, dy = op.pos.y + 1 - (yo.pos.y + 1.3), dz = op.pos.z - yo.pos.z;
       const d = Math.hypot(dx, dy, dz) || 1;
       e.ax = dx / d; e.ay = dy / d; e.az = dz / d;
+      this.navegar(sim, e, yo, op);
       this.evitarObstaculos(sim, e, yo, op);
+      this.evitarCaidas(sim, e, yo, op);
+      this.evitarVacioVolador(sim, e, yo);
       this.evitarRepeticion(e, yo, op);
     }
     return e;
@@ -70,6 +75,79 @@ export class IACpu {
       const alt = idInicio(yo, e, op, otro);
       if (alt && alt !== this.ultimoIniciado && !yo.def.ataques[alt]?.cooldown) e[otro] = true;
       else { this.lateral(e, yo, op, 1); this.intencion = "variar (no repetir)"; }
+    }
+  }
+
+  // 0.11 · Navegación entre alturas: si el rival está en otra zona (otro edificio, la torre,
+  // el podio, la terraza), sigue la ruta del grafo del escenario (puentes, escaleras, rampas;
+  // trepando si sabe). Los voladores van por el aire y no la usan.
+  navegar(sim, e, yo, op) {
+    if (!sim.escenario.nav || yo.estado === E.ATAQUE || yo.def.movilidad.vuelo) { this.rutaNav = null; return; }
+    if (!yo.enSuelo && yo.estado !== E.PARED) return;
+    // Solo se busca ruta hacia un rival apoyado en otra superficie: a un volador que pasa
+    // sobre otro edificio no se lo persigue dando la vuelta por los puentes (vuelve enseguida).
+    if (!op.enSuelo && op.estado !== E.PARED) { this.rutaNav = null; return; }
+    const zonaOp = zonaEn(sim.escenario, op.pos);
+    const zonaYo = zonaEn(sim.escenario, yo.pos);
+    // Mismo sitio, o rival a tiro en línea recta (cerca y a una altura alcanzable): sin ruta.
+    const dy = op.pos.y - yo.pos.y, dh = Math.hypot(op.pos.x - yo.pos.x, op.pos.z - yo.pos.z);
+    if (!zonaOp || !zonaYo || zonaOp === zonaYo || (dh < 3.5 && Math.abs(dy) < 1.6)) { this.rutaNav = null; return; }
+    const clave = `${zonaYo}>${zonaOp}>${sim.escena?.version ?? 0}`;
+    if (!this.rutaNav || this.rutaNav.clave !== clave || sim.frame - this.rutaNav.t > 45) {
+      const r = ruta(sim, yo, op.pos, zonaOp);
+      this.rutaNav = r ? { clave, t: sim.frame, nodos: r, i: 0, progreso: dh, quieto: 0 } : null;
+    }
+    const R = this.rutaNav; if (!R) return;
+    // Nodo actual de la ruta: se avanza al llegar (o si el siguiente ya está más cerca).
+    while (R.i < R.nodos.length - 1) {
+      const n = R.nodos[R.i], dn = Math.hypot(n.x - yo.pos.x, n.z - yo.pos.z);
+      if (dn < 0.9 && Math.abs(n.y - yo.pos.y) < 1.2) R.i++; else break;
+    }
+    const n = R.nodos[R.i];
+    const dx = n.x - yo.pos.x, dz = n.z - yo.pos.z, d = Math.hypot(dx, dz) || 1;
+    e.mx = dx / d; e.mz = dz / d; e.correr = d > 4; e.L = e.H = e.G = false;
+    this.navegacion = `ruta → ${n.id}`; this.intencion = "cambiar de edificio";
+    this.siguiendoRuta = true;
+    // Atascado (sin acercarse al nodo): salta; trepar se inicia empujando contra la pared.
+    R.quieto = d < (R.dPrev ?? Infinity) - 0.02 ? 0 : R.quieto + 1; R.dPrev = d;
+    if (R.quieto > 30 && yo.enSuelo) { e.salto = true; R.quieto = 0; }
+  }
+
+  // 0.11 · Prevención de caídas: un luchador de suelo no camina hacia un borde con caída
+  // (salvo si sigue una ruta o el rival está justo debajo y quiere caerle encima).
+  evitarCaidas(sim, e, yo, op) {
+    const sigue = this.siguiendoRuta; this.siguiendoRuta = false;
+    if (sim.escenario.alturaCaida == null || !yo.enSuelo || sigue) return;
+    const m = Math.hypot(e.mx, e.mz); if (m < 0.2) return;
+    const ux = e.mx / m, uz = e.mz / m;
+    if (!hayCaida(sim.escenario, yo, ux, uz, 1.2)) return;
+    // Rival en el aire sobre el vacío y al alcance de un salto: se arriesga a saltarle encima
+    // (si cae, vuelve a la azotea más cercana con una penalización pequeña).
+    if (op && !op.enSuelo && !yo.def.movilidad.vuelo) {
+      const dh = Math.hypot(op.pos.x - yo.pos.x, op.pos.z - yo.pos.z), dy = op.pos.y - yo.pos.y;
+      const haciaEl = ((op.pos.x - yo.pos.x) * ux + (op.pos.z - yo.pos.z) * uz) / (dh || 1);
+      if (dh < 4.6 && dy > -1 && dy < 3.5 && haciaEl > 0.7 && this.rng() < 0.5) { e.salto = true; this.navegacion = "salta al rival sobre el vacío"; return; }
+    }
+    // Proyecta el movimiento a lo largo del borde (sin la componente hacia el vacío).
+    for (const ang of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c;
+      if (!hayCaida(sim.escenario, yo, vx, vz, 1.2)) { e.mx = vx * m; e.mz = vz * m; this.navegacion = "evita el borde"; return; }
+    }
+    e.mx = 0; e.mz = 0;
+  }
+
+  // 0.11: los voladores de la CPU no se retiran por encima de los callejones (vacío), donde
+  // los luchadores de suelo no pueden alcanzarlos: prefieren desplazarse sobre las azoteas.
+  evitarVacioVolador(sim, e, yo) {
+    if (sim.escenario.alturaCaida == null || !yo.def.movilidad.vuelo || yo.enSuelo) return;
+    const m = Math.hypot(e.mx, e.mz); if (m < 0.2) return;
+    const fondo = (sim.escenario.fondo ?? 0) + 1;
+    const sobreVacio = (x, z) => pisoBajo(sim.escenario, { x, y: yo.pos.y, z }, 0, 0).h <= fondo;
+    const ux = e.mx / m, uz = e.mz / m;
+    if (!sobreVacio(yo.pos.x + ux * 3, yo.pos.z + uz * 3)) return;
+    for (const ang of [0.9, -0.9, 1.8, -1.8, Math.PI]) {
+      const c = Math.cos(ang), sn = Math.sin(ang), vx = ux * c - uz * sn, vz = ux * sn + uz * c;
+      if (!sobreVacio(yo.pos.x + vx * 3, yo.pos.z + vz * 3)) { e.mx = vx * m; e.mz = vz * m; this.navegacion = "vuela sobre las azoteas"; return; }
     }
   }
 
@@ -230,7 +308,7 @@ export class IACpu {
       if (h.siSinDrones && sim.entidades.some((x) => x.tipo === "dron" && x.duenio === yo.id)) continue;
       // 0.7: condiciones de arma (Deadpool) y de rival en el aire (herramientas anti-aéreas).
       if (h.siArma && (yo.armaActiva ?? "katanas") !== h.siArma) continue;
-      if (h.siRivalVuela && !(op.volando || op.pos.y > 1.6)) continue;
+      if (h.siRivalVuela && !(op.volando || op.pos.y - (op.piso ?? 0) > 1.6)) continue;
       if (!this.puedeUsar(yo, h.boton, sim)) continue;
       // 0.10: memoria — la habilidad recién usada pierde prioridad (no la encadena siempre).
       if (this.habRecientes?.includes(h.boton) && r() < 0.65) continue;
@@ -253,8 +331,8 @@ export class IACpu {
     const rivalCuerpoACuerpo = !op.def.movilidad.vuelo;
     if (yo.volando) {
       // Altura de combate: por encima del alcance de los golpes de suelo.
-      if (yo.pos.y < 3.2) e.saltoMantener = true;
-      else if (yo.pos.y > 6) e.descender = true;
+      if (yo.pos.y - (yo.piso ?? 0) < 3.2) e.saltoMantener = true;
+      else if (yo.pos.y - (yo.piso ?? 0) > 6) e.descender = true;
       if (dist < min) { this.hacia(e, yo, op, -1); if (dist < 3 && r() < 0.15) e.esquiva = true; this.intencion = "vuelo: alejarse"; }
       else if (dist > max) { this.hacia(e, yo, op, 0.8); this.intencion = "vuelo: acercarse"; }
       else { this.lateral(e, yo, op, 0.8); this.intencion = "vuelo: rodear"; }
@@ -394,7 +472,7 @@ export class IACpu {
       else if (peso >= 1.2) { T.distancia *= 1.2; T.presion = T.presion.map((x) => Math.round(x * 0.7)); }
       // Contra ágiles: más cerca y presión más larga, salvo entre dos ágiles (se pegarían).
       else if (peso <= 0.95 && (yo?.def.movilidad.peso ?? 1) > 0.95) { T.distancia *= 0.9; T.presion = T.presion.map((x) => Math.round(x * 1.15)); }
-      if (op.def.movilidad.vuelo && (op.volando || op.pos.y > 1.8)) { T.entradas = [...new Set(["salto", ...T.entradas])]; T.vertical = Math.max(T.vertical, 0.45); }
+      if (op.def.movilidad.vuelo && (op.volando || op.pos.y - (op.piso ?? 0) > 1.8)) { T.entradas = [...new Set(["salto", ...T.entradas])]; T.vertical = Math.max(T.vertical, 0.45); }
       if (yo && yo.hp < yo.def.vida * 0.35 && op.hp > op.def.vida * 0.35) { T.distancia *= 1.15; T.presion = T.presion.map((x) => Math.round(x * 0.75)); }
     }
     return T;
@@ -470,7 +548,7 @@ export class IACpu {
       else if (dist > 4 && yo.dashesAereos < yo.def.movilidad.dashAereo.maxPorSalto && r() < 0.08) { e.mx = 0; e.mz = 0; e.esquiva = true; this.intencion = "persecución"; }
       return;
     }
-    if (!op.enSuelo && dist < 2.4 && op.pos.y > 0.6 && r() < 0.3) { this.atrasDe(e, yo, op); e.H = true; this.intencion = "antiaéreo"; return; }
+    if (!op.enSuelo && dist < 2.4 && op.pos.y - (op.piso ?? 0) > 0.6 && r() < 0.3) { this.atrasDe(e, yo, op); e.H = true; this.intencion = "antiaéreo"; return; }
 
     switch (this.fase) {
       case "acecho": {
@@ -568,7 +646,7 @@ export class IACpu {
     const costo = yo.def.ataques.S1.costo;
     if (!yo.enSuelo) {
       // Mantener altura con propulsión y disparar desde el aire.
-      e.saltoMantener = yo.pos.y < 3.2 && yo.combustible > 30;
+      e.saltoMantener = yo.pos.y - (yo.piso ?? 0) < 3.2 && yo.combustible > 30;
       this.lateral(e, yo, op, 0.7);
       if (yo.energia >= costo && this.cooldownEspecial === 0 && dist > 3) { e.S = true; this.cooldownEspecial = 30; this.intencion = "repulsor aéreo"; }
       else this.intencion = "propulsión";

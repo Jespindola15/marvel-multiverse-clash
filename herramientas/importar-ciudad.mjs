@@ -19,6 +19,12 @@ export const PIEZAS = [
   "Cornice_Brick_Center", "Cornice_Metal_Center", "Brick_TopTrim", "Trim_Wall_Guard",
   "Brick_Plain_3", "Brick_Window_Square_Single", "Brick_Inset_Window", "Metal_FirstFloor_Window",
   "Stairs_Rails_Metal_Straight_1", "Roof_Slate_Window_1",
+  // 0.11: fachadas, puertas, escaleras y calle para la manzana de Midtown.
+  "Brick_Plain_1", "Brick_Window_Trim_Single", "Brick_RedWhite_DoubleWindow", "Brick_Inset_Window_Curved", "Brick_Window_CurvedDouble",
+  "Cornice_Brick_L", "Cornice_Brick_R", "Cornice_Brick_90Angle_L", "Cornice_Brick_90Angle_R", "Cornice_Metal_90Angle_L", "Cornice_Metal_90Angle_R", "Cornice_Trim_Center",
+  "Metal_Window", "Metal_FullWindow", "Metal_Plain_1", "Door_1", "Door_2", "DoorFrame_Metal_Single", "DoorFrame_Trim",
+  "Stairs_Rails_Metal", "Stairs_Entrance_Concrete", "Street_4Lane", "Street_4WayIntersection", "Street_2Lane", "Sidewalk_Straight_3m",
+  "Sidewalk_Corner_Round_3m", "Sidewalk_Planter", "Decal_Crosswalk_Wide", "Decal_DoubleYellow_Straight", "Roof_Slate_Center", "Floor_4x4",
 ];
 const decodificar = async (buffer) => {
   const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });

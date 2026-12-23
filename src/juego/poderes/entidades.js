@@ -24,7 +24,7 @@
 import { DT } from "../motor/constantes.js";
 import { copiar, distXZ } from "../motor/vec.js";
 import { esferaContraCapsula, hurtbox } from "../combate/colisiones.js";
-import { distanciaBorde, normalFuera, puntoDentroObstaculo } from "../fisicas/fisica.js";
+import { dentroDeArena, distanciaBorde, normalFuera, obstaculoEnPunto, pisoEn, puntoDentroObstaculo } from "../fisicas/fisica.js";
 import { controladosPor, crearObjeto, danarObjeto, impulsar, tomarControl } from "../mecanicas/objetos.js";
 import { crearZona, puntoApuntado, puntoMira, registrarAcciones } from "../mecanicas/acciones.js";
 import { golpe as golpeBase } from "../../datos/personajes/utilidades.js";
@@ -34,7 +34,7 @@ const norm = (v) => { const d = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x 
 const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const pecho = (v, k = 0.58) => ({ x: v.pos.x, y: v.pos.y + v.def.hurtbox.alto * k, z: v.pos.z });
 const vivo = (l) => l && l.hp > 0 && l.estado !== "ko";
-const obstaculoEn = (esc, p, m = 0) => esc.obstaculos.find((o) => p.y < o.h && distanciaBorde(o, p.x, p.z) < m) ?? null;
+const obstaculoEn = (esc, p, m = 0) => obstaculoEnPunto(esc, p, m);
 
 export function nuevaEntidad(sim, tipo, l, props) {
   const e = { id: sim.sigIdEntidad++, tipo, duenio: l?.id ?? null, equipo: l?.equipo ?? -1, t: 0, ...props };
@@ -190,8 +190,9 @@ function contactoCuerda(sim, l, e) {
     return true;
   }
   const obs = obstaculoEn(sim.escenario, e.punta, e.radio * 0.4);
-  if (obs || e.punta.y <= 0.05) {
-    if (e.anclaSuperficie) { e.ancla = copiar(e.punta); if (e.punta.y < 0.05) e.ancla.y = 0.05; unir(sim, e); }
+  const pisoP = pisoEn(e.punta.x, e.punta.z, e.punta.y);
+  if (obs || e.punta.y <= pisoP + 0.05) {
+    if (e.anclaSuperficie) { e.ancla = copiar(e.punta); if (e.punta.y < pisoP + 0.05) e.ancla.y = pisoP + 0.05; unir(sim, e); }
     else e.estado = "retraer";
     sim.emitir({ tipo: "impactoSuperficie", clase: e.clase, punto: copiar(e.punta) });
     return true;
@@ -434,8 +435,9 @@ function actualizarPortal(sim, e) {
   for (const l of sim.luchadores) {
     const c0 = { x: l.posPrevia.x, y: l.posPrevia.y + 1, z: l.posPrevia.z }, c1 = { x: l.pos.x, y: l.pos.y + 1, z: l.pos.z };
     cruzar(`l${l.id}`, c0, c1, l.vel, (t) => {
-      l.pos = { x: t.pos.x, y: Math.max(0, t.pos.y - 1), z: t.pos.z }; l.posPrevia = copiar(l.pos);
-      l.vel = t.vel; l.yaw += t.giro; l.yawPrevio = l.yaw; l.enSuelo = l.pos.y <= 0.01;
+      const piso = pisoEn(t.pos.x, t.pos.z, t.pos.y - 1);
+      l.pos = { x: t.pos.x, y: Math.max(piso, t.pos.y - 1), z: t.pos.z }; l.posPrevia = copiar(l.pos);
+      l.vel = t.vel; l.yaw += t.giro; l.yawPrevio = l.yaw; l.enSuelo = l.pos.y <= piso + 0.01;
     });
   }
   for (const p of sim.proyectiles) {
@@ -447,8 +449,8 @@ function actualizarPortal(sim, e) {
 // ---------------------------------------------------------------------- áreas persistentes
 export function crearArea(sim, l, cfg, obj) {
   const centro = cfg.centro === "apuntado" ? puntoApuntado(l, obj, cfg.alcance ?? 12, cfg.alcanceMin ?? 0)
-    : cfg.centro === "rival" && obj ? { x: obj.pos.x, y: 0, z: obj.pos.z }
-    : { x: l.pos.x + Math.sin(l.yaw) * (cfg.adelante ?? 0), y: 0, z: l.pos.z + Math.cos(l.yaw) * (cfg.adelante ?? 0) };
+    : cfg.centro === "rival" && obj ? { x: obj.pos.x, y: pisoEn(obj.pos.x, obj.pos.z, obj.pos.y), z: obj.pos.z }
+    : { x: l.pos.x + Math.sin(l.yaw) * (cfg.adelante ?? 0), y: pisoEn(l.pos.x + Math.sin(l.yaw) * (cfg.adelante ?? 0), l.pos.z + Math.cos(l.yaw) * (cfg.adelante ?? 0), l.pos.y), z: l.pos.z + Math.cos(l.yaw) * (cfg.adelante ?? 0) };
   return nuevaEntidad(sim, "area", l, {
     clase: cfg.clase, pos: centro, radio: cfg.radio, vida: cfg.vida, vidaMax: cfg.vida, cadencia: cfg.cadencia ?? 20,
     golpe: cfg.golpe, alto: cfg.alto ?? 2.5, sigue: !!cfg.sigue, rayos: cfg.rayos ?? null, ralentiza: cfg.ralentiza ?? 0, atrapa: cfg.atrapa ?? 0,
@@ -463,7 +465,7 @@ function actualizarArea(sim, e) {
   if (e.rayos && e.t % e.rayos.cadencia === 0) {
     for (const v of sim.luchadores) {
       if (v.equipo === e.equipo || !vivo(v) || distXZ(v.pos, e.pos) > e.radio) continue;
-      crearZona(sim, { pos: { x: v.pos.x + v.vel.x * 0.25, y: 0, z: v.pos.z + v.vel.z * 0.25 }, radio: e.rayos.radio ?? 1.6, retardo: e.rayos.retardo ?? 22, golpe: e.rayos.golpe, equipo: e.equipo, duenio: e.duenio, clase: "rayo" });
+      crearZona(sim, { pos: { x: v.pos.x + v.vel.x * 0.25, y: pisoEn(v.pos.x, v.pos.z, v.pos.y), z: v.pos.z + v.vel.z * 0.25 }, radio: e.rayos.radio ?? 1.6, retardo: e.rayos.retardo ?? 22, golpe: e.rayos.golpe, equipo: e.equipo, duenio: e.duenio, clase: "rayo" });
     }
   }
   for (const v of sim.luchadores) {
@@ -504,7 +506,7 @@ function actualizarHaz(sim, e) {
   for (let s = 0.3; s <= objetivoLargo; s += 0.3) {
     const p = { x: e.origen.x + e.dir.x * s, y: e.origen.y + e.dir.y * s, z: e.origen.z + e.dir.z * s };
     const r = e.radio + (e.radioFin - e.radio) * (s / e.largoMax);
-    if (p.y <= 0.02 || puntoDentroObstaculo(sim.escenario, p, 0)) {
+    if (p.y <= pisoEn(p.x, p.z, p.y) + 0.02 || puntoDentroObstaculo(sim.escenario, p, 0)) {
       largo = s;
       const est = estructuraEn(sim, p, 0.05);
       if (est && e.t % e.cadencia === 0) danarEstructura(sim, est, e.golpe.dano * 0.8, p);
@@ -533,7 +535,7 @@ export function crearEstructura(sim, l, cfg, x, z, extra = {}) {
   if (propias.length >= MAX_ESTRUCTURAS) romperEstructura(sim, propias[0], "limite");
   const r = Math.max(0.3, Math.min(2, cfg.r ?? 0.6));
   return nuevaEntidad(sim, "estructura", l, {
-    clase: cfg.clase, pos: { x, y: 0, z }, r, hMax: cfg.h ?? 1.8, h: 0, subir: cfg.subir ?? 8,
+    clase: cfg.clase, pos: { x, y: pisoEn(x, z, l?.pos.y ?? 0), z }, r, hMax: cfg.h ?? 1.8, h: 0, subir: cfg.subir ?? 8,
     hp: cfg.hp ?? 150, hpMax: cfg.hp ?? 150, vida: cfg.vida ?? 900, golpe: cfg.golpe ?? null, golpeados: [],
     rotY: extra.rotY ?? 0, inclina: extra.inclina ?? 0, semilla: (sim.frame * 31 + sim.sigIdEntidad * 17) % 997,
   });
@@ -571,7 +573,7 @@ export function romperEstructura(sim, e, motivo) {
 // Estructura que contiene el punto (con margen), o null.
 export function estructuraEn(sim, p, margen = 0) {
   for (const e of sim.entidades) {
-    if (e.tipo !== "estructura" || p.y > e.h || p.y < -0.1) continue;
+    if (e.tipo !== "estructura" || p.y > e.pos.y + e.h || p.y < e.pos.y - 0.1) continue;
     if (Math.hypot(p.x - e.pos.x, p.z - e.pos.z) < e.r + margen) return e;
   }
   return null;
@@ -580,7 +582,7 @@ export function estructuraEn(sim, p, margen = 0) {
 // Colisionadores de las estructuras (cilindros) para el mundo físico de este frame.
 export function colisionadoresEstructuras(sim) {
   const out = [];
-  for (const e of sim.entidades) if (e.tipo === "estructura" && e.h > 0.05) out.push({ id: `est-${e.id}`, x: e.pos.x, z: e.pos.z, r: e.r, h: e.h, estructura: e.id, escalable: false });
+  for (const e of sim.entidades) if (e.tipo === "estructura" && e.h > 0.05) out.push({ id: `est-${e.id}`, x: e.pos.x, z: e.pos.z, r: e.r, base: e.pos.y, h: e.pos.y + e.h, estructura: e.id, escalable: false });
   return out;
 }
 
@@ -596,7 +598,7 @@ export function mejorAncla(sim, l, dir, { alcance = 12, alturaMin = 2 } = {}) {
     const p = alineado * 3 - Math.abs(dh - alcance) * 0.25 + Math.min(dy, 10) * 0.15;
     if (p > puntaje) { puntaje = p; mejor = { x, y, z }; }
   };
-  for (const o of sim.escenario.obstaculos) if (o.h >= 2.4 && !o.estructura) considerar(o.x, o.h, o.z);
+  for (const o of sim.escenario.obstaculos) if (o.h - (o.base ?? 0) >= 2.4 && !o.estructura && !o.techo && !o.muro && !o.losa) considerar(o.x, o.h, o.z);
   for (const a of sim.escenario.anclajes ?? []) considerar(a.x, a.y, a.z);
   return mejor;
 }
@@ -607,10 +609,10 @@ function pasivas(sim) {
   for (const l of sim.luchadores) {
     const est = l.def.estelaFuego;
     if (!est || !(l.efectos.combustion > 0) || sim.frame % est.cada !== 0) continue;
-    if (Math.hypot(l.vel.x, l.vel.z) < 4 || l.pos.y > 4) continue;
+    if (Math.hypot(l.vel.x, l.vel.z) < 4 || l.pos.y - (l.piso ?? 0) > 4) continue;
     const propias = sim.entidades.filter((e) => e.tipo === "area" && e.duenio === l.id && e.clase === "estela");
     if (propias.length >= est.max) propias[0].vida = 1;
-    nuevaEntidad(sim, "area", l, { clase: "estela", pos: { x: l.pos.x, y: 0, z: l.pos.z }, radio: est.radio, vida: est.vida, vidaMax: est.vida, cadencia: 24, golpe: est.golpe, alto: 2, sigue: false, rayos: null, ralentiza: 0, atrapa: 0 });
+    nuevaEntidad(sim, "area", l, { clase: "estela", pos: { x: l.pos.x, y: l.piso ?? 0, z: l.pos.z }, radio: est.radio, vida: est.vida, vidaMax: est.vida, cadencia: 24, golpe: est.golpe, alto: 2, sigue: false, rayos: null, ralentiza: 0, atrapa: 0 });
   }
 }
 
@@ -655,7 +657,7 @@ const ACCIONES_PODER = {
   escudo(sim, l, ac) { l.efectos.escudo = ac.frames; l.escudoHp = ac.hp ?? 300; l.escudoClase = ac.clase ?? "mistico"; sim.emitir({ tipo: "escudo", luchador: l.id, clase: l.escudoClase }); },
   // Rayo del cielo sobre el punto apuntado o el rival (Thor): impacto retardado visible.
   rayoCielo(sim, l, ac, obj) {
-    const p = ac.sobreRival && obj ? { x: obj.pos.x, y: 0, z: obj.pos.z } : puntoApuntado(l, obj, ac.alcance ?? 14, ac.alcanceMin ?? 2);
+    const p = ac.sobreRival && obj ? { x: obj.pos.x, y: pisoEn(obj.pos.x, obj.pos.z, obj.pos.y), z: obj.pos.z } : puntoApuntado(l, obj, ac.alcance ?? 14, ac.alcanceMin ?? 2);
     crearZona(sim, { pos: p, radio: ac.radio ?? 1.8, retardo: ac.retardo ?? 20, golpe: ac.golpe, equipo: l.equipo, duenio: l.id, clase: "rayo" });
   },
   // Curación/autorreparación inmediata y regeneración en el tiempo.
@@ -685,11 +687,14 @@ const ACCIONES_PODER = {
         const r = (ac.radio ?? 2.8) + j * 0.6;
         x = l.pos.x + Math.sin(a) * r; z = l.pos.z + Math.cos(a) * r;
       }
-      if (Math.hypot(x, z) > sim.escenario.radioArena - 0.8) continue;
-      if (sim.escenarioBase.obstaculos.some((o) => o.h > 0.5 && distanciaBorde(o, x, z) < (ac.r ?? 0.6))) continue;
+      if (!dentroDeArena(sim.escenario, x, z, 0.8)) continue;
+      // 0.11: sobre el mismo piso que Hulk/Magneto (no en el vacío ni dentro de un muro).
+      const piso = pisoEn(x, z, l.pos.y);
+      if (Math.abs(piso - (l.piso ?? piso)) > 0.6) continue;
+      if (sim.escenario.obstaculos.some((o) => o.h > piso + 0.5 && (o.base ?? 0) < piso + 1.5 && distanciaBorde(o, x, z) < (ac.r ?? 0.6))) continue;
       crearEstructura(sim, l, { ...ac, h: (ac.h ?? 1.8) * (0.8 + j * 0.4), r: (ac.r ?? 0.6) * (0.85 + j * 0.3) }, x, z, { rotY: yaw + j * 2.4, inclina: (j - 0.5) * (ac.clase === "chatarra" ? 0.15 : 0.5) });
     }
-    sim.emitir({ tipo: "grieta", clase: ac.clase, punto: { x: l.pos.x, y: 0, z: l.pos.z }, radio: (ac.radio ?? 2.8) + 1.2 });
+    sim.emitir({ tipo: "grieta", clase: ac.clase, punto: { x: l.pos.x, y: l.piso ?? 0, z: l.pos.z }, radio: (ac.radio ?? 2.8) + 1.2 });
   },
   // Hulk: toma el objeto lanzable más cercano delante; si no hay, arranca una losa del
   // techo (deja un cráter persistente). La pieza queda sobre su cabeza hasta arrojarla.
@@ -705,7 +710,7 @@ const ACCIONES_PODER = {
       const p = { x: l.pos.x + fx * 1.5, y: 0.2, z: l.pos.z + fz * 1.5 };
       o = crearObjeto({ tipo: "losa", x: p.x, y: p.y, z: p.z, rotY: l.yaw }, `losa-${sim.frame}-${l.id}`);
       sim.objetos.push(o);
-      sim.emitir({ tipo: "grieta", clase: "losa", punto: { x: p.x, y: 0, z: p.z }, radio: 1.5, crater: true });
+      sim.emitir({ tipo: "grieta", clase: "losa", punto: { x: p.x, y: pisoEn(p.x, p.z, l.pos.y), z: p.z }, radio: 1.5, crater: true });
     }
     tomarControl(o, l, 0, sobreCabeza(l));
     o.equipo = l.equipo;

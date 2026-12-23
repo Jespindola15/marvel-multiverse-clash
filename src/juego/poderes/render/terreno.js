@@ -123,7 +123,7 @@ export class TerrenoPoder {
 
   grieta(p, radio, crater = false) {
     const m = this.grietas[this.sigGrieta++ % MAX_GRIETAS];
-    m.position.set(p.x, 0.035 + (this.sigGrieta % 7) * 0.002, p.z);
+    m.position.set(p.x, (p.y ?? 0) + 0.035 + (this.sigGrieta % 7) * 0.002, p.z);
     m.rotation.z = (this.sigGrieta * 2.39) % 6.28;
     m.scale.setScalar(radio * 2 * (crater ? 1.1 : 1));
     m.material.color.set(crater ? "#5a5550" : "#8a857e");
@@ -168,7 +168,7 @@ export class TerrenoPoder {
       const h = Math.max(0.02, e.h);
       const sac = s.temblor > 0 ? Math.sin(s.temblor * 140) * 0.05 : 0;
       s.temblor = Math.max(0, s.temblor - dt);
-      s.m.position.set(e.pos.x + sac, 0, e.pos.z);
+      s.m.position.set(e.pos.x + sac, e.pos.y ?? 0, e.pos.z);
       s.m.scale.set(e.r, h, e.r);
       s.m.rotation.set(e.inclina ?? 0, e.rotY ?? 0, (e.inclina ?? 0) * 0.6);
       // Daño visible: se oscurece y (chatarra) brilla el magnetismo al estar intacta.

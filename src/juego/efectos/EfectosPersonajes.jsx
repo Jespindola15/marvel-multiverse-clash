@@ -74,7 +74,7 @@ export function EfectosPersonajes({ juego }) {
   juego.current.efectosPersonajes = {
     grieta(p, escala = 2.2) {
       const g = estado.grietas[estado.sig++ % MAX_GRIETAS];
-      g.p.set(p.x, 0.03, p.z); g.vida = g.max = 4.5; g.escala = escala; g.rot = Math.random() * Math.PI * 2;
+      g.p.set(p.x, (p.y ?? 0) + 0.03, p.z); g.vida = g.max = 4.5; g.escala = escala; g.rot = Math.random() * Math.PI * 2;
     },
   };
 

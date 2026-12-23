@@ -30,6 +30,9 @@ export const ROSTER = {
 // Ritmo artístico de los golpes (anticipación / impacto / retención / recuperación).
 // Antes, el impacto de cada golpe anclado a un hueso se mueve a su máxima extensión.
 export const AVISOS_IMPACTO = [];
+// 0.11: movilidad vertical de los ágiles (salto de pared: rebote contra muros y edificios).
+for (const id of ["wolverine", "black_panther", "daredevil", "deadpool"]) if (ROSTER[id]) ROSTER[id].movilidad.saltoPared = true;
+
 // 0.10: contraataques y ataques en carrera sin continuación propia enlazan con la cadena
 // básica (segundo golpe de la cadena L y su remate H), así no cortan el combo.
 for (const def of Object.values(ROSTER)) if (def.ataques && def.inicio?.suelo?.L) {

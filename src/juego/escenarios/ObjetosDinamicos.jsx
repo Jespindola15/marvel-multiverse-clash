@@ -57,12 +57,39 @@ function geometrias() {
       g.computeVertexNormals();
       return g;
     })(),
+    // 0.11 · Escombros de la destrucción del escenario y maquinaria.
+    cascote: (() => {
+      // Bloque de mampostería partido: icosaedro aplastado con vértices desplazados.
+      const g = new THREE.IcosahedronGeometry(0.42, 1).toNonIndexed();
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = Math.sin(x * 13.1 + z * 7.7) * 0.5 + Math.sin(y * 9.3 - x * 4.1) * 0.5;
+        p.setXYZ(i, x * (1.25 + h * 0.12), y * (0.72 + h * 0.1), z * (1.05 + h * 0.15));
+      }
+      g.computeVertexNormals();
+      return uvCaja(g);
+    })(),
+    chatarra: (() => {
+      // Perfil doblado (dos tramos de ángulo) con una chapa arrancada.
+      const t1 = mezclar([cajaMetrica(0.8, 0.05, 0.2), cajaMetrica(0.8, 0.2, 0.05).translate(0, 0.1, -0.08)]).translate(-0.4, 0, 0).rotateZ(0.35);
+      const t2 = mezclar([cajaMetrica(0.7, 0.05, 0.2), cajaMetrica(0.7, 0.2, 0.05).translate(0, 0.1, -0.08)]).translate(0.35, 0, 0).rotateZ(-0.2);
+      return mezclar([t1, t2, cajaMetrica(0.5, 0.02, 0.4).rotateX(0.4).translate(0.1, 0.12, 0.12)]);
+    })(),
+    tablon: mezclar([0, 1, 2].map((i) => cajaMetrica(1.8 - i * 0.25, 0.05, 0.2).rotateY((i - 1) * 0.12).translate((i - 1) * 0.1, i * 0.055, (i - 1) * 0.22))),
+    generador: cajaMetrica(1.0, 0.75, 0.6),
     _viga: viga,
   };
 }
 function geometriasCentradas() {
   const g = geometrias();
   for (const k of Object.keys(OFFSET_Y)) g[k].translate(0, OFFSET_Y[k], 0);
+  return g;
+}
+
+function uvCaja(g) {
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) + p.getZ(i); uv[i * 2 + 1] = p.getY(i) + p.getZ(i) * 0.5; }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   return g;
 }
 
@@ -82,7 +109,7 @@ function mezclar(lista) {
 
 // Desplazamiento vertical del centro visual respecto de la esfera de colisión.
 // (centro visual en reposo − centro de la esfera física en reposo: radio·0,55)
-const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0, barrera: -0.6, tubo: -0.08, losa: -0.24 };
+const OFFSET_Y = { bidon: 0.22, viga: -0.05, placa: -0.25, tanqueGas: 0.25, caja: 0.15, nucleo: 0, barrera: -0.6, tubo: -0.08, losa: -0.24, cascote: 0.02, chatarra: -0.2, tablon: -0.18, generador: 0.04 };
 
 export function ObjetosDinamicos({ juego }) {
   const { gl } = useThree();
@@ -98,7 +125,24 @@ export function ObjetosDinamicos({ juego }) {
     const cargar = FORMATO === "web" || !gl ? Promise.resolve([null, null]) : Promise.all([
       materialPBR(gl, "rusty_metal_02", { tamano: 1.2 }).catch(() => null),
       materialPBR(gl, "corrugated_iron_02", { tamano: 1.2 }).catch(() => null),
+      materialPBR(gl, "concrete_debris", { tamano: 1.0 }).catch(() => null),
+      materialPBR(gl, "weathered_planks", { tamano: 1.5 }).catch(() => null),
+      materialPBR(gl, "metal_plate", { tamano: 1.0 }).catch(() => null),
+      materialPBR(gl, "plywood", { tamano: 0.9 }).catch(() => null),
     ]);
+    // Generador portátil (Poly Haven, CC0): malla del kit ajustada al volumen físico.
+    const generadorKit = FORMATO === "web" || !gl ? Promise.resolve(null) : cargarModeloEscenario(gl, "props_011").then((esc) => {
+      const n = esc?.getObjectByName("portable_generator"); if (!n) return null;
+      const grupo = n.parent?.name === "portable_generator" ? n.parent : n;
+      let malla = null; grupo.traverse((o) => { if (!malla && o.isMesh) malla = o; });
+      if (!malla) return null;
+      malla.updateWorldMatrix(true, false);
+      const g = malla.geometry.clone().applyMatrix4(malla.matrixWorld); g.computeBoundingBox();
+      const b = g.boundingBox, t = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      const k = 1.0 / Math.max(t.x, t.z);
+      g.translate(-c.x, -b.min.y, -c.z).scale(k, k, k).translate(0, -0.34, 0);
+      return { g, m: malla.material };
+    });
     // Barrera New Jersey del CC0 City Environment Pack (3dmodelscc0, CC0): se ajusta al mismo
     // volumen que la barrera procedural (2 m × 0,85 m, a lo largo de X) para no cambiar la física.
     const barreraKit = FORMATO === "web" || !gl ? Promise.resolve(null) : cargarModeloEscenario(gl, "props_cc0").then((esc) => {
@@ -114,19 +158,23 @@ export function ObjetosDinamicos({ juego }) {
       g.translate(-c.x, -b.min.y, -c.z).scale(2.0 / t.x, 0.85 / t.y, 0.6 / t.z).translate(0, OFFSET_Y.barrera, 0);
       return { g, m: malla.material };
     });
-    Promise.all([cargar, barreraKit]).then(([[oxido, chapa], kit]) => {
+    Promise.all([cargar, barreraKit, generadorKit]).then(([[oxido, chapa, cascote, tablas, placaMetal, terciado], kit, gen]) => {
       if (!vivo) return;
-      if (kit) setGeo({ ...geoBase, barrera: kit.g });
+      setGeo({ ...geoBase, ...(kit ? { barrera: kit.g } : {}), ...(gen ? { generador: gen.g } : {}) });
       const m = {
         bidon: (oxido ?? base("#7d5a3a", 0.6, 0.7)).clone(),
         viga: (oxido ?? base("#6b5a4c", 0.55, 0.8)).clone(),
         placa: (chapa ?? base("#8f9598", 0.5, 0.8)).clone(),
         tanqueGas: base("#b3262a", 0.42, 0.55),
-        caja: base("#8a6438", 0.85, 0.0),
+        caja: terciado ? terciado.clone() : base("#8a6438", 0.85, 0.0),
         nucleo: base("#3c3f47", 0.25, 1.0),
         barrera: kit ? kit.m.clone() : base("#a9a49a", 0.9, 0.0),
         tubo: (oxido ?? base("#6b6f74", 0.45, 0.9)).clone(),
         losa: base("#76726b", 0.95, 0.0),
+        cascote: (cascote ?? base("#8b8379", 0.95, 0.0)).clone(),
+        chatarra: (placaMetal ?? base("#6b6f74", 0.45, 0.9)).clone(),
+        tablon: (tablas ?? base("#8a6a48", 0.85, 0.0)).clone(),
+        generador: gen ? gen.m.clone() : base("#b44a1e", 0.5, 0.6),
       };
       // Tintes: los mapas PBR ya aportan el detalle; el color base solo matiza.
       m.bidon.color = new THREE.Color(oxido ? "#9db0c4" : "#5f7a96");

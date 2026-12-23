@@ -1,5 +1,45 @@
 import * as THREE from "three";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, KernelSize, Effect } from "postprocessing";
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, KernelSize, Effect, EffectAttribute, BlendFunction } from "postprocessing";
+import { N8AOPostPass } from "n8ao";
+
+// 0.11 · Contornos sutiles de cómic: discontinuidades de profundidad (siluetas de personajes,
+// bordes de edificios y objetos) oscurecidas, solo en el primer plano (se desvanecen con la
+// distancia para no ensuciar el skyline).
+const FRAG_CONTORNO = /* glsl */ `
+uniform vec2 texel;
+uniform float fuerza;
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  float z = getViewZ(depth);
+  float zl = getViewZ(readDepth(uv - vec2(texel.x, 0.0)));
+  float zr = getViewZ(readDepth(uv + vec2(texel.x, 0.0)));
+  float zu = getViewZ(readDepth(uv + vec2(0.0, texel.y)));
+  float zd = getViewZ(readDepth(uv - vec2(0.0, texel.y)));
+  float dz = max(max(abs(zl - z), abs(zr - z)), max(abs(zu - z), abs(zd - z)));
+  float rel = dz / max(1.0, -z);
+  float borde = smoothstep(0.035, 0.14, rel) * (1.0 - smoothstep(22.0, 60.0, -z));
+  outputColor = vec4(mix(inputColor.rgb, inputColor.rgb * 0.3, borde * fuerza), inputColor.a);
+}`;
+class EfectoContorno extends Effect {
+  constructor(fuerza = 0.55) {
+    super("ContornoComic", FRAG_CONTORNO, { attributes: EffectAttribute.DEPTH, uniforms: new Map([["texel", new THREE.Uniform(new THREE.Vector2(1 / 1920, 1 / 1080))], ["fuerza", new THREE.Uniform(fuerza)]]) });
+  }
+  setSize(w, h) { this.uniforms.get("texel").value.set(1 / Math.max(1, w), 1 / Math.max(1, h)); }
+}
+
+// 0.11 · Corrección de color cinematográfica: sombras levemente frías, luces cálidas,
+// algo más de contraste y saturación, y viñeta suave (los personajes destacan en el centro).
+const FRAG_GRADACION = /* glsl */ `
+void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+  vec3 c = inputColor.rgb;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, 1.07);
+  c += mix(vec3(-0.008, 0.0, 0.018), vec3(0.022, 0.008, -0.016), smoothstep(0.15, 0.75, l));
+  c = (c - 0.5) * 1.03 + 0.5;
+  float v = smoothstep(1.0, 0.4, length(uv - 0.5));
+  c *= mix(0.9, 1.0, v);
+  outputColor = vec4(clamp(c, 0.0, 1.0), inputColor.a);
+}`;
+class EfectoGradacion extends Effect { constructor() { super("GradacionCine", FRAG_GRADACION); } }
 
 // Distorsión por calor (Human Torch): desplaza las UV de pantalla con ruido animado dentro de
 // hasta 2 círculos (proyección de las fuentes de calor). Sin fuentes, intensidad 0 y el costo
@@ -46,16 +86,26 @@ export function crearPostproceso(gl, scene, camera, calidad) {
     intensity: calidad === "alta" ? 1.15 : 0.9, radius: 0.62, levels: calidad === "alta" ? 6 : 5, kernelSize: KernelSize.MEDIUM,
   });
   const tono = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
+  // 0.11: oclusión ambiental (N8AO, ISC) a media resolución con eliminación de ruido.
+  let ao = null;
+  if (calidad === "alta" || calidad === "media") {
+    ao = new N8AOPostPass(scene, camera, 1920, 1080);
+    Object.assign(ao.configuration, { aoRadius: 1.2, distanceFalloff: 1.0, intensity: calidad === "alta" ? 1.35 : 1.15, halfRes: true, depthAwareUpsampling: true, color: new THREE.Color("#1a1512"), gammaCorrection: false });
+    ao.setQualityMode(calidad === "alta" ? "Medium" : "Low");
+    composer.addPass(ao);
+  }
+  const contorno = new EfectoContorno(calidad === "alta" ? 0.55 : 0.45);
+  const gradacion = new EfectoGradacion();
   const calor = new EfectoCalor();
   // La distorsión transforma UV: va en su propio pase (no puede compartir shader con SMAA).
   composer.addPass(new EffectPass(camera, calor));
-  const efectos = [bloom, tono];
+  const efectos = [contorno, bloom, tono, gradacion];
   if (calidad === "alta") efectos.push(new SMAAEffect({ preset: SMAAPreset.MEDIUM }));
   composer.addPass(new EffectPass(camera, ...efectos));
   const tam = new THREE.Vector2();
   let ultimo = "";
   return {
-    composer, bloom,
+    composer, bloom, ao,
     // fuentes: [{x, y, z, radio, intensidad}] en mundo; se proyectan a pantalla.
     calor(cam, fuentes, t) {
       const u = calor.uniforms.get("fuentes").value;

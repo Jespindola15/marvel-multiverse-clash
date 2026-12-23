@@ -8,6 +8,21 @@ import { puntoDentroObstaculo } from "../fisicas/fisica.js";
 
 // 0.8: oclusión analítica contra los colisionadores de la simulación (obstáculos del
 // escenario + estructuras de poder): recorre el segmento y devuelve la distancia libre.
+// 0.11: la cámara ignora parapetos, barandas y peldaños (bajos y finos: no tapan, y si la
+// empujaran la pegarían al personaje en cada borde). El resto sí la detiene.
+const cacheCamara = new WeakMap();
+function obstaculosCamara(escenario) {
+  const lista = escenario.obstaculos;
+  let c = cacheCamara.get(lista);
+  if (!c) { c = { ...escenario, obstaculos: lista.filter((o) => !o.baranda && !o.escalon && !(o.parapeto && o.h - (o.base ?? 0) < 1.3)) }; cacheCamara.set(lista, c); }
+  return c;
+}
+// Sala con techo sobre el personaje (sala de máquinas, penthouse, bodega): cámara corta.
+function techoSobre(escenario, p) {
+  for (const o of escenario.obstaculos) if (o.losa && (o.base ?? 0) > p.y + 0.5 && (o.base ?? 0) < p.y + 4.5 && Math.abs(p.x - o.x) < o.ancho / 2 - 0.2 && Math.abs(p.z - o.z) < o.prof / 2 - 0.2) return o;
+  return null;
+}
+
 function distanciaLibre(escenario, desde, dir, largo, margen = 0.35) {
   const p = { x: 0, y: 0, z: 0 };
   for (let s = 0.4; s <= largo; s += 0.2) {
@@ -152,7 +167,11 @@ export function CamaraCombate({ juego, colisionables }) {
         extra = THREE.MathUtils.clamp((sep - 3) * 0.22, -0.4, 2.4) + Math.min(1.5, Math.abs(t.y - p.y) * 0.25);
       }
       S.extraLock += (extra - S.extraLock) * (1 - Math.exp(-dt * 3));
-      const distBase = cam.zoom * (yo.def.camara?.escalaDistancia ?? 1) + S.extraLock;
+      let distBase = cam.zoom * (yo.def.camara?.escalaDistancia ?? 1) + S.extraLock;
+      // 0.11: encierro controlado bajo techo — más cerca y sin subir por encima de la losa.
+      const techo = techoSobre(sim.escenario, p);
+      S.interior = (S.interior ?? 0) + ((techo ? 1 : 0) - (S.interior ?? 0)) * (1 - Math.exp(-dt * 5));
+      distBase = THREE.MathUtils.lerp(distBase, Math.min(distBase, 3.3), S.interior);
       // Colisión: rayo contra las mallas registradas y, además, recorrido analítico contra
       // los colisionadores de la simulación (tanques, torre, depósito, losas, muros).
       let dist = distBase;
@@ -162,12 +181,14 @@ export function CamaraCombate({ juego, colisionables }) {
         const hit = ray.intersectObjects(colisionables.current, false)[0];
         if (hit) dist = Math.max(0.9, hit.distance - 0.3);
       }
-      dist = Math.min(dist, distanciaLibre(sim.escenario, base, atras, distBase));
+      const escCam = obstaculosCamara(sim.escenario);
+      dist = Math.min(dist, distanciaLibre(escCam, base, atras, distBase));
       // Rival fijado tapado por un obstáculo: la cámara sube hasta verlo por encima.
       if (lock) {
         const t = interpolarPos(rival, alpha);
         const cand = base.clone().addScaledVector(fw, -dist);
-        const tap = tapado(sim.escenario, cand, { x: t.x, y: t.y + (rival.def.hurtbox.alto ?? 1.8) * 0.6, z: t.z });
+        // Lo que se desvanece (muros, tanques, carteles) no obliga a subir: solo los edificios.
+        const tap = tapado(escCam, cand, { x: t.x, y: t.y + (rival.def.hurtbox.alto ?? 1.8) * 0.6, z: t.z });
         const cerca = dist < distBase * 0.45; // pegada a un tanque o pared: mejor subir
         S.alzar += ((tap || cerca ? 1 : 0) - S.alzar) * (1 - Math.exp(-dt * (tap || cerca ? 4 : 1.5)));
       } else {

@@ -15,6 +15,9 @@ import {
   controladosPor, crearObjeto, danarObjeto, impulsar, lanzarObjeto, objetosMagneticosCerca, tomarControl,
 } from "./objetos.js";
 import { sumarRecurso } from "./recursos.js";
+import { danarEscena } from "./destruccion.js";
+import { arrancarMetalEscena } from "./interacciones.js";
+import { distanciaBorde, pisoEn } from "../fisicas/fisica.js";
 
 // ------------------------------------------------------------ efectos de estado
 // 0.6: escudo (Strange/Iron Man), atadura (telarañas/ataduras visibles en el cuerpo), arrastrado
@@ -44,7 +47,9 @@ export function puntoApuntado(l, obj, alcanceMax = 16, alcanceMin = 3) {
   }
   const dx = p.x - l.pos.x, dz = p.z - l.pos.z, d = Math.hypot(dx, dz) || 1;
   const dd = Math.max(alcanceMin, Math.min(alcanceMax, d));
-  return { x: l.pos.x + (dx / d) * dd, y: 0, z: l.pos.z + (dz / d) * dd };
+  const x = l.pos.x + (dx / d) * dd, z = l.pos.z + (dz / d) * dd;
+  // 0.11: sobre el piso real del punto (azoteas a distintas alturas).
+  return { x, y: pisoEn(x, z, Math.max(l.pos.y, obj?.pos.y ?? -Infinity)), z };
 }
 
 // Punto 3D al que apunta la mira (para lanzar objetos/proyectiles hacia él).
@@ -106,6 +111,16 @@ export function actualizarOndas(sim) {
       if (Math.abs(d - o.radio) > o.grosor + e.r || !enCono(o, e.pos.x, e.pos.z)) continue;
       o.estructurasGolpeadas.push(e.id);
       sim.danarEstructura?.(e, o.rompe, { x: e.pos.x, y: Math.min(e.h, 1), z: e.pos.z });
+    }
+    // 0.11: también dañan los elementos destructibles del escenario que alcanzan.
+    if (o.rompe || (o.golpe?.dano ?? 0) >= 40) {
+      for (const ob of sim.escenario.obstaculos) {
+        if (!ob.destructible || (o.escenaGolpeada ??= []).includes(ob.id)) continue;
+        const d = Math.max(0, distanciaBorde(ob, o.centro.x, o.centro.z));
+        if (d > o.radio || ob.h < o.centro.y - 0.5 || (ob.base ?? 0) > o.centro.y + o.alto || !enCono(o, ob.x, ob.z)) continue;
+        o.escenaGolpeada.push(ob.id);
+        danarEscena(sim, ob, (o.rompe || o.golpe.dano * 0.8), { x: ob.x, y: Math.min(ob.h, o.centro.y + 0.8), z: ob.z }, "onda", o.duenio);
+      }
     }
     if (o.radio < o.radioMax) vivas.push(o);
   }
@@ -205,6 +220,10 @@ const ACCIONES = {
     const ya = controladosPor(sim, l).length;
     let libres = objetosMagneticosCerca(sim, l.pos, ac.radio, (o) => o.estado !== "controlado" || o.controlador !== l.id);
     libres = libres.filter((o) => !(o.estado === "controlado" && o.controlador !== l.id)).slice(0, Math.max(0, ac.max - ya));
+    if (!libres.length && ya === 0 && arrancarMetalEscena(sim, l, ac.radio + 2)) {
+      // 0.11: arranca maquinaria real del escenario (equipos de aire, tuberías): su chatarra.
+      libres = objetosMagneticosCerca(sim, l.pos, ac.radio + 3, (o) => o.estado !== "controlado").slice(0, ac.max);
+    }
     if (!libres.length && ya === 0) {
       // Sin metal cerca: arranca dos placas del techo junto a él.
       for (let i = 0; i < 2; i++) {

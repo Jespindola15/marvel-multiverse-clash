@@ -12,10 +12,10 @@ export function AzoteaBasica({ escenario, colisionables }) {
       <color attach="background" args={["#e9a777"]} />
       <hemisphereLight args={["#bcd3ff", "#6a5560", 1.2]} />
       <directionalLight position={[-20, 25, -10]} intensity={2.5} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} />
-      <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[L, L]} /><meshStandardMaterial color="#8b8d92" /></mesh>
+      {!escenario.limite && <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[L, L]} /><meshStandardMaterial color="#8b8d92" /></mesh>}
       {escenario.obstaculos.map((o) => (
-        <mesh key={o.id} position={[o.x, o.h / 2, o.z]} castShadow receiveShadow userData={{ colision: true }}>
-          {esCaja(o) ? <boxGeometry args={[o.ancho, o.h, o.prof]} /> : <cylinderGeometry args={[o.r, o.r, o.h, 24]} />}
+        <mesh key={o.id} position={[o.x, (Math.max(o.base ?? 0, -46) + o.h) / 2, o.z]} castShadow receiveShadow userData={{ colision: true }}>
+          {esCaja(o) ? <boxGeometry args={[o.ancho, o.h - Math.max(o.base ?? 0, -46), o.prof]} /> : <cylinderGeometry args={[o.r, o.r, o.h - Math.max(o.base ?? 0, -46), 24]} />}
           <meshStandardMaterial color="#9a6a52" />
         </mesh>
       ))}

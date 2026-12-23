@@ -163,6 +163,7 @@ function procesarEventos(J, eventos, onRelevo) {
   const ladoDe = (id) => sim.luchador(id)?.equipo ?? 0;
   for (const ev of eventos) {
     J.poderes?.evento(ev, sim);
+    J.escena?.evento(ev, sim);
     eventoPoder(J, ev, sim, hud, ladoDe);
     switch (ev.tipo) {
       case "impacto": {
@@ -290,6 +291,24 @@ function procesarEventos(J, eventos, onRelevo) {
       case "absorcion":
         fx?.impacto(ev.punto, { bloqueo: true, color: "#c792ff" });
         sonar("zumbido");
+        break;
+      case "caidaVacio":
+        hud.avisar("¡CAÍDA AL VACÍO!", "info", ladoDe(ev.luchador));
+        fx?.polvo(ev.punto, 10, 3);
+        break;
+      case "bordeTrepado":
+        fx?.polvo(ev.punto, 4, 1.4);
+        break;
+      case "metalArrancado":
+        fx?.impacto(ev.punto, { fuerte: true, color: "#d6a8ff" });
+        sonar("metal", 1);
+        break;
+      case "telequinesis":
+        fx?.anillo({ ...ev.punto, y: ev.punto.y + 0.4 }, { suelo: false, color: "#ffb347", escala: 3.2 });
+        break;
+      case "conduccion":
+        fx?.impacto(ev.punto, { fuerte: false, color: "#a8dcff" });
+        sonar("electrico", 0.7);
         break;
       case "objetoDestruido":
         fx?.impacto(ev.punto, { fuerte: true, color: ev.madera ? "#c08a4a" : "#d0d4da" });
